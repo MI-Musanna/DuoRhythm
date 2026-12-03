@@ -653,11 +653,80 @@ class ShadowDatabaseHelper {
         }
         root.put("holiday_records", holidayArr)
 
-        // Ensure all other tables present in schema are represented
+        // Wallet Buckets
+        val bucketsArr = JSONArray()
+        for (b in buckets.values) {
+            bucketsArr.put(JSONObject().apply {
+                put("id", b.id)
+                put("profile_id", b.profileId)
+                put("name", b.name)
+                put("icon", b.icon)
+                put("color_hex", b.colorHex)
+                put("connected_accounts", b.connectedAccounts)
+                put("balance", b.balance)
+                put("note", b.note)
+            })
+        }
+        root.put("wallet_buckets", bucketsArr)
+
+        // Subscriptions
+        val subsArr = JSONArray()
+        for (s in subscriptionsList) {
+            subsArr.put(JSONObject().apply {
+                put("id", s.id)
+                put("profile_id", s.profileId)
+                put("profileId", s.profileId)
+                put("name", s.name)
+                put("service_name", s.name)
+                put("amount", s.amount)
+                put("cost", s.amount)
+                put("dueDay", s.dueDay)
+            })
+        }
+        root.put("subscriptions", subsArr)
+
+        // Classes
+        val classesArr = JSONArray()
+        for (c in classes) {
+            classesArr.put(JSONObject().apply {
+                put("id", c.id)
+                put("profile_id", c.profileId)
+                put("subject_name", c.subjectName)
+                put("room", c.room)
+                put("teacher", c.teacher)
+                put("day_of_week", c.dayOfWeek)
+                put("start_time", c.startTime)
+                put("end_time", c.endTime)
+                put("color_hex", c.colorHex)
+                put("class_type", c.classType)
+                put("building_or_link", c.buildingOrLink)
+            })
+        }
+        root.put("classes", classesArr)
+
+        // Contacts & Groups
+        val contactsArr = JSONArray()
+        for (cg in contactsGroups) {
+            contactsArr.put(JSONObject().apply {
+                put("id", cg.id)
+                put("profile_id", cg.profileId)
+                put("name", cg.name)
+                put("type", cg.type)
+                put("platform", cg.platform)
+                put("target_link", cg.targetLink)
+                put("notes", cg.notes)
+                put("phone_number", cg.phoneNumber)
+                put("role", cg.role)
+                put("scope", cg.scope)
+            })
+        }
+        root.put("contacts_groups", contactsArr)
+
+        // Ensure remaining tables present in schema are represented
         val otherTables = listOf(
-            "app_settings", "cards", "accounts", "transactions", "transaction_categories", "wallet_buckets",
-            "subscriptions", "currency_rates", "classes", "attendance", "attendance_records", "student_subjects",
-            "subject_materials", "subject_work_items", "work_orders", "notes", "contacts_groups",
+            "app_settings", "cards", "accounts", "transactions", "transaction_categories",
+            "currency_rates", "attendance", "attendance_records", "student_subjects",
+            "subject_materials", "subject_work_items", "work_orders", "notes",
             "dues_debts", "class_types", "assessment_categories"
         )
         for (table in otherTables) {
@@ -802,6 +871,91 @@ class ShadowDatabaseHelper {
                 }
             }
 
+            // Wallet Buckets
+            if (root.has("wallet_buckets")) {
+                buckets.clear()
+                val arr = root.getJSONArray("wallet_buckets")
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val id = obj.optLong("id", nextBucketId++)
+                    buckets[id] = WalletBucketItem(
+                        id = id,
+                        profileId = obj.optLong("profile_id", 1L),
+                        name = obj.optString("name", ""),
+                        icon = obj.optString("icon", "wallet"),
+                        colorHex = obj.optString("color_hex", "#0284C7"),
+                        connectedAccounts = obj.optString("connected_accounts", ""),
+                        balance = obj.optDouble("balance", 0.0),
+                        note = obj.optString("note", "")
+                    )
+                }
+            }
+
+            // Subscriptions
+            if (root.has("subscriptions")) {
+                subscriptionsList.clear()
+                val arr = root.getJSONArray("subscriptions")
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    subscriptionsList.add(
+                        SubscriptionEntity(
+                            id = obj.optLong("id", nextSubId++),
+                            profileId = obj.optLong("profile_id", 1L),
+                            name = obj.optString("name", obj.optString("service_name", "")),
+                            amount = obj.optDouble("amount", obj.optDouble("cost", 0.0)),
+                            dueDay = obj.optInt("dueDay", 5)
+                        )
+                    )
+                }
+            }
+
+            // Classes
+            if (root.has("classes")) {
+                classes.clear()
+                val arr = root.getJSONArray("classes")
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    classes.add(
+                        ClassScheduleItem(
+                            id = obj.optLong("id", nextClassId++),
+                            profileId = obj.optLong("profile_id", 1L),
+                            subjectName = obj.optString("subject_name", ""),
+                            room = obj.optString("room", ""),
+                            teacher = obj.optString("teacher", ""),
+                            dayOfWeek = obj.optInt("day_of_week", 1),
+                            startTime = obj.optString("start_time", ""),
+                            endTime = obj.optString("end_time", ""),
+                            colorHex = obj.optString("color_hex", "#2563EB"),
+                            classType = obj.optString("class_type", "LECTURE"),
+                            buildingOrLink = obj.optString("building_or_link", "")
+                        )
+                    )
+                }
+            }
+
+            // Contacts & Groups
+            if (root.has("contacts_groups")) {
+                contactsGroups.clear()
+                val arr = root.getJSONArray("contacts_groups")
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    contactsGroups.add(
+                        ContactGroupItem(
+                            id = obj.optLong("id", nextContactGroupId++),
+                            profileId = obj.optLong("profile_id", 1L),
+                            name = obj.optString("name", ""),
+                            type = obj.optString("type", "CONTACT"),
+                            platform = obj.optString("platform", "DISCORD"),
+                            targetLink = obj.optString("target_link", ""),
+                            notes = obj.optString("notes", ""),
+                            phoneNumber = obj.optString("phone_number", ""),
+                            role = obj.optString("role", "Classmate"),
+                            scope = obj.optString("scope", "SHARED")
+                        )
+                    )
+                }
+            }
+
             // Restore settings_preferences
             if (root.has("settings_preferences")) {
                 val prefsObj = root.optJSONObject("settings_preferences")
@@ -825,6 +979,14 @@ class ShadowDatabaseHelper {
             }
 
             DatabaseHelper.reactivateAllAlarms(context)
+            if (::realDbHelper.isInitialized) {
+                realDbHelper.taskUpdateFlow.tryEmit(Unit)
+                realDbHelper.timetableUpdateFlow.tryEmit(Unit)
+                realDbHelper.assessmentUpdateFlow.tryEmit(Unit)
+                realDbHelper.directoryUpdateFlow.tryEmit(Unit)
+                realDbHelper.walletUpdateFlow.tryEmit(Unit)
+                realDbHelper.subscriptionUpdateFlow.tryEmit(Unit)
+            }
             true
         } catch (e: Exception) {
             e.printStackTrace()

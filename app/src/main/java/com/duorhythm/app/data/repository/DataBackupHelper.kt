@@ -67,8 +67,8 @@ object DataBackupHelper {
         }
         root.put("selected_slots", slotsArray)
         root.put("include_attachments", includeAttachments)
-        root.put("version", "1.0.2-beta")
-        root.put("exported_at", System.currentTimeMillis())
+        root.put("version", "1.7.9-beta")
+        root.put("exported_at", java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
 
         val prefs = ctx.getSharedPreferences(com.duorhythm.app.data.local.pref.AppPreferences.PREFS_NAME, Context.MODE_PRIVATE)
         val uiPreferences = JSONObject().apply {

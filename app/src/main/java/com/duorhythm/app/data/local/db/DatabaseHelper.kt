@@ -23,7 +23,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
 
     companion object {
         const val DATABASE_NAME = "duorhythm.db"
-        const val DATABASE_VERSION = 11
+        const val DATABASE_VERSION = 12
 
         @Volatile
         private var instance: DatabaseHelper? = null
@@ -198,15 +198,17 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 date TEXT NOT NULL,
                 dayOfWeek TEXT NOT NULL,
                 status TEXT NOT NULL,
-                UNIQUE(subjectName, date) ON CONFLICT REPLACE
+                UNIQUE(profile_id, subjectName, date) ON CONFLICT REPLACE
             )"""
         )
 
         db.execSQL(
             """CREATE TABLE IF NOT EXISTS holiday_records (
-                date TEXT PRIMARY KEY NOT NULL,
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT NOT NULL,
                 profile_id INTEGER DEFAULT 1,
-                title TEXT NOT NULL DEFAULT 'Holiday'
+                title TEXT NOT NULL DEFAULT 'Holiday',
+                UNIQUE(profile_id, date) ON CONFLICT REPLACE
             )"""
         )
 
@@ -471,6 +473,45 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                             db.execSQL("UPDATE $table SET profile_id = 1 WHERE COALESCE(profile_id, 0) <= 0")
                         } catch (_: Exception) {}
                     }
+                }
+                if (oldVersion < 12) {
+                    try {
+                        db.execSQL(
+                            """CREATE TABLE IF NOT EXISTS attendance_records_v12 (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                profile_id INTEGER DEFAULT 1,
+                                subjectName TEXT NOT NULL,
+                                date TEXT NOT NULL,
+                                dayOfWeek TEXT NOT NULL,
+                                status TEXT NOT NULL,
+                                UNIQUE(profile_id, subjectName, date) ON CONFLICT REPLACE
+                            )"""
+                        )
+                        db.execSQL(
+                            """INSERT OR REPLACE INTO attendance_records_v12 (id, profile_id, subjectName, date, dayOfWeek, status)
+                               SELECT id, COALESCE(NULLIF(profile_id, 0), 1), subjectName, date, dayOfWeek, status FROM attendance_records"""
+                        )
+                        db.execSQL("DROP TABLE IF EXISTS attendance_records")
+                        db.execSQL("ALTER TABLE attendance_records_v12 RENAME TO attendance_records")
+                    } catch (_: Exception) {}
+
+                    try {
+                        db.execSQL(
+                            """CREATE TABLE IF NOT EXISTS holiday_records_v12 (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                date TEXT NOT NULL,
+                                profile_id INTEGER DEFAULT 1,
+                                title TEXT NOT NULL DEFAULT 'Holiday',
+                                UNIQUE(profile_id, date) ON CONFLICT REPLACE
+                            )"""
+                        )
+                        db.execSQL(
+                            """INSERT OR REPLACE INTO holiday_records_v12 (date, profile_id, title)
+                               SELECT date, COALESCE(NULLIF(profile_id, 0), 1), title FROM holiday_records"""
+                        )
+                        db.execSQL("DROP TABLE IF EXISTS holiday_records")
+                        db.execSQL("ALTER TABLE holiday_records_v12 RENAME TO holiday_records")
+                    } catch (_: Exception) {}
                 }
                 ensureDefaultCurrencies(db)
             }
@@ -6030,6 +6071,22 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         return try {
             val root = JSONObject(jsonString)
             val db = writableDatabase
+            // Ensure all lazy tables and columns exist prior to restore so fresh installs never drop rows
+            ensureSubscriptionsTable()
+            ensureAssessmentsTable()
+            ensureAssessmentCategoriesTable()
+            ensureClassTypesTable()
+            ensureDuesDebtsTable(db)
+            try {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS accounts (
+                        id INTEGER PRIMARY KEY,
+                        profile_id INTEGER DEFAULT 1,
+                        name TEXT NOT NULL,
+                        balance REAL DEFAULT 0.0
+                    )"""
+                )
+            } catch (_: Exception) {}
             db.beginTransaction()
             try {
                 val tables = listOf(
@@ -6042,7 +6099,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                     if (root.has(table)) {
                         try {
                             db.delete(table, null, null)
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) {
+                            Log.e("DUO_DB_RESTORE", "Failed clearing table $table before restore", e)
+                        }
                         val arr = root.getJSONArray(table)
                         for (i in 0 until arr.length()) {
                             val obj = arr.getJSONObject(i)
@@ -6065,7 +6124,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                             }
                             try {
                                 db.insertWithOnConflict(table, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
-                            } catch (_: Exception) {}
+                            } catch (e: Exception) {
+                                Log.e("DUO_DB_RESTORE", "Failed inserting row into $table", e)
+                            }
                         }
                     }
                 }
@@ -6138,12 +6199,30 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             if (success) {
                 reactivateAllAlarms(appContext)
                 try {
-                    val activeId = com.duorhythm.app.data.local.pref.ProfileManager.getActiveProfileId(appContext)
-                    val activeProfile = profileDao.getProfileById(activeId) ?: getAllProfiles().firstOrNull()
+                    com.duorhythm.app.data.local.pref.ProfileManager.invalidateCache()
+                    val allProfiles = getAllProfiles()
+                    val currentActiveId = com.duorhythm.app.data.local.pref.ProfileManager.getActiveProfileId(appContext)
+                    val activeProfile = allProfiles.firstOrNull { it.id == currentActiveId } ?: allProfiles.firstOrNull()
                     if (activeProfile != null) {
+                        com.duorhythm.app.data.local.pref.ProfileManager.setActiveProfileId(appContext, activeProfile.id)
                         com.duorhythm.app.data.local.pref.ProfileManager.syncUserProfile(appContext, activeProfile)
                     }
                     com.duorhythm.app.data.repository.ProfileRepository.refreshProfiles(appContext)
+                } catch (_: Exception) {}
+                taskUpdateFlow.tryEmit(Unit)
+                timetableUpdateFlow.tryEmit(Unit)
+                courseUpdateFlow.tryEmit(Unit)
+                assessmentUpdateFlow.tryEmit(Unit)
+                directoryUpdateFlow.tryEmit(Unit)
+                workOrderUpdateFlow.tryEmit(Unit)
+                transactionUpdateFlow.tryEmit(Unit)
+                walletUpdateFlow.tryEmit(Unit)
+                subscriptionUpdateFlow.tryEmit(Unit)
+                duesUpdateFlow.tryEmit(Unit)
+                attendanceRecordFlowTrigger.tryEmit(Unit)
+                holidayFlowTrigger.tryEmit(Unit)
+                try {
+                    com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(appContext)
                 } catch (_: Exception) {}
             }
         }

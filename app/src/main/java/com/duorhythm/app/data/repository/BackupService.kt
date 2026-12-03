@@ -38,12 +38,15 @@ object BackupService {
         return try {
             val db = DatabaseHelper.getInstance(context)
             val json = db.exportDatabaseToJson()
+            val bytes = json.toByteArray(Charsets.UTF_8)
+            if (bytes.isEmpty()) return false
+            var bytesWritten = 0
             context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                OutputStreamWriter(outputStream, Charsets.UTF_8).use { writer ->
-                    writer.write(json)
-                    writer.flush()
-                }
+                outputStream.write(bytes)
+                outputStream.flush()
+                bytesWritten = bytes.size
             }
+            if (bytesWritten <= 0) return false
             val now = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
             setLastBackupTimestamp(context, now)
             true
@@ -76,7 +79,7 @@ object BackupService {
         }
     }
 
-    fun exportToPublicDownloads(context: Context, jsonContent: String, fileName: String): File? {
+    fun exportToPublicDownloads(context: Context, jsonContent: String, fileName: String): Uri? {
         return com.duorhythm.app.util.BackupSnapshotHelper.exportToPublicDownloads(context, jsonContent, fileName)
     }
 
@@ -91,6 +94,24 @@ object BackupService {
             type = "application/json"
             putExtra(Intent.EXTRA_STREAM, contentUri)
             putExtra(Intent.EXTRA_SUBJECT, "DuoRhythm Backup - ${backupFile.name}")
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "Backup of DuoRhythm database (Transactions, Tasks, Schedules, Subjects, Orders, Notes, Buckets, Contacts)."
+            )
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    fun shareBackup(context: Context, snapshot: com.duorhythm.app.util.BackupSnapshotHelper.SnapshotItem): Intent {
+        if (snapshot.file != null && snapshot.file.exists()) {
+            return shareBackup(context, snapshot.file)
+        }
+        val uri = snapshot.contentUri
+            ?: throw IllegalStateException("No readable file or content URI available for snapshot ${snapshot.rawFileName}")
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "DuoRhythm Backup - ${snapshot.rawFileName}")
             putExtra(
                 Intent.EXTRA_TEXT,
                 "Backup of DuoRhythm database (Transactions, Tasks, Schedules, Subjects, Orders, Notes, Buckets, Contacts)."

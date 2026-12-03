@@ -49,11 +49,22 @@ class DuoRhythmFullAppAuditTest {
 
     private lateinit var context: Context
     private lateinit var db: DatabaseHelper
+    private lateinit var fakeMediaProvider: FakeMediaStoreProvider
 
     @Before
     fun setUp() {
         ShadowDatabaseHelper.reset()
         context = ApplicationProvider.getApplicationContext()
+        fakeMediaProvider = FakeMediaStoreProvider(File(context.cacheDir, "fake_mediastore"))
+        fakeMediaProvider.clear()
+        val mediaProviderInfo = android.content.pm.ProviderInfo().apply {
+            authority = android.provider.MediaStore.AUTHORITY
+        }
+        fakeMediaProvider.attachInfo(context, mediaProviderInfo)
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(
+            android.provider.MediaStore.AUTHORITY,
+            fakeMediaProvider
+        )
         db = DatabaseHelper.getInstance(context)
     }
 
@@ -897,17 +908,12 @@ class DuoRhythmFullAppAuditTest {
         val backupSuccess = BackupSnapshotHelper.createInstantSnapshot(context, isAuto = false)
         assertTrue("Instant backup snapshot creation must succeed", backupSuccess)
 
-        // 3. Verify Public External Export in Downloads/DuoRhythm_Backups/
-        val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "DuoRhythm_Backups")
-        assertTrue("Downloads/DuoRhythm_Backups directory must exist", downloadsDir.exists())
-        val backupFiles = downloadsDir.listFiles { f ->
-            f.name.startsWith("DuoRhythm_Backup_") && f.name.endsWith(".json")
-        }
-        assertNotNull("Backup files array in Downloads must not be null", backupFiles)
-        assertTrue("At least one timestamped backup file must exist in Downloads", backupFiles!!.isNotEmpty())
-
-        val latestBackup = backupFiles.maxByOrNull { it.lastModified() }!!
-        val jsonContent = latestBackup.readText()
+        // 3. Verify Unified Snapshot & MediaStore Downloads Export
+        val snapshots = BackupSnapshotHelper.listAvailableSnapshots(context)
+        assertTrue("At least one saved snapshot must be discovered", snapshots.isNotEmpty())
+        val latestItem = snapshots.first()
+        assertNotNull("Public MediaStore Downloads URI must be linked on API 29+", latestItem.contentUri)
+        val jsonContent = context.contentResolver.openInputStream(latestItem.contentUri!!)!!.bufferedReader().use { it.readText() }
         val root = org.json.JSONObject(jsonContent)
 
         // Verify multi-profile data serialization
@@ -944,8 +950,8 @@ class DuoRhythmFullAppAuditTest {
         assertTrue("Tasks should be empty after clear", db.getAllTasks().isEmpty())
         assertTrue("Profiles should be empty after clear", db.getAllProfiles().isEmpty())
 
-        // 6. Round-Trip Restore from Downloaded Backup File
-        val restoreSuccess = BackupSnapshotHelper.restoreSnapshotFromFile(context, latestBackup)
+        // 6. Round-Trip Restore from MediaStore Snapshot Item
+        val restoreSuccess = BackupSnapshotHelper.restoreSnapshot(context, latestItem)
         assertTrue("Round-trip restore must succeed", restoreSuccess)
 
         // 7. Verify Data Integrity Post-Restore
@@ -978,8 +984,8 @@ class DuoRhythmFullAppAuditTest {
         assertEquals(10, restoredPrefs.getInt("pref_class_lead_minutes", -1))
         assertTrue(restoredPrefs.getBoolean("pref_missions_collapsed", false))
 
-        // Clean up test backup file
-        latestBackup.delete()
+        // Clean up test backup snapshot
+        BackupSnapshotHelper.deleteSnapshot(context, latestItem)
     }
 
     @Test
@@ -1677,8 +1683,8 @@ class DuoRhythmFullAppAuditTest {
         assertEquals("INSTALL UPDATE", installBtn?.text?.toString())
         updateDlg.dismiss()
 
-        // (c) DB v11 & Strict per-profile isolation for Portal, Directory Contacts, Group Links, WorkOrders & Reactive Flows
-        assertEquals("Database version must be bumped to 11", 11, DatabaseHelper.DATABASE_VERSION)
+        // (c) DB v12 & Strict per-profile isolation for Portal, Directory Contacts, Group Links, WorkOrders & Reactive Flows
+        assertEquals("Database version must be bumped to 12", 12, DatabaseHelper.DATABASE_VERSION)
         ShadowDatabaseHelper.reset()
 
         val dirEmissions = mutableListOf<Unit>()
@@ -2133,5 +2139,170 @@ class DuoRhythmFullAppAuditTest {
         assertTrue(examRoot.findViewById<android.widget.TextView>(R.id.tvWidgetExamTitle).text.isNotBlank())
         assertRemoteViewsSafeAndNoUnsupported(examRoot)
     }
+
+    @Test
+    fun audit35_v179_backupScopedStorageAndFreshRestoreVerification() {
+        assertEquals("Database version must be bumped to 12", 12, DatabaseHelper.DATABASE_VERSION)
+
+        // 1. Seed older Auto snapshots (>3) to verify pruning down to latest 3
+        val snapshotsDir = BackupSnapshotHelper.getBackupDirectory(context)
+        snapshotsDir.listFiles()?.forEach { it.delete() }
+        for (i in 1..4) {
+            File(snapshotsDir, "Auto_Snapshot_20261120_01000$i.json").apply {
+                writeText("{\"profiles\": []}")
+                setLastModified(1000L * i)
+            }
+        }
+        assertEquals(4, snapshotsDir.listFiles { f -> f.name.startsWith("Auto_") }?.size)
+
+        // Seed multi-profile data (Slot 1 & Slot 2) across assessments, subscriptions, wallet_buckets, contacts_groups, tasks, classes
+        db.insertProfile(ProfileEntity(id = 1L, slotNumber = 1, name = "Slot1 User", email = "s1@duo.app", passwordHash = "1234", institution = "Uni1", department = "CSE", semester = "1st"))
+        db.insertProfile(ProfileEntity(id = 2L, slotNumber = 2, name = "Slot2 User", email = "s2@duo.app", passwordHash = "5678", institution = "Uni2", department = "Design", semester = "2nd"))
+        db.insertAssessment(AssessmentEntity(profileId = 1L, subjectName = "Bio", title = "Midterm S1", date = "2026-12-10"))
+        db.insertAssessment(AssessmentEntity(profileId = 2L, subjectName = "Calc", title = "Final S2", date = "2026-12-15"))
+        db.insertSubscription(database.entities.SubscriptionEntity(profileId = 1L, name = "Gym S1", amount = 500.0, dueDay = 5))
+        db.insertSubscription(database.entities.SubscriptionEntity(profileId = 2L, name = "Cloud S2", amount = 900.0, dueDay = 12))
+        db.insertWalletBucket(WalletBucketItem(profileId = 1L, name = "Wallet S1", balance = 1200.0))
+        db.insertWalletBucket(WalletBucketItem(profileId = 2L, name = "Wallet S2", balance = 3400.0))
+        db.insertContactGroup(com.duorhythm.app.data.model.ContactGroupItem(profileId = 1L, name = "Advisor S1", type = "CONTACT", scope = "STUDENT_ONLY"))
+        db.insertContactGroup(com.duorhythm.app.data.model.ContactGroupItem(profileId = 2L, name = "Client S2", type = "CONTACT", scope = "WORK_ONLY"))
+        db.insertTask(TaskItem(profileId = 1L, title = "Task S1", category = "Study"))
+        db.insertTask(TaskItem(profileId = 2L, title = "Task S2", category = "Work"))
+        db.insertClassSchedule(com.duorhythm.app.data.model.ClassScheduleItem(profileId = 1L, subjectName = "Algorithms S1", dayOfWeek = 1, startTime = "09:00 AM", endTime = "10:00 AM"))
+        db.insertClassSchedule(com.duorhythm.app.data.model.ClassScheduleItem(profileId = 2L, subjectName = "Design S2", dayOfWeek = 2, startTime = "11:00 AM", endTime = "12:00 PM"))
+
+        // 2. Verify premature timestamp guard (if MediaStore write fails, key_last_backup_time MUST stay "Never")
+        assertEquals("Never", com.duorhythm.app.data.repository.BackupService.getLastBackupTimestamp(context))
+        fakeMediaProvider.failNextInsert = true
+        val failedAutoOk = com.duorhythm.app.worker.AutoBackupWorker.performAutoBackup(context)
+        assertFalse("performAutoBackup must fail cleanly when MediaStore write fails", failedAutoOk)
+        assertEquals("Timestamp must remain Never when write is unverified", "Never", com.duorhythm.app.data.repository.BackupService.getLastBackupTimestamp(context))
+
+        val autoOk = com.duorhythm.app.worker.AutoBackupWorker.performAutoBackup(context)
+        assertTrue("AutoBackupWorker.performAutoBackup must succeed with verified file & MediaStore writes", autoOk)
+
+        val autoFiles = snapshotsDir.listFiles { f -> f.isFile && f.name.startsWith("Auto_") } ?: emptyArray()
+        assertEquals("Auto snapshots must be pruned to strictly 3", 3, autoFiles.size)
+        val ts = com.duorhythm.app.data.repository.BackupService.getLastBackupTimestamp(context)
+        assertTrue("Timestamp must only update with (Auto) after verified write, got: $ts", ts.endsWith("(Auto)"))
+
+        // 3. External pre-existing file in MediaStore.Downloads (Download/DuoRhythm_Backups) discovery + restore
+        val preExistingName = "DuoRhythm_Backup_20261124_224618.json"
+        val exportedJson = db.exportFullDatabaseAsJson()
+        val mediaUri = BackupSnapshotHelper.exportToPublicDownloads(context, exportedJson, preExistingName)
+        assertNotNull("MediaStore.Downloads URI must be created", mediaUri)
+
+        // Wipe internal snapshots & clear DB to simulate fresh install after pre-existing Downloads backup
+        snapshotsDir.listFiles()?.forEach { it.delete() }
+        db.clearAllUserData()
+        assertTrue(db.getAllProfiles().isEmpty())
+
+        val discovered = BackupSnapshotHelper.listAvailableSnapshots(context)
+        val publicItem = discovered.firstOrNull { it.rawFileName == preExistingName }
+        assertNotNull("listAvailableSnapshots must discover $preExistingName from MediaStore.Downloads", publicItem)
+        assertNotNull(publicItem!!.contentUri)
+        assertEquals("Downloads/DuoRhythm_Backups", publicItem.locationLabel)
+
+        assertTrue("Restoring public MediaStore snapshot onto wiped DB must succeed", BackupSnapshotHelper.restoreSnapshot(context, publicItem))
+
+        // 4. Verify multi-profile payload restored across Slot 1 & Slot 2 with profile_id intact
+        assertEquals(2, db.getAllProfiles().size)
+        assertEquals("Midterm S1", db.getAssessments(1L).firstOrNull()?.title)
+        assertEquals("Final S2", db.getAssessments(2L).firstOrNull()?.title)
+        assertEquals("Gym S1", db.getSubscriptions(1L).firstOrNull()?.name)
+        assertEquals("Cloud S2", db.getSubscriptions(2L).firstOrNull()?.name)
+        assertEquals("Wallet S1", db.getAllWalletBuckets(1L).firstOrNull()?.name)
+        assertEquals("Wallet S2", db.getAllWalletBuckets(2L).firstOrNull()?.name)
+        assertEquals("Advisor S1", db.getAllContactsGroups(1L).firstOrNull()?.name)
+        assertEquals("Client S2", db.getAllContactsGroups(2L).firstOrNull()?.name)
+        assertEquals("Task S1", db.getAllTasks("ALL", null, 1L).firstOrNull()?.title)
+        assertEquals("Task S2", db.getAllTasks("ALL", null, 2L).firstOrNull()?.title)
+        assertEquals("Algorithms S1", db.getAllClasses(1L).firstOrNull()?.subjectName)
+        assertEquals("Design S2", db.getAllClasses(2L).firstOrNull()?.subjectName)
+    }
+
+    private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {
+        private data class Entry(val id: Long, val file: File, val displayName: String, val relativePath: String, val dateModifiedSec: Long)
+        private val entries = mutableMapOf<Long, Entry>()
+        private var nextId = 100L
+        var failNextInsert: Boolean = false
+
+        fun clear() {
+            failNextInsert = false
+            entries.clear()
+            if (rootDir.exists()) rootDir.deleteRecursively()
+            rootDir.mkdirs()
+        }
+
+        override fun onCreate(): Boolean = true
+
+        override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri? {
+            if (failNextInsert) {
+                failNextInsert = false
+                return null
+            }
+            val id = nextId++
+            val name = values?.getAsString(android.provider.MediaStore.MediaColumns.DISPLAY_NAME) ?: "file_$id.json"
+            val rel = values?.getAsString(android.provider.MediaStore.MediaColumns.RELATIVE_PATH) ?: "Download/DuoRhythm_Backups"
+            val file = File(rootDir, "${id}_$name").apply { parentFile?.mkdirs(); createNewFile() }
+            entries[id] = Entry(id, file, name, rel, System.currentTimeMillis() / 1000L)
+            return android.content.ContentUris.withAppendedId(uri, id)
+        }
+
+        override fun openFile(uri: android.net.Uri, mode: String): android.os.ParcelFileDescriptor {
+            val id = android.content.ContentUris.parseId(uri)
+            val entry = entries[id] ?: throw java.io.FileNotFoundException("No media row $uri")
+            val pfdMode = if (mode.contains("w")) {
+                android.os.ParcelFileDescriptor.MODE_CREATE or android.os.ParcelFileDescriptor.MODE_TRUNCATE or android.os.ParcelFileDescriptor.MODE_READ_WRITE
+            } else {
+                android.os.ParcelFileDescriptor.MODE_READ_ONLY
+            }
+            return android.os.ParcelFileDescriptor.open(entry.file, pfdMode)
+        }
+
+        override fun update(uri: android.net.Uri, values: android.content.ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
+            val id = android.content.ContentUris.parseId(uri)
+            val e = entries[id] ?: return 0
+            entries[id] = e.copy(dateModifiedSec = System.currentTimeMillis() / 1000L)
+            return 1
+        }
+
+        override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+            val id = android.content.ContentUris.parseId(uri)
+            val e = entries.remove(id) ?: return 0
+            e.file.delete()
+            return 1
+        }
+
+        override fun query(
+            uri: android.net.Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): android.database.Cursor {
+            val cols = arrayOf(
+                android.provider.MediaStore.MediaColumns._ID,
+                android.provider.MediaStore.MediaColumns.DISPLAY_NAME,
+                android.provider.MediaStore.MediaColumns.SIZE,
+                android.provider.MediaStore.MediaColumns.DATE_MODIFIED,
+                android.provider.MediaStore.MediaColumns.RELATIVE_PATH
+            )
+            val cursor = android.database.MatrixCursor(cols)
+            entries.values.sortedByDescending { it.id }.forEach { e ->
+                if (selection == null || selectionArgs == null || selectionArgs.any { arg ->
+                        val clean = arg.replace("%", "")
+                        e.relativePath.contains(clean, true) || e.displayName.contains(clean, true)
+                    }
+                ) {
+                    cursor.addRow(arrayOf<Any>(e.id, e.displayName, e.file.length(), e.dateModifiedSec, e.relativePath))
+                }
+            }
+            return cursor
+        }
+
+        override fun getType(uri: android.net.Uri): String = "application/json"
+    }
 }
+
 

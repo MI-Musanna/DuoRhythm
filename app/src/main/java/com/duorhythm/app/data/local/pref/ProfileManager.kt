@@ -14,6 +14,10 @@ object ProfileManager {
     @Volatile
     private var cachedActiveProfileId: Long? = null
 
+    fun invalidateCache() {
+        cachedActiveProfileId = null
+    }
+
     private fun getPrefs(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }

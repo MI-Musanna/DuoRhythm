@@ -149,14 +149,26 @@ class SettingsActivity : AppCompatActivity() {
                         this@SettingsActivity,
                         includeAttachments
                     )
-                    contentResolver.openOutputStream(destinationUri)?.use { outputStream ->
-                        outputStream.write(backupJson.toByteArray())
+                    val bytes = backupJson.toByteArray(Charsets.UTF_8)
+                    var bytesWritten = 0
+                    if (bytes.isNotEmpty()) {
+                        contentResolver.openOutputStream(destinationUri)?.use { outputStream ->
+                            outputStream.write(bytes)
+                            outputStream.flush()
+                            bytesWritten = bytes.size
+                        }
                     }
-                    val now = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
-                    BackupService.setLastBackupTimestamp(this@SettingsActivity, now)
-                    withContext(Dispatchers.Main) {
-                        updateBackupUI()
-                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Backup saved to chosen folder!")
+                    if (bytesWritten > 0) {
+                        val now = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
+                        BackupService.setLastBackupTimestamp(this@SettingsActivity, now)
+                        withContext(Dispatchers.Main) {
+                            updateBackupUI()
+                            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Backup saved to chosen folder!")
+                        }
+                    } else {
+                        withContext(Dispatchers.Main) {
+                            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Failed to write backup file.")
+                        }
                     }
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
@@ -752,17 +764,20 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun setupAutoBackup() {
         val prefs = getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
-        val isEnabled = prefs.getBoolean("pref_auto_backup_enabled", prefs.getBoolean(LocalBackupWorker.KEY_AUTO_BACKUP_ENABLED, false))
-        val savedHours = prefs.getInt("pref_auto_backup_interval_hours", 24)
+        val isEnabled = prefs.getBoolean(
+            AutoBackupWorker.KEY_AUTO_BACKUP_ENABLED,
+            prefs.getBoolean(LocalBackupWorker.KEY_AUTO_BACKUP_ENABLED, false)
+        )
+        val savedHours = prefs.getInt(AutoBackupWorker.KEY_AUTO_BACKUP_INTERVAL_HOURS, 24)
 
         binding.switchAutoBackup.isChecked = isEnabled
         binding.layoutBackupFrequency.visibility = if (isEnabled) View.VISIBLE else View.GONE
         binding.tvBackupInterval.text = getBackupIntervalLabel(savedHours)
 
-        binding.switchAutoBackup.setOnCheckedChangeListener { buttonView, isChecked ->
+        binding.switchAutoBackup.setOnCheckedChangeListener { _, isChecked ->
             if (isHydratingUI) return@setOnCheckedChangeListener
             prefs.edit()
-                .putBoolean("pref_auto_backup_enabled", isChecked)
+                .putBoolean(AutoBackupWorker.KEY_AUTO_BACKUP_ENABLED, isChecked)
                 .putBoolean(LocalBackupWorker.KEY_AUTO_BACKUP_ENABLED, isChecked)
                 .apply()
 
@@ -770,11 +785,12 @@ class SettingsActivity : AppCompatActivity() {
             binding.layoutBackupFrequency.visibility = if (isChecked) View.VISIBLE else View.GONE
 
             if (isChecked) {
-                val currentHours = prefs.getInt("pref_auto_backup_interval_hours", 24)
-                AutoBackupWorker.schedulePeriodicBackup(this, currentHours)
+                val currentHours = prefs.getInt(AutoBackupWorker.KEY_AUTO_BACKUP_INTERVAL_HOURS, 24)
+                AutoBackupWorker.schedulePeriodicBackup(this, currentHours, replaceExisting = true)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Automatic local backup scheduled (${getBackupIntervalLabel(currentHours)})")
             } else {
                 AutoBackupWorker.cancel(this)
+                LocalBackupWorker.cancel(this)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Automatic local backup disabled")
             }
         }
@@ -788,7 +804,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showBackupIntervalDialog() {
         val prefs = getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
-        val currentHours = prefs.getInt("pref_auto_backup_interval_hours", 24)
+        val currentHours = prefs.getInt(AutoBackupWorker.KEY_AUTO_BACKUP_INTERVAL_HOURS, 24)
         val selectedIndex = backupIntervalHours.indexOf(currentHours).let { if (it >= 0) it else 2 }
 
         MaterialAlertDialogBuilder(this)
@@ -797,11 +813,11 @@ class SettingsActivity : AppCompatActivity() {
                 if (which in backupIntervalHours.indices) {
                     val chosenHours = backupIntervalHours[which]
                     prefs.edit()
-                        .putInt("pref_auto_backup_interval_hours", chosenHours)
+                        .putInt(AutoBackupWorker.KEY_AUTO_BACKUP_INTERVAL_HOURS, chosenHours)
                         .apply()
                     binding.tvBackupInterval.text = backupIntervalLabels[which]
                     if (binding.switchAutoBackup.isChecked) {
-                        AutoBackupWorker.schedulePeriodicBackup(this, chosenHours)
+                        AutoBackupWorker.schedulePeriodicBackup(this, chosenHours, replaceExisting = true)
                     }
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Auto-backup interval set to ${backupIntervalLabels[which]}")
                 }
@@ -813,8 +829,11 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun syncAutoBackupState() {
         val prefs = getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
-        val isEnabled = prefs.getBoolean("pref_auto_backup_enabled", prefs.getBoolean(LocalBackupWorker.KEY_AUTO_BACKUP_ENABLED, false))
-        val intervalHours = prefs.getInt("pref_auto_backup_interval_hours", 24)
+        val isEnabled = prefs.getBoolean(
+            AutoBackupWorker.KEY_AUTO_BACKUP_ENABLED,
+            prefs.getBoolean(LocalBackupWorker.KEY_AUTO_BACKUP_ENABLED, false)
+        )
+        val intervalHours = prefs.getInt(AutoBackupWorker.KEY_AUTO_BACKUP_INTERVAL_HOURS, 24)
 
         binding.switchAutoBackup.isChecked = isEnabled
         binding.layoutBackupFrequency.visibility = if (isEnabled) View.VISIBLE else View.GONE
@@ -1363,10 +1382,14 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         binding.btnCreateBackup.setOnClickListener {
-            BackupSnapshotHelper.createInstantSnapshot(this, isAuto = false)
+            val saved = BackupSnapshotHelper.createInstantSnapshot(this, isAuto = false)
             updateBackupUI()
             loadSavedSnapshots()
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Backup exported to Downloads/DuoRhythm_Backups/")
+            if (saved) {
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Backup exported to Downloads/DuoRhythm_Backups/")
+            } else {
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Failed to save local backup snapshot.")
+            }
         }
     }
 
@@ -1399,7 +1422,7 @@ class SettingsActivity : AppCompatActivity() {
                     val v = holder.itemView
 
                     v.findViewById<TextView>(R.id.tvSnapshotTitle).text = item.displayName
-                    v.findViewById<TextView>(R.id.tvSnapshotDate).text = "${item.formattedDate} • ${item.sizeFormatted}"
+                    v.findViewById<TextView>(R.id.tvSnapshotDate).text = "${item.formattedDate} • ${item.sizeFormatted} • ${item.locationLabel}"
 
                     val icon = v.findViewById<ImageView>(R.id.ivSnapshotType)
                     if (item.isAuto) {
@@ -1416,7 +1439,7 @@ class SettingsActivity : AppCompatActivity() {
                             .setTitle("Restore Database Snapshot?")
                             .setMessage("Are you sure you want to restore the snapshot from ${item.formattedDate}? Current unsaved changes will be replaced.")
                             .setPositiveButton("Restore") { _, _ ->
-                                val success = BackupSnapshotHelper.restoreSnapshotFromFile(this@SettingsActivity, item.file)
+                                val success = BackupSnapshotHelper.restoreSnapshot(this@SettingsActivity, item)
                                 if (success) {
                                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Database restored successfully!")
                                     recreate() // Reload activity with restored data
@@ -1431,7 +1454,7 @@ class SettingsActivity : AppCompatActivity() {
                     // Export / Share Snapshot Action
                     v.findViewById<View>(R.id.btnShareSnapshot)?.setOnClickListener {
                         try {
-                            val shareIntent = BackupService.shareBackup(this@SettingsActivity, item.file)
+                            val shareIntent = BackupService.shareBackup(this@SettingsActivity, item)
                             startActivity(Intent.createChooser(shareIntent, "Export Snapshot"))
                         } catch (e: Exception) {
                             com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Failed to share snapshot: ${e.message}")
@@ -1444,7 +1467,8 @@ class SettingsActivity : AppCompatActivity() {
                             .setTitle("Delete Backup Snapshot?")
                             .setMessage("Permanently delete snapshot (${item.formattedDate}) and its matching public export from Downloads/DuoRhythm_Backups/?")
                             .setPositiveButton("Delete") { _, _ ->
-                                BackupSnapshotHelper.deleteSnapshot(this@SettingsActivity, item.file)
+                                BackupSnapshotHelper.deleteSnapshot(this@SettingsActivity, item)
+                                updateBackupUI()
                                 loadSavedSnapshots()
                                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Snapshot deleted.")
                             }

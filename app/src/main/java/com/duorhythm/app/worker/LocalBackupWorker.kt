@@ -36,47 +36,17 @@ class LocalBackupWorker(
             return AutoBackupWorker.performAutoBackup(context)
         }
 
-        private fun pruneOldBackups(dir: File, maxKeep: Int = 3) {
-            try {
-                val files = dir.listFiles { file ->
-                    file.isFile && (file.name.startsWith("DuoRhythm_AutoBackup_") || file.name.startsWith("StudySync_AutoBackup_")) && file.name.endsWith(".json")
-                } ?: return
-
-                if (files.size > maxKeep) {
-                    files.sortByDescending { it.lastModified() }
-                    for (i in maxKeep until files.size) {
-                        try {
-                            files[i].delete()
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-
         fun schedule(context: Context, interval: String) {
-            val workManager = WorkManager.getInstance(context)
-            val (repeatInterval, timeUnit) = when (interval.uppercase(Locale.US)) {
-                "WEEKLY" -> Pair(7L, TimeUnit.DAYS)
-                "MONTHLY" -> Pair(30L, TimeUnit.DAYS)
-                else -> Pair(1L, TimeUnit.DAYS) // Daily default
+            val hours = when (interval.uppercase(Locale.US)) {
+                "WEEKLY" -> 168
+                "MONTHLY" -> 720
+                else -> 24
             }
-
-            val request = PeriodicWorkRequestBuilder<LocalBackupWorker>(repeatInterval, timeUnit)
-                .build()
-
-            workManager.enqueueUniquePeriodicWork(
-                UNIQUE_WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
-                request
-            )
+            AutoBackupWorker.schedulePeriodicBackup(context, hours, replaceExisting = true)
         }
 
         fun cancel(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
+            AutoBackupWorker.cancel(context)
         }
     }
 }

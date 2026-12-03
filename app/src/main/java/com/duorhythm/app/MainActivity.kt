@@ -154,9 +154,20 @@ class MainActivity : AppCompatActivity() {
 
         try {
             val backupPrefs = getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
-            if (backupPrefs.getBoolean("pref_auto_backup_enabled", backupPrefs.getBoolean(com.duorhythm.app.worker.LocalBackupWorker.KEY_AUTO_BACKUP_ENABLED, false))) {
-                val intervalHours = backupPrefs.getInt("pref_auto_backup_interval_hours", 24)
-                com.duorhythm.app.worker.AutoBackupWorker.schedulePeriodicBackup(this, intervalHours)
+            val isAutoEnabled = backupPrefs.getBoolean(
+                com.duorhythm.app.worker.AutoBackupWorker.KEY_AUTO_BACKUP_ENABLED,
+                backupPrefs.getBoolean(com.duorhythm.app.worker.LocalBackupWorker.KEY_AUTO_BACKUP_ENABLED, false)
+            )
+            if (backupPrefs.contains(com.duorhythm.app.worker.LocalBackupWorker.KEY_AUTO_BACKUP_ENABLED) &&
+                !backupPrefs.contains(com.duorhythm.app.worker.AutoBackupWorker.KEY_AUTO_BACKUP_ENABLED)
+            ) {
+                backupPrefs.edit()
+                    .putBoolean(com.duorhythm.app.worker.AutoBackupWorker.KEY_AUTO_BACKUP_ENABLED, isAutoEnabled)
+                    .apply()
+            }
+            if (isAutoEnabled) {
+                val intervalHours = backupPrefs.getInt(com.duorhythm.app.worker.AutoBackupWorker.KEY_AUTO_BACKUP_INTERVAL_HOURS, 24)
+                com.duorhythm.app.worker.AutoBackupWorker.schedulePeriodicBackup(this, intervalHours, replaceExisting = false)
             }
         } catch (t: Throwable) {
             t.printStackTrace()
