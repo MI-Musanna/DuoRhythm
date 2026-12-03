@@ -1131,7 +1131,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 .edit().clear().apply()
             db.setTransactionSuccessful()
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -1209,7 +1211,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
 
             db.setTransactionSuccessful()
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -1664,7 +1668,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             e.printStackTrace()
             false
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -1799,18 +1805,20 @@ class DatabaseHelper private constructor(private val appContext: Context) :
     }
 
     fun deleteWalletBucket(bucketId: Long): Int {
-        val bucket = getWalletBucketById(bucketId)
+        if (bucketId <= 0L) return 0
+        val bucket = getWalletBucketById(bucketId) ?: return 0
         val db = writableDatabase
+        var deleted = 0
         db.beginTransaction()
         try {
             // Delete all transactions associated with this bucket / category in the bucket's profile
-            if (bucket != null) {
-                db.delete(
-                    "transactions",
-                    "(bucket_id = ? OR category = ?) AND profile_id = ?",
-                    arrayOf(bucketId.toString(), bucket.name, bucket.profileId.toString())
-                )
-                // Clear bucket link from subscriptions in the bucket's profile
+            db.delete(
+                "transactions",
+                "(bucket_id = ? OR category = ?) AND profile_id = ?",
+                arrayOf(bucketId.toString(), bucket.name, bucket.profileId.toString())
+            )
+            // Clear bucket link from subscriptions in the bucket's profile
+            try {
                 val cv = ContentValues().apply {
                     put("bucket_id", 0)
                     put("bucket_name", "")
@@ -1821,18 +1829,23 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                     "(bucket_id = ? OR bucket_name = ?) AND profile_id = ?",
                     arrayOf(bucketId.toString(), bucket.name, bucket.profileId.toString())
                 )
-            } else {
-                db.delete("transactions", "bucket_id = ?", arrayOf(bucketId.toString()))
-            }
-            val deleted = db.delete("wallet_buckets", "id = ?", arrayOf(bucketId.toString()))
+            } catch (_: Exception) {}
+            try {
+                db.delete("accounts", "id = ?", arrayOf(bucketId.toString()))
+            } catch (_: Exception) {}
+            deleted = db.delete("wallet_buckets", "id = ?", arrayOf(bucketId.toString()))
             db.setTransactionSuccessful()
+        } finally {
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
+        }
+        if (deleted > 0) {
             walletUpdateFlow.tryEmit(Unit)
             transactionUpdateFlow.tryEmit(Unit)
             subscriptionUpdateFlow.tryEmit(Unit)
-            return deleted
-        } finally {
-            db.endTransaction()
         }
+        return deleted
     }
 
     fun getTotalBucketBalance(profileId: Long = getActiveProfileId()): Double {
@@ -2601,7 +2614,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         } catch (e: Exception) {
             Log.e("DUO_DB", "Error in syncDayMappingDirectly", e)
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -3092,7 +3107,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             Log.e("DUO_DB", "Error updating category", e)
             false
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -4848,7 +4865,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             e.printStackTrace()
             return false
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -4974,7 +4993,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             }
             db.setTransactionSuccessful()
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -5225,7 +5246,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             e.printStackTrace()
             return false
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -5782,7 +5805,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         } catch (_: Exception) {
             return false
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -6190,7 +6215,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 db.setTransactionSuccessful()
                 true
             } finally {
-                db.endTransaction()
+                if (db.inTransaction()) {
+                    db.endTransaction()
+                }
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -6286,7 +6313,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             e.printStackTrace()
             return false
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 
@@ -6474,7 +6503,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             e.printStackTrace()
             return false
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
         }
     }
 

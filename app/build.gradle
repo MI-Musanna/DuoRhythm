@@ -33,8 +33,8 @@ android {
         applicationId "com.duorhythm.app"
         minSdk 24
         targetSdk 34
-        versionCode 91
-        versionName "1.7.9-beta"
+        versionCode 92
+        versionName "1.7.10-beta"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables.useSupportLibrary = true

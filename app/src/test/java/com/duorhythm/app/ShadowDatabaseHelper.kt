@@ -152,6 +152,27 @@ class ShadowDatabaseHelper {
     }
 
     @Implementation
+    fun deleteWalletBucket(bucketId: Long): Int {
+        if (bucketId <= 0L) return 0
+        val bucket = buckets.remove(bucketId) ?: return 0
+        transactionsList.removeAll { tx ->
+            tx.profileId == bucket.profileId && (tx.bucketId == bucketId || tx.category == bucket.name)
+        }
+        for (i in subscriptionsList.indices) {
+            val sub = subscriptionsList[i]
+            if (sub.profileId == bucket.profileId && sub.linkedAccountId == bucketId) {
+                subscriptionsList[i] = sub.copy(linkedAccountId = null)
+            }
+        }
+        if (::realDbHelper.isInitialized) {
+            realDbHelper.walletUpdateFlow.tryEmit(Unit)
+            realDbHelper.transactionUpdateFlow.tryEmit(Unit)
+            realDbHelper.subscriptionUpdateFlow.tryEmit(Unit)
+        }
+        return 1
+    }
+
+    @Implementation
     fun insertSubscription(sub: SubscriptionEntity): Long {
         val id = if (sub.id > 0L) sub.id else nextSubId++
         val pId = if (sub.profileId > 0L) sub.profileId else 1L

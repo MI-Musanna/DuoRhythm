@@ -2221,6 +2221,53 @@ class DuoRhythmFullAppAuditTest {
         assertEquals("Design S2", db.getAllClasses(2L).firstOrNull()?.subjectName)
     }
 
+    @Test
+    fun audit36_v1710_deleteWalletBucketAndEndTransactionGuard() {
+        val walletEvents = mutableListOf<Unit>()
+        val txEvents = mutableListOf<Unit>()
+        val subEvents = mutableListOf<Unit>()
+        kotlinx.coroutines.runBlocking {
+            val jW = launch(kotlinx.coroutines.Dispatchers.Unconfined) { db.walletUpdateFlow.collect { walletEvents.add(it) } }
+            val jT = launch(kotlinx.coroutines.Dispatchers.Unconfined) { db.transactionUpdateFlow.collect { txEvents.add(it) } }
+            val jS = launch(kotlinx.coroutines.Dispatchers.Unconfined) { db.subscriptionUpdateFlow.collect { subEvents.add(it) } }
+
+            val b1 = db.insertWalletBucket(WalletBucketItem(profileId = 1L, name = "Main Bank", balance = 2000.0))
+            val b2 = db.insertWalletBucket(WalletBucketItem(profileId = 2L, name = "Other Bank", balance = 900.0))
+            assertTrue(b1 > 0L && b2 > 0L)
+
+            db.insertTransaction(TransactionItem(profileId = 1L, title = "Bucket Lunch", amount = 120.0, type = "EXPENSE", category = "Food", date = "2026-12-03", bucketId = b1))
+            db.insertTransaction(TransactionItem(profileId = 1L, title = "Category Link", amount = 80.0, type = "EXPENSE", category = "Main Bank", date = "2026-12-03", bucketId = 0L))
+            db.insertTransaction(TransactionItem(profileId = 2L, title = "P2 Keep", amount = 50.0, type = "EXPENSE", category = "Food", date = "2026-12-03", bucketId = b2))
+
+            db.insertSubscription(database.entities.SubscriptionEntity(profileId = 1L, name = "Netflix", amount = 400.0, linkedAccountId = b1))
+            db.insertSubscription(database.entities.SubscriptionEntity(profileId = 2L, name = "P2 Sub", amount = 300.0, linkedAccountId = b2))
+
+            // 1. Delete bucket cleanly deletes P1 bucket & P1 transactions, unlinks P1 sub, preserves P2
+            val deleted = db.deleteWalletBucket(b1)
+            assertEquals("Deleting active bucket must return 1", 1, deleted)
+            assertNull("Deleted bucket must not exist", db.getWalletBucketById(b1))
+            assertTrue("Profile 1 linked/category transactions must be deleted", db.getAllTransactions(null, null, null, 1L).isEmpty())
+            assertNull("Profile 1 subscription bucket link must be cleared", db.getSubscriptions(1L).firstOrNull()?.linkedAccountId)
+
+            assertNotNull("Profile 2 bucket must remain intact", db.getWalletBucketById(b2))
+            assertEquals("Profile 2 transactions must remain intact", 1, db.getAllTransactions(null, null, null, 2L).size)
+            assertEquals("Profile 2 subscription link must remain intact", b2, db.getSubscriptions(2L).firstOrNull()?.linkedAccountId)
+
+            assertTrue("walletUpdateFlow must emit after deleteWalletBucket", walletEvents.size >= 3)
+            assertTrue("transactionUpdateFlow must emit after deleteWalletBucket", txEvents.size >= 4)
+            assertTrue("subscriptionUpdateFlow must emit after deleteWalletBucket", subEvents.size >= 3)
+
+            // 2. Re-deleting same or invalid ID must exit gracefully with 0 and never throw IllegalStateException
+            assertEquals(0, db.deleteWalletBucket(b1))
+            assertEquals(0, db.deleteWalletBucket(99999L))
+            assertEquals(0, db.deleteWalletBucket(-1L))
+
+            jW.cancel()
+            jT.cancel()
+            jS.cancel()
+        }
+    }
+
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {
         private data class Entry(val id: Long, val file: File, val displayName: String, val relativePath: String, val dateModifiedSec: Long)
         private val entries = mutableMapOf<Long, Entry>()
