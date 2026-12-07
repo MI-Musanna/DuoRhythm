@@ -332,6 +332,7 @@ class PortalFragment : Fragment() {
                 if (nextStatus == "DONE" || nextStatus == "COMPLETED") {
                     com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
                 }
+                com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(requireContext())
                 com.duorhythm.app.widget.AcademicHubWidget.pushUpdate(requireContext())
                 loadStudentData()
             },
@@ -342,6 +343,7 @@ class PortalFragment : Fragment() {
                     .setPositiveButton("Delete") { _, _ ->
                         dbHelper.deleteSubjectWorkItem(entity.id)
                         com.duorhythm.app.scheduler.AssessmentAlarmScheduler.cancelAlarmsForAssessment(requireContext(), entity.id)
+                        com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(requireContext())
                         com.duorhythm.app.widget.AcademicHubWidget.pushUpdate(requireContext())
                         com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_PORTAL)
                         unifiedAssessmentsAdapter.removeItemAnimated(entity)

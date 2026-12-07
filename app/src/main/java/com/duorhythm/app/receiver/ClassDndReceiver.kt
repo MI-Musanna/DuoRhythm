@@ -10,6 +10,9 @@ import androidx.core.app.NotificationCompat
 import com.duorhythm.app.R
 import com.duorhythm.app.automation.SmartAutomationManager
 import com.duorhythm.app.data.local.db.DatabaseHelper
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class ClassDndReceiver : BroadcastReceiver() {
 
@@ -42,6 +45,12 @@ class ClassDndReceiver : BroadcastReceiver() {
                 val db = DatabaseHelper.getInstance(context)
                 if (classId <= 0L || !db.doesClassExistForActiveProfile(classId)) {
                     if (classId > 0L) com.duorhythm.app.scheduler.AlarmSyncManager.cancelClassAlarms(context, classId)
+                    return
+                }
+                val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val classItem = db.getAllClasses(db.getActiveProfileId()).firstOrNull { it.id == classId }
+                if (classItem != null && SmartAutomationManager.evaluateClassSuppression(context, classItem, todayStr, todayStr).isSuppressed) {
+                    com.duorhythm.app.scheduler.AlarmSyncManager.scheduleClassAlarms(context, classItem)
                     return
                 }
                 // Save current ringer mode if not already in class DND mode

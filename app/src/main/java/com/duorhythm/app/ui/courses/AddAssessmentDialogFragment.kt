@@ -285,6 +285,7 @@ class AddAssessmentDialogFragment : DialogFragment() {
             val newId = db.insertSubjectWorkItem(entity.toSubjectWorkItem())
             val savedEntity = entity.copy(id = newId)
             AssessmentAlarmScheduler.scheduleAssessmentAlarms(context, savedEntity)
+            com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(context)
 
             com.duorhythm.app.ui.views.ConfettiOverlayView.burst(context)
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Assessment scheduled successfully!")

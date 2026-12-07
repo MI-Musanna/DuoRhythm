@@ -150,6 +150,7 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                 if (newStatus == "COMPLETED" || newStatus == "DONE") {
                     com.duorhythm.app.ui.views.ConfettiOverlayView.burst(this)
                 }
+                com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(this)
                 loadItems()
             },
             onDeleteClick = { item ->
@@ -159,6 +160,7 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                     .setPositiveButton("Delete") { _, _ ->
                         dbHelper.deleteSubjectWorkItem(item.id)
                         ReminderManager.cancelExamReminder(this, item.id)
+                        com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(this)
                         loadItems()
                     }
                     .setNegativeButton("Cancel", null)

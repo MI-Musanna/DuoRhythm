@@ -140,6 +140,52 @@ class ShadowDatabaseHelper {
     }
 
     @Implementation
+    fun getTransactionById(txId: Long): TransactionItem? {
+        return transactionsList.firstOrNull { it.id == txId }
+    }
+
+    @Implementation
+    fun updateTransaction(tx: TransactionItem): Int {
+        val idx = transactionsList.indexOfFirst { it.id == tx.id }
+        if (idx < 0) return 0
+        val old = transactionsList[idx]
+        val revertDelta = if (old.type == "INCOME") -old.amount else old.amount
+        val oldBucket = buckets[old.bucketId]
+        if (oldBucket != null) {
+            buckets[old.bucketId] = oldBucket.copy(balance = oldBucket.balance + revertDelta)
+        }
+        val targetBucketId = if (tx.bucketId > 0L) tx.bucketId else old.bucketId
+        val applyDelta = if (tx.type == "INCOME") tx.amount else -tx.amount
+        val newBucket = buckets[targetBucketId]
+        if (newBucket != null) {
+            buckets[targetBucketId] = newBucket.copy(balance = newBucket.balance + applyDelta)
+        }
+        transactionsList[idx] = tx.copy(bucketId = targetBucketId)
+        if (::realDbHelper.isInitialized) {
+            realDbHelper.transactionUpdateFlow.tryEmit(Unit)
+            realDbHelper.walletUpdateFlow.tryEmit(Unit)
+        }
+        return 1
+    }
+
+    @Implementation
+    fun deleteTransaction(txId: Long): Int {
+        val idx = transactionsList.indexOfFirst { it.id == txId }
+        if (idx < 0) return 0
+        val old = transactionsList.removeAt(idx)
+        val delta = if (old.type == "INCOME") -old.amount else old.amount
+        val bucket = buckets[old.bucketId]
+        if (bucket != null) {
+            buckets[old.bucketId] = bucket.copy(balance = bucket.balance + delta)
+        }
+        if (::realDbHelper.isInitialized) {
+            realDbHelper.transactionUpdateFlow.tryEmit(Unit)
+            realDbHelper.walletUpdateFlow.tryEmit(Unit)
+        }
+        return 1
+    }
+
+    @Implementation
     fun clearAllTransactions(profileId: Long = 1L): Int {
         val before = transactionsList.size
         transactionsList.removeAll { it.profileId == profileId }
@@ -195,6 +241,155 @@ class ShadowDatabaseHelper {
         duesDebtsList.add(item.copy(id = id, profileId = pId))
         if (::realDbHelper.isInitialized) realDbHelper.duesUpdateFlow.tryEmit(Unit)
         return id
+    }
+
+    @Implementation
+    fun insertDueDebtWithWalletSync(
+        item: DueDebtItem,
+        syncWallet: Boolean,
+        bucketId: Long,
+        currency: String = "BDT"
+    ): Long {
+        val pId = if (item.profileId > 0L) item.profileId else 1L
+        val createdDate = if (item.createdAt.isNotBlank()) item.createdAt else SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        var linkedTxId = 0L
+        var linkedBId = 0L
+        if (syncWallet && bucketId > 0L) {
+            linkedTxId = insertTransaction(
+                TransactionItem(
+                    profileId = pId,
+                    title = if (item.type.equals("LENT", true)) "Lent to ${item.personName.trim()}" else "Borrowed from ${item.personName.trim()}",
+                    amount = item.amount,
+                    type = if (item.type.equals("LENT", true)) "EXPENSE" else "INCOME",
+                    category = "Transfer",
+                    date = createdDate,
+                    currency = currency,
+                    notes = item.notes.trim(),
+                    bucketId = bucketId
+                )
+            )
+            linkedBId = bucketId
+        }
+        return insertDueDebt(
+            item.copy(
+                profileId = pId,
+                createdAt = createdDate,
+                linkedBucketId = linkedBId,
+                linkedTransactionId = linkedTxId,
+                settlementTransactionId = 0L
+            )
+        )
+    }
+
+    @Implementation
+    fun updateDueDebtWithWalletSync(
+        existing: DueDebtItem,
+        updated: DueDebtItem,
+        syncWallet: Boolean,
+        bucketId: Long,
+        currency: String = "BDT"
+    ): Boolean {
+        val idx = duesDebtsList.indexOfFirst { it.id == existing.id }
+        if (idx < 0) return false
+        if (existing.status.equals("SETTLED", ignoreCase = true)) {
+            duesDebtsList[idx] = existing.copy(
+                personName = updated.personName.trim(),
+                phoneOrContact = updated.phoneOrContact.trim(),
+                notes = updated.notes.trim()
+            )
+            if (::realDbHelper.isInitialized) realDbHelper.duesUpdateFlow.tryEmit(Unit)
+            return true
+        }
+        val pId = if (existing.profileId > 0L) existing.profileId else 1L
+        val oldTxId = existing.linkedTransactionId
+        var nextTxId = oldTxId
+        var nextBId = existing.linkedBucketId
+        val newTxType = if (updated.type.equals("LENT", true)) "EXPENSE" else "INCOME"
+        val newTxTitle = if (updated.type.equals("LENT", true)) "Lent to ${updated.personName.trim()}" else "Borrowed from ${updated.personName.trim()}"
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+        if (oldTxId > 0L && syncWallet && bucketId > 0L) {
+            val oldTx = getTransactionById(oldTxId)
+            if (oldTx != null) {
+                updateTransaction(oldTx.copy(title = newTxTitle, amount = updated.amount, type = newTxType, bucketId = bucketId, notes = updated.notes.trim()))
+                nextTxId = oldTxId
+                nextBId = bucketId
+            } else {
+                nextTxId = insertTransaction(TransactionItem(profileId = pId, title = newTxTitle, amount = updated.amount, type = newTxType, category = "Transfer", date = today, currency = currency, notes = updated.notes.trim(), bucketId = bucketId))
+                nextBId = bucketId
+            }
+        } else if (oldTxId <= 0L && syncWallet && bucketId > 0L) {
+            nextTxId = insertTransaction(TransactionItem(profileId = pId, title = newTxTitle, amount = updated.amount, type = newTxType, category = "Transfer", date = today, currency = currency, notes = updated.notes.trim(), bucketId = bucketId))
+            nextBId = bucketId
+        } else if (oldTxId > 0L && !syncWallet) {
+            deleteTransaction(oldTxId)
+            nextTxId = 0L
+            nextBId = 0L
+        }
+
+        duesDebtsList[idx] = existing.copy(
+            personName = updated.personName.trim(),
+            phoneOrContact = updated.phoneOrContact.trim(),
+            amount = updated.amount,
+            dueDate = updated.dueDate.trim(),
+            type = updated.type,
+            notes = updated.notes.trim(),
+            linkedBucketId = nextBId,
+            linkedTransactionId = nextTxId
+        )
+        if (::realDbHelper.isInitialized) realDbHelper.duesUpdateFlow.tryEmit(Unit)
+        return true
+    }
+
+    @Implementation
+    fun deleteDueDebt(id: Long, revertWalletTx: Boolean = true): Boolean {
+        val existing = getDueDebtById(id) ?: return false
+        if (revertWalletTx) {
+            if (existing.linkedTransactionId > 0L) deleteTransaction(existing.linkedTransactionId)
+            if (existing.settlementTransactionId > 0L && existing.settlementTransactionId != existing.linkedTransactionId) {
+                deleteTransaction(existing.settlementTransactionId)
+            }
+        }
+        val removed = duesDebtsList.removeAll { it.id == id }
+        if (removed && ::realDbHelper.isInitialized) realDbHelper.duesUpdateFlow.tryEmit(Unit)
+        return removed
+    }
+
+    @Implementation
+    fun getDueDebtById(id: Long): DueDebtItem? {
+        return duesDebtsList.firstOrNull { it.id == id }
+    }
+
+    @Implementation
+    fun settleDueDebt(
+        id: Long,
+        bucketId: Long? = null,
+        recordTransaction: Boolean = false,
+        note: String = "",
+        currency: String = "BDT"
+    ): Boolean {
+        val idx = duesDebtsList.indexOfFirst { it.id == id }
+        if (idx < 0) return false
+        val item = duesDebtsList[idx]
+        var settleTxId = 0L
+        if (recordTransaction && bucketId != null && bucketId > 0L) {
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val tx = TransactionItem(
+                profileId = item.profileId,
+                title = if (item.type == "LENT") "Due Settled: ${item.personName}" else "Debt Paid: ${item.personName}",
+                amount = item.amount,
+                type = if (item.type == "LENT") "INCOME" else "EXPENSE",
+                category = if (item.type == "LENT") "Transfer" else "Bills",
+                date = today,
+                currency = currency,
+                notes = note,
+                bucketId = bucketId
+            )
+            settleTxId = insertTransaction(tx)
+        }
+        duesDebtsList[idx] = item.copy(status = "SETTLED", settlementTransactionId = settleTxId)
+        if (::realDbHelper.isInitialized) realDbHelper.duesUpdateFlow.tryEmit(Unit)
+        return true
     }
 
     @Implementation
@@ -342,6 +537,15 @@ class ShadowDatabaseHelper {
     }
 
     @Implementation
+    fun deleteSubjectWorkItem(id: Long): Int {
+        val before = assessments.size
+        assessments.removeAll { it.id == id }
+        val removed = if (assessments.size < before) 1 else 0
+        if (removed > 0 && ::realDbHelper.isInitialized) realDbHelper.assessmentUpdateFlow.tryEmit(Unit)
+        return removed
+    }
+
+    @Implementation
     fun getAllAssessments(): List<AssessmentEntity> {
         return assessments.toList()
     }
@@ -349,6 +553,17 @@ class ShadowDatabaseHelper {
     @Implementation
     fun getAssessments(profileId: Long): List<AssessmentEntity> {
         return assessments.filter { it.profileId == profileId }
+    }
+
+    @Implementation
+    fun getPendingExamsForDate(dateStr: String, profileId: Long = 1L): List<AssessmentEntity> {
+        val clean = dateStr.trim()
+        val done = setOf("COMPLETED", "DONE", "FINISHED")
+        return assessments.filter {
+            it.profileId == profileId &&
+                it.date == clean &&
+                it.status.uppercase(Locale.US) !in done
+        }
     }
 
     @Implementation
@@ -407,6 +622,11 @@ class ShadowDatabaseHelper {
     @Implementation
     fun getStudentSubjectById(subjectId: Long): StudentSubject? {
         return studentSubjects.firstOrNull { it.id == subjectId }
+    }
+
+    @Implementation
+    fun getCourseById(courseId: Long): StudentSubject? {
+        return studentSubjects.firstOrNull { it.id == courseId }
     }
 
     @Implementation

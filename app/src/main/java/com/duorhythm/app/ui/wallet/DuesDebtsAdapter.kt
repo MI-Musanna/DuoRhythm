@@ -17,13 +17,21 @@ class DuesDebtsAdapter(
     private var items: List<DueDebtItem>,
     private var currencySymbol: String = "৳",
     private val onSettleClick: (DueDebtItem) -> Unit,
+    private val onEditClick: (DueDebtItem) -> Unit,
     private val onDeleteClick: (DueDebtItem) -> Unit,
     private val onItemClick: ((DueDebtItem) -> Unit)? = null
 ) : RecyclerView.Adapter<DuesDebtsAdapter.DueDebtViewHolder>() {
 
-    fun updateData(newItems: List<DueDebtItem>, newSymbol: String = currencySymbol) {
+    private var bucketNamesById: Map<Long, String> = emptyMap()
+
+    fun updateData(
+        newItems: List<DueDebtItem>,
+        newSymbol: String = currencySymbol,
+        newBucketNames: Map<Long, String> = bucketNamesById
+    ) {
         items = newItems
         currencySymbol = newSymbol
+        bucketNamesById = newBucketNames
         notifyDataSetChanged()
     }
 
@@ -46,6 +54,10 @@ class DuesDebtsAdapter(
             binding.tvPersonName.text = item.personName
 
             val subtextParts = mutableListOf<String>()
+            if (item.linkedBucketId > 0L) {
+                val bucketLabel = bucketNamesById[item.linkedBucketId]
+                subtextParts.add(if (!bucketLabel.isNullOrBlank()) "Wallet: $bucketLabel" else "Wallet-Linked")
+            }
             if (item.phoneOrContact.isNotBlank()) subtextParts.add(item.phoneOrContact)
             if (item.dueDate.isNotBlank()) subtextParts.add("Due ${item.dueDate}")
             if (item.notes.isNotBlank()) subtextParts.add(item.notes)
@@ -90,6 +102,7 @@ class DuesDebtsAdapter(
             }
 
             binding.btnSettleDue.setOnClickListener { onSettleClick(item) }
+            binding.btnEditDue.setOnClickListener { onEditClick(item) }
             binding.btnDeleteDue.setOnClickListener { onDeleteClick(item) }
             binding.root.setOnClickListener { onItemClick?.invoke(item) }
         }

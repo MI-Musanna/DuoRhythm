@@ -114,12 +114,22 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Delete Action -->
+            <!-- Edit & Delete Actions -->
+            <ImageButton
+                android:id="@+id/btnEditDue"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Edit"
+                android:src="@drawable/ic_edit"
+                app:tint="@color/text_muted" />
+
             <ImageButton
                 android:id="@+id/btnDeleteDue"
                 android:layout_width="32dp"
                 android:layout_height="32dp"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="2dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Delete"
                 android:src="@drawable/ic_delete"

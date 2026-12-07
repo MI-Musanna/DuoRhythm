@@ -132,7 +132,10 @@ data class DueDebtItem(
     val type: String, // "LENT" (I Lent / They Owe Me) or "BORROWED" (I Borrowed / I Owe)
     val status: String = "UNPAID", // "UNPAID" or "SETTLED"
     val notes: String = "",
-    val createdAt: String = ""
+    val createdAt: String = "",
+    val linkedBucketId: Long = 0L,
+    val linkedTransactionId: Long = 0L,
+    val settlementTransactionId: Long = 0L
 )
 
 enum class PersonaMode {

@@ -161,7 +161,40 @@
                 android:textColorHint="#94A3B8"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- 7. Save Button -->
+        <!-- 7. Optional Wallet Sync -->
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/cbSyncWalletDue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:checked="false"
+            android:text="Reflect in Wallet Account"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilDueAccount"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:hint="Wallet Account"
+            android:visibility="gone"
+            app:boxStrokeColor="@color/selector_box_stroke_cyan">
+
+            <AutoCompleteTextView
+                android:id="@+id/actvDueAccount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#94A3B8"
+                android:textSize="14sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- 8. Save Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveDueDebt"
             android:layout_width="match_parent"

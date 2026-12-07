@@ -1089,6 +1089,12 @@ class SettingsActivity : AppCompatActivity() {
         binding.rowExamReminders.setOnClickListener {
             binding.switchExamReminders.toggle()
         }
+        binding.rowExamOverrideClasses.setOnClickListener {
+            binding.switchExamOverrideClasses.toggle()
+        }
+        binding.rowExamWeekPause.setOnClickListener {
+            binding.switchExamWeekPause.toggle()
+        }
         binding.rowSubscriptionAlerts.setOnClickListener {
             binding.switchSubscriptionAlerts.toggle()
         }
@@ -1286,6 +1292,72 @@ class SettingsActivity : AppCompatActivity() {
                 refreshExamLeadTimeUI()
                 com.duorhythm.app.scheduler.AssessmentAlarmScheduler.rescheduleAll(this)
                 refreshMasterNotificationTriState()
+            }
+        }
+
+        // Card 2: Academic - Smart Exam-vs-Class Override (Tier 1 & Tier 2)
+        binding.switchExamOverrideClasses.setOnCheckedChangeListener(null)
+        binding.switchExamOverrideClasses.isChecked = SmartAutomationManager.isExamClassOverrideEnabled(this)
+        binding.switchExamOverrideClasses.setOnCheckedChangeListener { _, isChecked ->
+            if (!isHydratingUI) {
+                SmartAutomationManager.setExamClassOverrideEnabled(this, isChecked)
+                AlarmSyncManager.resyncAll(this)
+                val msg = if (isChecked) {
+                    "Smart Exam-vs-Class override enabled"
+                } else {
+                    "Smart Exam-vs-Class override disabled"
+                }
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, msg)
+            }
+        }
+
+        // Card 2: Academic - Exam Week Class Pause (Tier 3)
+        val activeProfileId = dbHelper.getActiveProfileId()
+        fun refreshExamWeekPauseUI() {
+            val isPaused = SmartAutomationManager.isExamWeekPauseEnabled(this, activeProfileId)
+            val endDate = SmartAutomationManager.getExamWeekPauseEndDate(this, activeProfileId)
+            binding.tvExamWeekPauseSubtitle.text = when {
+                isPaused && endDate.isNotBlank() -> "Active through $endDate (auto-resumes afterward)"
+                isPaused -> "Active until turned off"
+                else -> "Pause all regular class alarms through an optional end date"
+            }
+        }
+        binding.switchExamWeekPause.setOnCheckedChangeListener(null)
+        binding.switchExamWeekPause.isChecked = SmartAutomationManager.isExamWeekPauseEnabled(this, activeProfileId)
+        refreshExamWeekPauseUI()
+        binding.switchExamWeekPause.setOnCheckedChangeListener { _, isChecked ->
+            if (isHydratingUI) return@setOnCheckedChangeListener
+            if (isChecked) {
+                SmartAutomationManager.setExamWeekPause(this, activeProfileId, true, "")
+                refreshExamWeekPauseUI()
+                AlarmSyncManager.resyncAll(this)
+                val cal = java.util.Calendar.getInstance().apply {
+                    add(java.util.Calendar.DAY_OF_YEAR, 6)
+                }
+                val dpd = android.app.DatePickerDialog(
+                    this,
+                    { _, year, month, dayOfMonth ->
+                        val chosen = java.util.Calendar.getInstance().apply { set(year, month, dayOfMonth) }
+                        val endStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(chosen.time)
+                        SmartAutomationManager.setExamWeekPause(this, activeProfileId, true, endStr)
+                        refreshExamWeekPauseUI()
+                        AlarmSyncManager.resyncAll(this)
+                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Exam Week class pause active until $endStr")
+                    },
+                    cal.get(java.util.Calendar.YEAR),
+                    cal.get(java.util.Calendar.MONTH),
+                    cal.get(java.util.Calendar.DAY_OF_MONTH)
+                )
+                dpd.setTitle("Optional Exam Week End Date")
+                dpd.setButton(android.content.DialogInterface.BUTTON_NEGATIVE, "No End Date") { _, _ ->
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Exam Week class pause activated")
+                }
+                dpd.show()
+            } else {
+                SmartAutomationManager.setExamWeekPause(this, activeProfileId, false, "")
+                refreshExamWeekPauseUI()
+                AlarmSyncManager.resyncAll(this)
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Exam Week class pause disabled")
             }
         }
 

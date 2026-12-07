@@ -208,11 +208,26 @@ object AlarmSyncManager {
             targetCal.add(Calendar.DAY_OF_YEAR, 7)
         }
 
-        // Calendar Holiday Lookahead: Check if target class date is a marked holiday
+        // Lookahead across up to 4 weeks for Calendar Holidays & 3-Tier Exam-vs-Class Overrides
         val db = DatabaseHelper.getInstance(context)
-        val targetDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(targetCal.time)
-        if (db.holidayDao.isHoliday(item.profileId, targetDateStr)) {
-            // Suppress alarms on holidays
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val todayStr = dateFormat.format(Date())
+        var weekLookahead = 0
+        var foundValidSlot = false
+        while (weekLookahead < 4) {
+            val targetDateStr = dateFormat.format(targetCal.time)
+            val isHoliday = db.holidayDao.isHoliday(item.profileId, targetDateStr)
+            val overrideDecision = SmartAutomationManager.evaluateClassSuppression(context, item, targetDateStr, todayStr)
+            if (!isHoliday && !overrideDecision.isSuppressed) {
+                foundValidSlot = true
+                break
+            }
+            targetCal.add(Calendar.DAY_OF_YEAR, 7)
+            startMs += 7 * 24 * 60 * 60 * 1000L
+            endMs += 7 * 24 * 60 * 60 * 1000L
+            weekLookahead++
+        }
+        if (!foundValidSlot) {
             return
         }
 
@@ -370,11 +385,19 @@ object AlarmSyncManager {
     fun resyncAll(context: Context) {
         try {
             val db = DatabaseHelper.getInstance(context)
+            val profiles = try { db.getAllProfiles() } catch (_: Exception) { emptyList() }
+            val profileIds = if (profiles.isNotEmpty()) {
+                profiles.map { it.id }.distinct()
+            } else {
+                listOf(db.getActiveProfileId())
+            }
 
-            // Resync timetable classes
-            val classes = db.getAllClasses()
-            for (cls in classes) {
-                scheduleClassAlarms(context, cls)
+            // Resync timetable classes across all profiles
+            for (profileId in profileIds) {
+                val classes = db.getAllClasses(profileId)
+                for (cls in classes) {
+                    scheduleClassAlarms(context, cls)
+                }
             }
 
             // Resync work orders

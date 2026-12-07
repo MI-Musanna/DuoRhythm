@@ -97,10 +97,13 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
             items = emptyList(),
             currencySymbol = currentSymbol,
             onSettleClick = { item -> showSettleDialog(item) },
+            onEditClick = { item -> showAddOrEditDueDebtDialog(item) },
             onDeleteClick = { item -> confirmDelete(item) },
             onItemClick = { item ->
                 if (item.status.equals("UNPAID", ignoreCase = true)) {
                     showSettleDialog(item)
+                } else {
+                    showAddOrEditDueDebtDialog(item)
                 }
             }
         )
@@ -110,7 +113,7 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
 
     private fun setupListeners() {
         binding.btnAddDueDebtHeader.setOnClickListener {
-            showAddDueDebtDialog()
+            showAddOrEditDueDebtDialog()
         }
 
         binding.chipGroupDueFilter.setOnCheckedChangeListener { _, checkedId ->
@@ -127,6 +130,7 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
     private fun loadData() {
         val activeProfileId = com.duorhythm.app.data.local.pref.ProfileManager.getActiveProfileId(requireContext())
         val allItems = dbHelper.getAllDuesDebts(activeProfileId)
+        val bucketNames = dbHelper.getAllWalletBuckets(activeProfileId).associate { it.id to it.name }
 
         val summary = dbHelper.getDuesDebtsSummary(activeProfileId)
         binding.tvTotalLent.text = String.format(Locale.US, "+%s%,.2f", currentSymbol, summary.first)
@@ -139,7 +143,7 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
             else -> allItems
         }
 
-        adapter.updateData(filtered, currentSymbol)
+        adapter.updateData(filtered, currentSymbol, bucketNames)
 
         if (filtered.isEmpty()) {
             binding.rvDuesDebts.visibility = View.GONE
@@ -150,7 +154,7 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
                 subtitle = "All loans and receivables are settled. Record one whenever needed.",
                 actionText = "+ Add Record"
             ) {
-                showAddDueDebtDialog()
+                showAddOrEditDueDebtDialog()
             }
             binding.layoutEmptyDues.setAccentColor(Color.parseColor("#34D399"))
         } else {
@@ -159,8 +163,12 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
-    private fun showAddDueDebtDialog() {
+    private fun showAddOrEditDueDebtDialog(existing: DueDebtItem? = null) {
+        val isEdit = existing != null
+        val isSettled = existing?.status?.equals("SETTLED", ignoreCase = true) == true
         val dialogBinding = DialogAddDueDebtBinding.inflate(layoutInflater)
+        dialogBinding.tvAddDueTitle.text = if (isEdit) "Edit Due / Debt" else "Record Due / Debt"
+        dialogBinding.btnSaveDueDebt.text = if (isEdit) "Update Record" else "Save Record"
         dialogBinding.tilDueAmount.hint = "Amount ($currentSymbol - $currentCurrency)"
         val whiteText = Color.parseColor("#F8FAFC")
         val slateHint = Color.parseColor("#94A3B8")
@@ -175,8 +183,8 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
             et.setHintTextColor(slateHint)
         }
 
-        var selectedType = "LENT"
-        dialogBinding.toggleDueType.check(R.id.btnTypeLent)
+        var selectedType = if (existing?.type.equals("BORROWED", ignoreCase = true)) "BORROWED" else "LENT"
+        dialogBinding.toggleDueType.check(if (selectedType == "LENT") R.id.btnTypeLent else R.id.btnTypeBorrowed)
 
         val unselectedStroke = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_stroke)
         val unselectedText = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary)
@@ -201,7 +209,7 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
                 dialogBinding.btnTypeLent.strokeColor = ColorStateList.valueOf(unselectedStroke)
             }
         }
-        updateToggleStyles(true)
+        updateToggleStyles(selectedType == "LENT")
 
         dialogBinding.toggleDueType.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -209,6 +217,60 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
                 selectedType = if (isLent) "LENT" else "BORROWED"
                 updateToggleStyles(isLent)
             }
+        }
+
+        if (existing != null) {
+            val formattedAmount = if (existing.amount % 1.0 == 0.0) {
+                existing.amount.toLong().toString()
+            } else {
+                existing.amount.toString()
+            }
+            dialogBinding.etDueAmount.setText(formattedAmount)
+            dialogBinding.etDuePersonName.setText(existing.personName)
+            dialogBinding.etDueContact.setText(existing.phoneOrContact)
+            dialogBinding.etDueDate.setText(existing.dueDate)
+            dialogBinding.etDueNotes.setText(existing.notes)
+        }
+
+        val activeProfileId = com.duorhythm.app.data.local.pref.ProfileManager.getActiveProfileId(requireContext())
+        val buckets = dbHelper.getAllWalletBuckets(activeProfileId)
+        val prefs = requireContext().getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
+        if (buckets.isEmpty()) {
+            dialogBinding.cbSyncWalletDue.isChecked = false
+            dialogBinding.cbSyncWalletDue.visibility = View.GONE
+            dialogBinding.tilDueAccount.visibility = View.GONE
+        } else {
+            val bucketAdapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_dropdown_item_1line,
+                buckets.map { it.name }
+            )
+            dialogBinding.actvDueAccount.setAdapter(bucketAdapter)
+            val lastUsedBucketId = prefs.getLong("last_used_wallet_account_id", -1L)
+            val preselectedBucket = buckets.find { it.id == (existing?.linkedBucketId ?: -1L) }
+                ?: buckets.find { it.id == lastUsedBucketId }
+                ?: buckets.first()
+            dialogBinding.actvDueAccount.setText(preselectedBucket.name, false)
+            dialogBinding.actvDueAccount.setOnClickListener { dialogBinding.actvDueAccount.showDropDown() }
+
+            val initiallySynced = existing != null && existing.linkedTransactionId > 0L
+            dialogBinding.cbSyncWalletDue.isChecked = initiallySynced
+            dialogBinding.tilDueAccount.visibility = if (initiallySynced) View.VISIBLE else View.GONE
+            dialogBinding.cbSyncWalletDue.setOnCheckedChangeListener { _, isChecked ->
+                dialogBinding.tilDueAccount.visibility = if (isChecked) View.VISIBLE else View.GONE
+            }
+        }
+
+        if (isSettled) {
+            dialogBinding.toggleDueType.isEnabled = false
+            dialogBinding.btnTypeLent.isEnabled = false
+            dialogBinding.btnTypeBorrowed.isEnabled = false
+            dialogBinding.etDueAmount.isEnabled = false
+            dialogBinding.cbSyncWalletDue.isEnabled = false
+            dialogBinding.tilDueAccount.isEnabled = false
+            dialogBinding.actvDueAccount.isEnabled = false
+            dialogBinding.cbSyncWalletDue.alpha = 0.5f
+            dialogBinding.tilDueAccount.alpha = 0.5f
         }
 
         // Date Picker on Due Date
@@ -260,30 +322,57 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
             val notes = dialogBinding.etDueNotes.text?.toString()?.trim().orEmpty()
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-            val activeProfileId = com.duorhythm.app.data.local.pref.ProfileManager.getActiveProfileId(requireContext())
-            val item = DueDebtItem(
-                profileId = activeProfileId,
-                personName = personName,
-                phoneOrContact = contact,
-                amount = enteredAmount,
-                dueDate = dueDate,
-                type = selectedType,
-                status = "UNPAID",
-                notes = notes,
-                createdAt = today
-            )
-
-            val insertedId = dbHelper.insertDueDebt(item)
-            if (insertedId > 0) {
-                com.duorhythm.app.scheduler.DueDebtAlarmScheduler.scheduleDueDebtAlarm(requireContext(), item.copy(id = insertedId))
+            val syncWallet = dialogBinding.cbSyncWalletDue.isChecked && buckets.isNotEmpty() && !isSettled
+            val chosenBucketId = if (syncWallet) {
+                val selectedName = dialogBinding.actvDueAccount.text?.toString()?.trim().orEmpty()
+                val chosenBucket = buckets.firstOrNull { it.name.equals(selectedName, ignoreCase = true) } ?: buckets.first()
+                prefs.edit().putLong("last_used_wallet_account_id", chosenBucket.id).apply()
+                chosenBucket.id
+            } else {
+                0L
             }
+
+            if (existing == null) {
+                val item = DueDebtItem(
+                    profileId = activeProfileId,
+                    personName = personName,
+                    phoneOrContact = contact,
+                    amount = enteredAmount,
+                    dueDate = dueDate,
+                    type = selectedType,
+                    status = "UNPAID",
+                    notes = notes,
+                    createdAt = today,
+                    linkedBucketId = chosenBucketId
+                )
+
+                val insertedId = dbHelper.insertDueDebtWithWalletSync(item, syncWallet, chosenBucketId, currentCurrency)
+                if (insertedId > 0) {
+                    val saved = dbHelper.getDueDebtById(insertedId) ?: item.copy(id = insertedId)
+                    com.duorhythm.app.scheduler.DueDebtAlarmScheduler.scheduleDueDebtAlarm(requireContext(), saved)
+                }
+                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
+                val typeLabel = if (selectedType == "LENT") "Lent due" else "Borrowed debt"
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Recorded $typeLabel for $personName")
+            } else {
+                val updatedItem = existing.copy(
+                    personName = personName,
+                    phoneOrContact = contact,
+                    amount = if (isSettled) existing.amount else enteredAmount,
+                    dueDate = dueDate,
+                    type = if (isSettled) existing.type else selectedType,
+                    notes = notes
+                )
+                dbHelper.updateDueDebtWithWalletSync(existing, updatedItem, syncWallet, chosenBucketId, currentCurrency)
+                val reloaded = dbHelper.getDueDebtById(existing.id) ?: updatedItem
+                com.duorhythm.app.scheduler.DueDebtAlarmScheduler.scheduleDueDebtAlarm(requireContext(), reloaded)
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Updated record for $personName")
+            }
+
             com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_WALLET)
             dialog.dismiss()
             loadData()
             WalletDataSyncManager.notifyChanged()
-            com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-            val typeLabel = if (selectedType == "LENT") "Lent due" else "Borrowed debt"
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Recorded $typeLabel for $personName")
         }
 
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
@@ -316,7 +405,8 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
             dialogBinding.btnConfirmSettle.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#991B1B"))
         }
 
-        val buckets = dbHelper.getAllWalletBuckets()
+        val activeProfileId = com.duorhythm.app.data.local.pref.ProfileManager.getActiveProfileId(requireContext())
+        val buckets = dbHelper.getAllWalletBuckets(activeProfileId)
         if (buckets.isEmpty()) {
             dialogBinding.cbLogTransaction.isChecked = false
             dialogBinding.cbLogTransaction.visibility = View.GONE
@@ -327,7 +417,9 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
             dialogBinding.actvSettleAccount.setAdapter(bucketAdapter)
             val prefs = requireContext().getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
             val lastUsedBucketId = prefs.getLong("last_used_wallet_account_id", -1L)
-            val defaultBucket = buckets.find { it.id == lastUsedBucketId } ?: buckets.first()
+            val defaultBucket = buckets.find { it.id == item.linkedBucketId && item.linkedBucketId > 0L }
+                ?: buckets.find { it.id == lastUsedBucketId }
+                ?: buckets.first()
             dialogBinding.actvSettleAccount.setText(defaultBucket.name, false)
             dialogBinding.actvSettleAccount.setOnClickListener { dialogBinding.actvSettleAccount.showDropDown() }
 
@@ -378,17 +470,36 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     private fun confirmDelete(item: DueDebtItem) {
-        AlertDialog.Builder(requireContext())
+        val hasWalletLink = item.linkedTransactionId > 0L || item.settlementTransactionId > 0L
+        var revertCheckBox: android.widget.CheckBox? = null
+        val builder = AlertDialog.Builder(requireContext())
             .setTitle("Delete Record")
             .setMessage("Remove record for '${item.personName}' (${CurrencyUtils.formatRawCurrency(item.amount, currentSymbol)})?")
-            .setPositiveButton("Delete") { _, _ ->
-                dbHelper.deleteDueDebt(item.id)
-                com.duorhythm.app.scheduler.DueDebtAlarmScheduler.cancelDueDebtAlarm(requireContext(), item.id)
-                com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_WALLET)
-                loadData()
-                WalletDataSyncManager.notifyChanged()
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Record deleted")
+
+        if (hasWalletLink) {
+            val container = android.widget.LinearLayout(requireContext()).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                val pad = (16 * resources.displayMetrics.density).toInt()
+                setPadding(pad, 0, pad, 0)
             }
+            val cb = android.widget.CheckBox(requireContext()).apply {
+                text = "Also revert linked wallet transaction(s)"
+                isChecked = true
+            }
+            revertCheckBox = cb
+            container.addView(cb)
+            builder.setView(container)
+        }
+
+        builder.setPositiveButton("Delete") { _, _ ->
+            val revertTx = revertCheckBox?.isChecked ?: false
+            dbHelper.deleteDueDebt(item.id, revertWalletTx = revertTx)
+            com.duorhythm.app.scheduler.DueDebtAlarmScheduler.cancelDueDebtAlarm(requireContext(), item.id)
+            com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_WALLET)
+            loadData()
+            WalletDataSyncManager.notifyChanged()
+            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Record deleted")
+        }
             .setNegativeButton("Cancel", null)
             .show()
     }

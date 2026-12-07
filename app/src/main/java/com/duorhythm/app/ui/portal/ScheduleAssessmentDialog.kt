@@ -595,6 +595,7 @@ class ScheduleAssessmentDialog(
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Assessment scheduled with smart notifications!")
             }
 
+            com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(context)
             com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_PORTAL)
             com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(context)
             dialog.dismiss()

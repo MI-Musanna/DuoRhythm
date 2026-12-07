@@ -14,7 +14,10 @@ import com.duorhythm.app.automation.SmartAutomationManager
 import com.duorhythm.app.data.local.db.DatabaseHelper
 import com.duorhythm.app.scheduler.ClassAlarmScheduler
 import com.duorhythm.app.service.ReminderManager
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 class ScheduleReceiver : BroadcastReceiver() {
 
@@ -45,6 +48,12 @@ class ScheduleReceiver : BroadcastReceiver() {
         val db = DatabaseHelper.getInstance(context)
         if (classId <= 0L || !db.doesClassExistForActiveProfile(classId)) {
             if (classId > 0L) ClassAlarmScheduler.cancelClassAlarms(context, classId)
+            return
+        }
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val classItem = db.getAllClasses(db.getActiveProfileId()).firstOrNull { it.id == classId }
+        if (classItem != null && SmartAutomationManager.evaluateClassSuppression(context, classItem, todayStr, todayStr).isSuppressed) {
+            ClassAlarmScheduler.scheduleClassAlarms(context, classItem)
             return
         }
         val subjectName = intent.getStringExtra(ClassAlarmScheduler.EXTRA_SUBJECT_NAME) ?: "Class"
@@ -121,6 +130,12 @@ class ScheduleReceiver : BroadcastReceiver() {
         val db = DatabaseHelper.getInstance(context)
         if (classId <= 0L || !db.doesClassExistForActiveProfile(classId)) {
             if (classId > 0L) ClassAlarmScheduler.cancelClassAlarms(context, classId)
+            return
+        }
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val classItem = db.getAllClasses(db.getActiveProfileId()).firstOrNull { it.id == classId }
+        if (classItem != null && SmartAutomationManager.evaluateClassSuppression(context, classItem, todayStr, todayStr).isSuppressed) {
+            ClassAlarmScheduler.scheduleClassAlarms(context, classItem)
             return
         }
 

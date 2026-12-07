@@ -26,6 +26,30 @@ object SmartAutomationManager {
     const val KEY_EXPENSE_DETECTION = "key_expense_detection"
     const val KEY_SMART_BRIEFINGS = "key_smart_briefings"
     const val KEY_SUBSCRIPTION_ALERTS = "key_subscription_alerts"
+    const val KEY_EXAM_CLASS_OVERRIDE_ENABLED = "pref_exam_class_override_enabled"
+    const val KEY_EXAM_WEEK_PAUSE_PREFIX = "pref_exam_week_pause_enabled_"
+    const val KEY_EXAM_WEEK_PAUSE_END_PREFIX = "pref_exam_week_pause_end_date_"
+
+    enum class OverrideTier {
+        NONE,
+        TIER1_SLOT_OR_COURSE,
+        TIER2_MAJOR_EXAM,
+        TIER3_EXAM_WEEK
+    }
+
+    data class OverrideDecision(
+        val isSuppressed: Boolean,
+        val tier: OverrideTier,
+        val reason: String = "",
+        val matchingExams: List<database.entities.AssessmentEntity> = emptyList()
+    )
+
+    data class DayOverrideSummary(
+        val tier: OverrideTier,
+        val exams: List<database.entities.AssessmentEntity> = emptyList(),
+        val suppressedClassIds: Set<Long> = emptySet(),
+        val examWeekEndDate: String = ""
+    )
 
     const val CHANNEL_EXPENSE_DETECTION = "duorhythm_expense_detection"
     const val CHANNEL_BRIEFINGS = "duorhythm_briefings_channel"
@@ -311,5 +335,237 @@ object SmartAutomationManager {
             .edit()
             .putBoolean(KEY_AUTO_RESTORE_GENERAL_AFTER_CLASS, enabled)
             .apply()
+    }
+
+    // ==========================================
+    // 3-TIER EXAM-VS-CLASS ALARM OVERRIDE
+    // ==========================================
+    fun isExamClassOverrideEnabled(context: Context): Boolean {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_EXAM_CLASS_OVERRIDE_ENABLED, true)
+    }
+
+    fun setExamClassOverrideEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_EXAM_CLASS_OVERRIDE_ENABLED, enabled)
+            .apply()
+    }
+
+    fun getExamWeekPauseEndDate(context: Context, profileId: Long): String {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")
+            ?.trim()
+            .orEmpty()
+    }
+
+    fun isExamWeekPauseEnabled(
+        context: Context,
+        profileId: Long,
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val enabled = prefs.getBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
+        if (!enabled) return false
+
+        val endDate = prefs.getString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")?.trim().orEmpty()
+        if (endDate.isNotBlank() && todayStr > endDate) {
+            // Auto-expire Exam Week pause once the configured end date has passed
+            prefs.edit()
+                .putBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
+                .putString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")
+                .apply()
+            return false
+        }
+        return true
+    }
+
+    fun isExamWeekPauseActiveForDate(
+        context: Context,
+        profileId: Long,
+        targetDateStr: String,
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ): Boolean {
+        if (!isExamWeekPauseEnabled(context, profileId, todayStr)) return false
+        val endDate = getExamWeekPauseEndDate(context, profileId)
+        return endDate.isBlank() || targetDateStr <= endDate
+    }
+
+    fun setExamWeekPause(
+        context: Context,
+        profileId: Long,
+        enabled: Boolean,
+        endDate: String = ""
+    ) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", enabled)
+            .putString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", if (enabled) endDate.trim() else "")
+            .apply()
+    }
+
+    private fun isMajorExam(exam: database.entities.AssessmentEntity): Boolean {
+        val t = exam.type.trim().uppercase(Locale.US)
+        return t.contains("FINAL") ||
+            t.contains("MIDTERM") ||
+            t.contains("MID-TERM") ||
+            t.contains("SEMESTER_FINAL") ||
+            t.contains("TERM EXAM")
+    }
+
+    private fun normalizeSubjectBase(raw: String): String {
+        return raw.substringBefore("(").trim().lowercase(Locale.US)
+    }
+
+    private fun doesTier1ExamMatchClass(
+        db: DatabaseHelper,
+        exam: database.entities.AssessmentEntity,
+        classItem: ClassScheduleItem
+    ): Boolean {
+        val classRaw = classItem.subjectName.trim().lowercase(Locale.US)
+        val classBase = normalizeSubjectBase(classItem.subjectName)
+
+        // 1. Course / Subject matching
+        val course = if (exam.subjectId > 0L) db.getCourseById(exam.subjectId) else null
+        val examSubName = exam.subjectName.ifBlank { course?.name ?: "" }.trim()
+        val examSubLower = examSubName.lowercase(Locale.US)
+        val examSubBase = normalizeSubjectBase(examSubName)
+        val examCode = exam.courseCode.ifBlank { course?.code ?: "" }.trim().lowercase(Locale.US)
+
+        if (examSubBase.isNotBlank() && classBase.isNotBlank()) {
+            if (classRaw == examSubLower || classBase == examSubBase) return true
+        }
+        if (examCode.isNotBlank() && classRaw.contains(examCode)) {
+            return true
+        }
+        if (examSubBase.isBlank() && classBase.isNotBlank()) {
+            val titleLower = exam.title.trim().lowercase(Locale.US)
+            if (titleLower == classBase || titleLower.startsWith("$classBase ")) {
+                return true
+            }
+        }
+
+        // 2. Time-slot overlap (+/- 30 min buffer)
+        if (exam.time.isNotBlank()) {
+            val examPair = parseTime(exam.time)
+            val startPair = parseTime(classItem.startTime)
+            val endPair = parseTime(classItem.endTime)
+            if (examPair != null && startPair != null && endPair != null) {
+                val examMin = examPair.first * 60 + examPair.second
+                val startMin = startPair.first * 60 + startPair.second
+                var endMin = endPair.first * 60 + endPair.second
+                if (endMin < startMin) endMin += 24 * 60
+                if (examMin in (startMin - 30)..(endMin + 30)) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    fun evaluateClassSuppression(
+        context: Context,
+        classItem: ClassScheduleItem,
+        dateStr: String,
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ): OverrideDecision {
+        val profileId = if (classItem.profileId > 0L) {
+            classItem.profileId
+        } else {
+            DatabaseHelper.getInstance(context).getActiveProfileId()
+        }
+
+        // Tier 3: Date-bounded (or manual) Exam Week class pause
+        if (isExamWeekPauseActiveForDate(context, profileId, dateStr, todayStr)) {
+            val endDate = getExamWeekPauseEndDate(context, profileId)
+            val reason = if (endDate.isNotBlank()) "Exam Week Pause (until $endDate)" else "Exam Week Pause"
+            return OverrideDecision(
+                isSuppressed = true,
+                tier = OverrideTier.TIER3_EXAM_WEEK,
+                reason = reason
+            )
+        }
+
+        if (!isExamClassOverrideEnabled(context)) {
+            return OverrideDecision(isSuppressed = false, tier = OverrideTier.NONE)
+        }
+
+        val db = DatabaseHelper.getInstance(context)
+        val pendingExams = db.getPendingExamsForDate(dateStr, profileId)
+        if (pendingExams.isEmpty()) {
+            return OverrideDecision(isSuppressed = false, tier = OverrideTier.NONE)
+        }
+
+        // Tier 2: Full-day skip for Midterm / Semester Final
+        val majorExams = pendingExams.filter { isMajorExam(it) }
+        if (majorExams.isNotEmpty()) {
+            val leadExam = majorExams.first()
+            return OverrideDecision(
+                isSuppressed = true,
+                tier = OverrideTier.TIER2_MAJOR_EXAM,
+                reason = "${leadExam.type}: ${leadExam.title.ifBlank { leadExam.subjectName }}",
+                matchingExams = majorExams
+            )
+        }
+
+        // Tier 1: Course/slot-specific skip for CT / Quiz / Lab / Viva
+        val matchingTier1 = pendingExams.filter { doesTier1ExamMatchClass(db, it, classItem) }
+        if (matchingTier1.isNotEmpty()) {
+            val leadExam = matchingTier1.first()
+            return OverrideDecision(
+                isSuppressed = true,
+                tier = OverrideTier.TIER1_SLOT_OR_COURSE,
+                reason = "${leadExam.type}: ${leadExam.title.ifBlank { leadExam.subjectName }}",
+                matchingExams = matchingTier1
+            )
+        }
+
+        return OverrideDecision(isSuppressed = false, tier = OverrideTier.NONE, matchingExams = pendingExams)
+    }
+
+    fun evaluateDayExamSummary(
+        context: Context,
+        profileId: Long,
+        dateStr: String,
+        classesForDay: List<ClassScheduleItem>,
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ): DayOverrideSummary {
+        if (isExamWeekPauseActiveForDate(context, profileId, dateStr, todayStr)) {
+            return DayOverrideSummary(
+                tier = OverrideTier.TIER3_EXAM_WEEK,
+                exams = DatabaseHelper.getInstance(context).getPendingExamsForDate(dateStr, profileId),
+                suppressedClassIds = classesForDay.map { it.id }.toSet(),
+                examWeekEndDate = getExamWeekPauseEndDate(context, profileId)
+            )
+        }
+
+        if (!isExamClassOverrideEnabled(context)) {
+            return DayOverrideSummary(tier = OverrideTier.NONE)
+        }
+
+        val db = DatabaseHelper.getInstance(context)
+        val pendingExams = db.getPendingExamsForDate(dateStr, profileId)
+        if (pendingExams.isEmpty()) {
+            return DayOverrideSummary(tier = OverrideTier.NONE)
+        }
+
+        val majorExams = pendingExams.filter { isMajorExam(it) }
+        if (majorExams.isNotEmpty()) {
+            return DayOverrideSummary(
+                tier = OverrideTier.TIER2_MAJOR_EXAM,
+                exams = majorExams,
+                suppressedClassIds = classesForDay.map { it.id }.toSet()
+            )
+        }
+
+        val suppressedIds = classesForDay.filter { cls ->
+            pendingExams.any { exam -> doesTier1ExamMatchClass(db, exam, cls) }
+        }.map { it.id }.toSet()
+
+        return DayOverrideSummary(
+            tier = OverrideTier.TIER1_SLOT_OR_COURSE,
+            exams = pendingExams,
+            suppressedClassIds = suppressedIds
+        )
     }
 }

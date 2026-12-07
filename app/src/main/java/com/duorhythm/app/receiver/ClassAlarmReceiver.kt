@@ -19,7 +19,10 @@ import com.duorhythm.app.service.ReminderManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 class ClassAlarmReceiver : BroadcastReceiver() {
 
@@ -84,6 +87,17 @@ class ClassAlarmReceiver : BroadcastReceiver() {
         if (classId <= 0L || !db.doesClassExistForActiveProfile(classId)) {
             if (classId > 0L) AlarmSyncManager.cancelClassAlarms(context, classId)
             return
+        }
+
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val activeProfileId = db.getActiveProfileId()
+        val classItem = db.getAllClasses(activeProfileId).firstOrNull { it.id == classId }
+        if (classItem != null) {
+            val suppression = SmartAutomationManager.evaluateClassSuppression(context, classItem, todayStr, todayStr)
+            if (suppression.isSuppressed) {
+                AlarmSyncManager.scheduleClassAlarms(context, classItem)
+                return
+            }
         }
 
         val subjectName = intent.getStringExtra(AlarmSyncManager.EXTRA_SUBJECT_NAME) ?: "Class"
@@ -160,6 +174,17 @@ class ClassAlarmReceiver : BroadcastReceiver() {
         if (classId <= 0L || !db.doesClassExistForActiveProfile(classId)) {
             if (classId > 0L) AlarmSyncManager.cancelClassAlarms(context, classId)
             return
+        }
+
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val activeProfileId = db.getActiveProfileId()
+        val classItem = db.getAllClasses(activeProfileId).firstOrNull { it.id == classId }
+        if (classItem != null) {
+            val suppression = SmartAutomationManager.evaluateClassSuppression(context, classItem, todayStr, todayStr)
+            if (suppression.isSuppressed) {
+                AlarmSyncManager.scheduleClassAlarms(context, classItem)
+                return
+            }
         }
 
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return

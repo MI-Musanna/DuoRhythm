@@ -1683,8 +1683,8 @@ class DuoRhythmFullAppAuditTest {
         assertEquals("INSTALL UPDATE", installBtn?.text?.toString())
         updateDlg.dismiss()
 
-        // (c) DB v12 & Strict per-profile isolation for Portal, Directory Contacts, Group Links, WorkOrders & Reactive Flows
-        assertEquals("Database version must be bumped to 12", 12, DatabaseHelper.DATABASE_VERSION)
+        // (c) DB v12+ & Strict per-profile isolation for Portal, Directory Contacts, Group Links, WorkOrders & Reactive Flows
+        assertTrue("Database version must be at least 12", DatabaseHelper.DATABASE_VERSION >= 12)
         ShadowDatabaseHelper.reset()
 
         val dirEmissions = mutableListOf<Unit>()
@@ -2142,7 +2142,7 @@ class DuoRhythmFullAppAuditTest {
 
     @Test
     fun audit35_v179_backupScopedStorageAndFreshRestoreVerification() {
-        assertEquals("Database version must be bumped to 12", 12, DatabaseHelper.DATABASE_VERSION)
+        assertTrue("Database version must be at least 12", DatabaseHelper.DATABASE_VERSION >= 12)
 
         // 1. Seed older Auto snapshots (>3) to verify pruning down to latest 3
         val snapshotsDir = BackupSnapshotHelper.getBackupDirectory(context)
@@ -2266,6 +2266,183 @@ class DuoRhythmFullAppAuditTest {
             jT.cancel()
             jS.cancel()
         }
+    }
+
+    @Test
+    fun audit37_v180_walletLinkedAndEditableDuesDebts() {
+        assertEquals("Database version must be bumped to 13", 13, DatabaseHelper.DATABASE_VERSION)
+        val bankId = db.insertWalletBucket(
+            WalletBucketItem(profileId = 1L, name = "City Bank", balance = 20000.0)
+        )
+        assertTrue(bankId > 0L)
+
+        // 1. Create Wallet-Linked LENT due of 1000 -> bucket becomes 19000.0
+        val lentId = db.insertDueDebtWithWalletSync(
+            item = DueDebtItem(
+                profileId = 1L,
+                personName = "Arif",
+                amount = 1000.0,
+                dueDate = "2026-12-20",
+                type = "LENT",
+                notes = "Dinner split"
+            ),
+            syncWallet = true,
+            bucketId = bankId,
+            currency = "BDT"
+        )
+        assertTrue(lentId > 0L)
+        assertEquals(19000.0, db.getWalletBucketById(bankId)?.balance ?: 0.0, 0.01)
+
+        val savedLent = db.getDueDebtById(lentId)
+        assertNotNull(savedLent)
+        assertEquals(bankId, savedLent!!.linkedBucketId)
+        assertTrue(savedLent.linkedTransactionId > 0L)
+
+        // 2. Edit due amount 1000 -> 1500 -> bucket reconciles cleanly to 18500.0
+        val updatedOk = db.updateDueDebtWithWalletSync(
+            existing = savedLent,
+            updated = savedLent.copy(amount = 1500.0, notes = "Dinner + cab"),
+            syncWallet = true,
+            bucketId = bankId,
+            currency = "BDT"
+        )
+        assertTrue(updatedOk)
+        assertEquals(18500.0, db.getWalletBucketById(bankId)?.balance ?: 0.0, 0.01)
+        assertEquals(1500.0, db.getDueDebtById(lentId)?.amount ?: 0.0, 0.01)
+
+        // 3. External / Third-Party mode (syncWallet = false) leaves bucket untouched (still 18500.0)
+        val externalId = db.insertDueDebtWithWalletSync(
+            item = DueDebtItem(
+                profileId = 1L,
+                personName = "Rafiq",
+                amount = 5000.0,
+                type = "BORROWED",
+                notes = "External cash loan"
+            ),
+            syncWallet = false,
+            bucketId = bankId,
+            currency = "BDT"
+        )
+        assertTrue(externalId > 0L)
+        assertEquals(0L, db.getDueDebtById(externalId)?.linkedBucketId ?: -1L)
+        assertEquals(0L, db.getDueDebtById(externalId)?.linkedTransactionId ?: -1L)
+        assertEquals(18500.0, db.getWalletBucketById(bankId)?.balance ?: 0.0, 0.01)
+
+        // 4. Delete wallet-linked unpaid due with revertWalletTx = true restores 18500 -> 20000
+        assertTrue(db.deleteDueDebt(lentId, revertWalletTx = true))
+        assertEquals(20000.0, db.getWalletBucketById(bankId)?.balance ?: 0.0, 0.01)
+    }
+
+    @Test
+    fun audit38_v180_threeTierExamVsClassOverrideAndRollover() {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        val shadowAlarm = org.robolectric.Shadows.shadowOf(alarmManager)
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+
+        // Pick a future day-of-week starting tomorrow so classes haven't ended yet today
+        val targetCal = java.util.Calendar.getInstance().apply {
+            add(java.util.Calendar.DAY_OF_YEAR, 1)
+            set(java.util.Calendar.HOUR_OF_DAY, 10)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val targetDateStr = sdf.format(targetCal.time)
+        val dbDay = com.duorhythm.app.util.TimetableUtils.calendarDayToDbDay(targetCal.get(java.util.Calendar.DAY_OF_WEEK))
+
+        val mathClassId = db.insertClassSchedule(
+            com.duorhythm.app.data.model.ClassScheduleItem(
+                profileId = 1L,
+                subjectName = "Calculus II",
+                dayOfWeek = dbDay,
+                startTime = "10:00 AM",
+                endTime = "11:30 AM"
+            )
+        )
+        val physicsClassId = db.insertClassSchedule(
+            com.duorhythm.app.data.model.ClassScheduleItem(
+                profileId = 1L,
+                subjectName = "Physics Lab",
+                dayOfWeek = dbDay,
+                startTime = "02:00 PM",
+                endTime = "03:30 PM"
+            )
+        )
+        val mathClass = db.getAllClasses(1L).first { it.id == mathClassId }
+        val physicsClass = db.getAllClasses(1L).first { it.id == physicsClassId }
+
+        com.duorhythm.app.automation.SmartAutomationManager.setExamClassOverrideEnabled(context, true)
+        com.duorhythm.app.automation.SmartAutomationManager.setExamWeekPause(context, 1L, false, "")
+
+        // Tier 1: Class Test on Calculus II suppresses Calculus II only; Physics Lab stays active on targetDateStr
+        val ctId = db.insertAssessment(
+            AssessmentEntity(
+                profileId = 1L,
+                subjectName = "Calculus II",
+                type = "Class Test",
+                title = "Calculus CT-1",
+                date = targetDateStr,
+                time = "10:15 AM",
+                status = "PENDING"
+            )
+        )
+        val decMathTier1 = com.duorhythm.app.automation.SmartAutomationManager.evaluateClassSuppression(context, mathClass, targetDateStr, targetDateStr)
+        val decPhysTier1 = com.duorhythm.app.automation.SmartAutomationManager.evaluateClassSuppression(context, physicsClass, targetDateStr, targetDateStr)
+        assertTrue(decMathTier1.isSuppressed)
+        assertEquals(com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.TIER1_SLOT_OR_COURSE, decMathTier1.tier)
+        assertFalse(decPhysTier1.isSuppressed)
+
+        // Verify scheduleClassAlarms rolls Calculus II forward +7 days while keeping Physics Lab on targetDateStr
+        shadowAlarm.scheduledAlarms.clear()
+        com.duorhythm.app.scheduler.AlarmSyncManager.scheduleClassAlarms(context, mathClass)
+        val mathAlarmDate = sdf.format(java.util.Date(shadowAlarm.scheduledAlarms.first().triggerAtTime))
+        val nextWeekCal = (targetCal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 7) }
+        assertEquals(sdf.format(nextWeekCal.time), mathAlarmDate)
+
+        shadowAlarm.scheduledAlarms.clear()
+        com.duorhythm.app.scheduler.AlarmSyncManager.scheduleClassAlarms(context, physicsClass)
+        val physAlarmDate = sdf.format(java.util.Date(shadowAlarm.scheduledAlarms.first().triggerAtTime))
+        assertEquals(targetDateStr, physAlarmDate)
+
+        // Tier 2: Final Exam suppresses ALL classes on targetDateStr and rolls forward +7 days
+        db.deleteSubjectWorkItem(ctId)
+        val finalId = db.insertAssessment(
+            AssessmentEntity(
+                profileId = 1L,
+                subjectName = "Calculus II",
+                type = "Semester Final Exam",
+                title = "Final Exam",
+                date = targetDateStr,
+                time = "09:00 AM",
+                status = "PENDING"
+            )
+        )
+        val decPhysTier2 = com.duorhythm.app.automation.SmartAutomationManager.evaluateClassSuppression(context, physicsClass, targetDateStr, targetDateStr)
+        assertTrue(decPhysTier2.isSuppressed)
+        assertEquals(com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.TIER2_MAJOR_EXAM, decPhysTier2.tier)
+
+        shadowAlarm.scheduledAlarms.clear()
+        com.duorhythm.app.scheduler.AlarmSyncManager.scheduleClassAlarms(context, physicsClass)
+        val physRolledDate = sdf.format(java.util.Date(shadowAlarm.scheduledAlarms.first().triggerAtTime))
+        assertEquals(sdf.format(nextWeekCal.time), physRolledDate)
+
+        // Tier 3: Date-bounded Exam Week pause suppresses even gap days with no exams and auto-expires after endDate
+        db.deleteSubjectWorkItem(finalId)
+        val gapCal = (targetCal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 2) }
+        val gapDateStr = sdf.format(gapCal.time)
+        val afterEndCal = (gapCal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 1) }
+        val afterEndDateStr = sdf.format(afterEndCal.time)
+
+        com.duorhythm.app.automation.SmartAutomationManager.setExamWeekPause(context, 1L, true, gapDateStr)
+        val decTier3 = com.duorhythm.app.automation.SmartAutomationManager.evaluateClassSuppression(context, physicsClass, gapDateStr, targetDateStr)
+        assertTrue(decTier3.isSuppressed)
+        assertEquals(com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.TIER3_EXAM_WEEK, decTier3.tier)
+        assertTrue(com.duorhythm.app.automation.SmartAutomationManager.isExamWeekPauseEnabled(context, 1L, gapDateStr))
+
+        // After endDate passes, pause auto-expires
+        assertFalse(com.duorhythm.app.automation.SmartAutomationManager.isExamWeekPauseEnabled(context, 1L, afterEndDateStr))
+        val decAfterExpiry = com.duorhythm.app.automation.SmartAutomationManager.evaluateClassSuppression(context, physicsClass, afterEndDateStr, afterEndDateStr)
+        assertFalse(decAfterExpiry.isSuppressed)
     }
 
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {
