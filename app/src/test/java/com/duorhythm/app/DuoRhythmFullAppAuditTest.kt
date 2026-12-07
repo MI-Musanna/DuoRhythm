@@ -2270,7 +2270,7 @@ class DuoRhythmFullAppAuditTest {
 
     @Test
     fun audit37_v180_walletLinkedAndEditableDuesDebts() {
-        assertEquals("Database version must be bumped to 13", 13, DatabaseHelper.DATABASE_VERSION)
+        assertTrue("Database version must be at least 13", DatabaseHelper.DATABASE_VERSION >= 13)
         val bankId = db.insertWalletBucket(
             WalletBucketItem(profileId = 1L, name = "City Bank", balance = 20000.0)
         )
@@ -2443,6 +2443,55 @@ class DuoRhythmFullAppAuditTest {
         assertFalse(com.duorhythm.app.automation.SmartAutomationManager.isExamWeekPauseEnabled(context, 1L, afterEndDateStr))
         val decAfterExpiry = com.duorhythm.app.automation.SmartAutomationManager.evaluateClassSuppression(context, physicsClass, afterEndDateStr, afterEndDateStr)
         assertFalse(decAfterExpiry.isSuppressed)
+    }
+
+    @Test
+    fun audit39_v181_walletLinkedDueDebtPersistenceAndBalanceRegression() {
+        assertEquals("Database version must be bumped to 14", 14, DatabaseHelper.DATABASE_VERSION)
+
+        val cashBucketId = db.insertWalletBucket(
+            WalletBucketItem(profileId = 1L, name = "Cash", balance = 20430.0)
+        )
+        assertTrue("Cash bucket must insert cleanly", cashBucketId > 0L)
+
+        var duesVisibleWhenWalletFlowFired = false
+        kotlinx.coroutines.runBlocking {
+            val job = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+                db.walletUpdateFlow.collect {
+                    val toronPresent = db.getAllDuesDebts(1L).any { it.personName == "Toron" && it.amount == 2000.0 }
+                    val cashNow = db.getWalletBucketById(cashBucketId)?.balance ?: -1.0
+                    if (toronPresent && kotlin.math.abs(cashNow - 18430.0) < 0.01) {
+                        duesVisibleWhenWalletFlowFired = true
+                    }
+                }
+            }
+
+            val rowId = db.insertDueDebtWithWalletSync(
+                DueDebtItem(
+                    profileId = 1L,
+                    personName = "Toron",
+                    amount = 2000.0,
+                    type = "LENT",
+                    notes = "Display fix"
+                ),
+                syncWallet = true,
+                bucketId = cashBucketId
+            )
+            assertTrue("insertDueDebtWithWalletSync must return positive rowId", rowId > 0L)
+            assertTrue("walletUpdateFlow must fire only after dues_debts row & balance are persisted", duesVisibleWhenWalletFlowFired)
+
+            val savedDues = db.getAllDuesDebts(1L)
+            val toronDue = savedDues.firstOrNull { it.personName == "Toron" }
+            assertNotNull("Toron record must persist in dues_debts", toronDue)
+            assertEquals(2000.0, toronDue!!.amount, 0.01)
+            assertEquals(cashBucketId, toronDue.linkedBucketId)
+            assertTrue("linkedTransactionId must be positive", toronDue.linkedTransactionId > 0L)
+
+            val updatedCashBalance = db.getWalletBucketById(cashBucketId)?.balance ?: 0.0
+            assertEquals(18430.0, updatedCashBalance, 0.01)
+
+            job.cancel()
+        }
     }
 
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {

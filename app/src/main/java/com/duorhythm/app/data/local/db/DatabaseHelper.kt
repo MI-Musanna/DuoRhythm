@@ -23,7 +23,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
 
     companion object {
         const val DATABASE_NAME = "duorhythm.db"
-        const val DATABASE_VERSION = 13
+        const val DATABASE_VERSION = 14
 
         @Volatile
         private var instance: DatabaseHelper? = null
@@ -521,6 +521,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                     ensureColumnExists(db, "dues_debts", "linked_bucket_id", "INTEGER DEFAULT 0")
                     ensureColumnExists(db, "dues_debts", "linked_transaction_id", "INTEGER DEFAULT 0")
                     ensureColumnExists(db, "dues_debts", "settlement_transaction_id", "INTEGER DEFAULT 0")
+                }
+                if (oldVersion < 14) {
+                    ensureDuesDebtsTable(db)
                 }
                 ensureDefaultCurrencies(db)
             }
@@ -1344,8 +1347,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         return list
     }
 
-    fun insertTransaction(tx: TransactionItem): Long {
-        val db = writableDatabase
+    private fun insertTransactionInternal(db: SQLiteDatabase, tx: TransactionItem): Long {
         val pId = if (tx.profileId > 0) tx.profileId else getActiveProfileId()
         val cv = ContentValues().apply {
             put("profile_id", pId)
@@ -1359,7 +1361,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             put("notes", tx.notes)
             put("bucket_id", tx.bucketId)
         }
-        val id = db.insertWithOnConflict("transactions", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+        val id = db.insertOrThrow("transactions", null, cv)
         val delta = if (tx.type == "INCOME") tx.amount else -tx.amount
         var targetBucketId = tx.bucketId
         if (targetBucketId <= 0L) {
@@ -1374,6 +1376,12 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         if (targetBucketId > 0L) {
             db.execSQL("UPDATE wallet_buckets SET balance = balance + ? WHERE id = ?", arrayOf(delta, targetBucketId))
         }
+        return id
+    }
+
+    fun insertTransaction(tx: TransactionItem): Long {
+        val db = writableDatabase
+        val id = insertTransactionInternal(db, tx)
         transactionUpdateFlow.tryEmit(Unit)
         walletUpdateFlow.tryEmit(Unit)
         return id
@@ -1432,8 +1440,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         }
     }
 
-    fun deleteTransaction(txId: Long): Int {
-        val db = writableDatabase
+    private fun deleteTransactionInternal(db: SQLiteDatabase, txId: Long): Int {
         val cursor = db.rawQuery("SELECT amount, type, card_id, bucket_id FROM transactions WHERE id = ?", arrayOf(txId.toString()))
         cursor.use {
             if (it.moveToFirst()) {
@@ -1447,14 +1454,18 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 }
             }
         }
-        val count = db.delete("transactions", "id = ?", arrayOf(txId.toString()))
+        return db.delete("transactions", "id = ?", arrayOf(txId.toString()))
+    }
+
+    fun deleteTransaction(txId: Long): Int {
+        val db = writableDatabase
+        val count = deleteTransactionInternal(db, txId)
         transactionUpdateFlow.tryEmit(Unit)
         walletUpdateFlow.tryEmit(Unit)
         return count
     }
 
-    fun updateTransaction(tx: TransactionItem): Int {
-        val db = writableDatabase
+    private fun updateTransactionInternal(db: SQLiteDatabase, tx: TransactionItem): Int {
         val cursor = db.rawQuery("SELECT amount, type, card_id, bucket_id FROM transactions WHERE id = ?", arrayOf(tx.id.toString()))
         cursor.use {
             if (it.moveToFirst()) {
@@ -1488,7 +1499,12 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             put("notes", tx.notes)
             put("bucket_id", tx.bucketId)
         }
-        val count = db.update("transactions", cv, "id = ?", arrayOf(tx.id.toString()))
+        return db.update("transactions", cv, "id = ?", arrayOf(tx.id.toString()))
+    }
+
+    fun updateTransaction(tx: TransactionItem): Int {
+        val db = writableDatabase
+        val count = updateTransactionInternal(db, tx)
         transactionUpdateFlow.tryEmit(Unit)
         walletUpdateFlow.tryEmit(Unit)
         return count
@@ -6465,25 +6481,35 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             db.execSQL(
                 """CREATE TABLE IF NOT EXISTS dues_debts (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    person_name TEXT NOT NULL,
+                    profile_id INTEGER DEFAULT 1,
+                    person_name TEXT NOT NULL DEFAULT '',
                     phone_or_contact TEXT DEFAULT '',
-                    amount REAL NOT NULL,
+                    amount REAL NOT NULL DEFAULT 0.0,
                     due_date TEXT DEFAULT '',
-                    type TEXT NOT NULL,
+                    type TEXT NOT NULL DEFAULT 'LENT',
                     status TEXT DEFAULT 'UNPAID',
                     notes TEXT DEFAULT '',
                     created_at TEXT DEFAULT '',
-                    profile_id INTEGER DEFAULT 1,
                     linked_bucket_id INTEGER DEFAULT 0,
                     linked_transaction_id INTEGER DEFAULT 0,
                     settlement_transaction_id INTEGER DEFAULT 0
                 )"""
             )
             ensureColumnExists(db, "dues_debts", "profile_id", "INTEGER DEFAULT 1")
+            ensureColumnExists(db, "dues_debts", "person_name", "TEXT DEFAULT ''")
+            ensureColumnExists(db, "dues_debts", "phone_or_contact", "TEXT DEFAULT ''")
+            ensureColumnExists(db, "dues_debts", "amount", "REAL DEFAULT 0.0")
+            ensureColumnExists(db, "dues_debts", "due_date", "TEXT DEFAULT ''")
+            ensureColumnExists(db, "dues_debts", "type", "TEXT DEFAULT 'LENT'")
+            ensureColumnExists(db, "dues_debts", "status", "TEXT DEFAULT 'UNPAID'")
+            ensureColumnExists(db, "dues_debts", "notes", "TEXT DEFAULT ''")
+            ensureColumnExists(db, "dues_debts", "created_at", "TEXT DEFAULT ''")
             ensureColumnExists(db, "dues_debts", "linked_bucket_id", "INTEGER DEFAULT 0")
             ensureColumnExists(db, "dues_debts", "linked_transaction_id", "INTEGER DEFAULT 0")
             ensureColumnExists(db, "dues_debts", "settlement_transaction_id", "INTEGER DEFAULT 0")
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Log.e("DUO_DB_MIGRATION", "Failed ensuring dues_debts schema", e)
+        }
     }
 
     fun getTransactionById(txId: Long): TransactionItem? {
@@ -6531,8 +6557,13 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             put("linked_transaction_id", item.linkedTransactionId)
             put("settlement_transaction_id", item.settlementTransactionId)
         }
-        val id = db.insertWithOnConflict("dues_debts", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
-        duesUpdateFlow.tryEmit(Unit)
+        val id = try {
+            db.insertOrThrow("dues_debts", null, cv)
+        } catch (e: Exception) {
+            Log.e("DUO_DB_WRITE", "Failed inserting due debt", e)
+            -1L
+        }
+        if (id > 0L) duesUpdateFlow.tryEmit(Unit)
         return id
     }
 
@@ -6546,6 +6577,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         ensureDuesDebtsTable(db)
         val pId = if (item.profileId > 0L) item.profileId else getActiveProfileId()
         val createdDate = if (item.createdAt.isNotBlank()) item.createdAt else SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        var committedId = -1L
+        var walletTouched = false
+
         db.beginTransaction()
         try {
             var linkedTxId = 0L
@@ -6566,8 +6600,12 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                     notes = item.notes.trim(),
                     bucketId = bucketId
                 )
-                linkedTxId = insertTransaction(tx)
+                linkedTxId = insertTransactionInternal(db, tx)
+                if (linkedTxId <= 0L) {
+                    throw IllegalStateException("Failed inserting linked wallet transaction")
+                }
                 linkedBId = bucketId
+                walletTouched = true
             }
 
             val cv = ContentValues().apply {
@@ -6584,18 +6622,29 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 put("linked_transaction_id", linkedTxId)
                 put("settlement_transaction_id", 0L)
             }
-            val id = db.insertWithOnConflict("dues_debts", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            val rowId = db.insertOrThrow("dues_debts", null, cv)
+            if (rowId <= 0L) {
+                throw IllegalStateException("Failed inserting due_debt row")
+            }
             db.setTransactionSuccessful()
-            duesUpdateFlow.tryEmit(Unit)
-            return id
+            committedId = rowId
         } catch (e: Exception) {
-            e.printStackTrace()
-            return -1L
+            Log.e("DUO_DB_WRITE", "insertDueDebtWithWalletSync rolled back", e)
+            committedId = -1L
         } finally {
             if (db.inTransaction()) {
                 db.endTransaction()
             }
         }
+
+        if (committedId > 0L) {
+            duesUpdateFlow.tryEmit(Unit)
+            if (walletTouched) {
+                transactionUpdateFlow.tryEmit(Unit)
+                walletUpdateFlow.tryEmit(Unit)
+            }
+        }
+        return committedId
     }
 
     fun updateDueDebt(item: DueDebtItem): Boolean {
@@ -6628,6 +6677,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         val db = writableDatabase
         ensureDuesDebtsTable(db)
         val pId = if (existing.profileId > 0L) existing.profileId else getActiveProfileId()
+        var committed = false
+        var walletTouched = false
+
         db.beginTransaction()
         try {
             if (existing.status.equals("SETTLED", ignoreCase = true)) {
@@ -6636,39 +6688,62 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                     put("phone_or_contact", updated.phoneOrContact.trim())
                     put("notes", updated.notes.trim())
                 }
-                val rows = db.update("dues_debts", cvMeta, "id = ?", arrayOf(existing.id.toString())) > 0
-                if (rows) db.setTransactionSuccessful()
-                if (rows) duesUpdateFlow.tryEmit(Unit)
-                return rows
-            }
-
-            var nextLinkedTxId = existing.linkedTransactionId
-            var nextLinkedBucketId = existing.linkedBucketId
-            val oldTxId = existing.linkedTransactionId
-            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val newTxType = if (updated.type.equals("LENT", ignoreCase = true)) "EXPENSE" else "INCOME"
-            val newTxTitle = if (updated.type.equals("LENT", ignoreCase = true)) {
-                "Lent to ${updated.personName.trim()}"
+                val rows = db.update("dues_debts", cvMeta, "id = ?", arrayOf(existing.id.toString()))
+                if (rows <= 0) {
+                    throw IllegalStateException("No settled dues_debts row updated for id=${existing.id}")
+                }
+                db.setTransactionSuccessful()
+                committed = true
             } else {
-                "Borrowed from ${updated.personName.trim()}"
-            }
-
-            if (oldTxId > 0L && syncWallet && bucketId > 0L) {
-                val oldTx = getTransactionById(oldTxId)
-                if (oldTx != null) {
-                    updateTransaction(
-                        oldTx.copy(
-                            title = newTxTitle,
-                            amount = updated.amount,
-                            type = newTxType,
-                            bucketId = bucketId,
-                            notes = updated.notes.trim()
-                        )
-                    )
-                    nextLinkedTxId = oldTxId
-                    nextLinkedBucketId = bucketId
+                var nextLinkedTxId = existing.linkedTransactionId
+                var nextLinkedBucketId = existing.linkedBucketId
+                val oldTxId = existing.linkedTransactionId
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val newTxType = if (updated.type.equals("LENT", ignoreCase = true)) "EXPENSE" else "INCOME"
+                val newTxTitle = if (updated.type.equals("LENT", ignoreCase = true)) {
+                    "Lent to ${updated.personName.trim()}"
                 } else {
-                    val insertedTxId = insertTransaction(
+                    "Borrowed from ${updated.personName.trim()}"
+                }
+
+                if (oldTxId > 0L && syncWallet && bucketId > 0L) {
+                    val oldTx = getTransactionById(oldTxId)
+                    if (oldTx != null) {
+                        updateTransactionInternal(
+                            db,
+                            oldTx.copy(
+                                title = newTxTitle,
+                                amount = updated.amount,
+                                type = newTxType,
+                                bucketId = bucketId,
+                                notes = updated.notes.trim()
+                            )
+                        )
+                        nextLinkedTxId = oldTxId
+                        nextLinkedBucketId = bucketId
+                    } else {
+                        val insertedTxId = insertTransactionInternal(
+                            db,
+                            TransactionItem(
+                                profileId = pId,
+                                title = newTxTitle,
+                                amount = updated.amount,
+                                type = newTxType,
+                                category = "Transfer",
+                                date = if (existing.createdAt.isNotBlank()) existing.createdAt else today,
+                                currency = currency,
+                                notes = updated.notes.trim(),
+                                bucketId = bucketId
+                            )
+                        )
+                        if (insertedTxId <= 0L) throw IllegalStateException("Failed inserting replacement wallet transaction")
+                        nextLinkedTxId = insertedTxId
+                        nextLinkedBucketId = bucketId
+                    }
+                    walletTouched = true
+                } else if (oldTxId <= 0L && syncWallet && bucketId > 0L) {
+                    val insertedTxId = insertTransactionInternal(
+                        db,
                         TransactionItem(
                             profileId = pId,
                             title = newTxTitle,
@@ -6681,56 +6756,52 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                             bucketId = bucketId
                         )
                     )
+                    if (insertedTxId <= 0L) throw IllegalStateException("Failed inserting new linked wallet transaction")
                     nextLinkedTxId = insertedTxId
                     nextLinkedBucketId = bucketId
+                    walletTouched = true
+                } else if (oldTxId > 0L && !syncWallet) {
+                    deleteTransactionInternal(db, oldTxId)
+                    nextLinkedTxId = 0L
+                    nextLinkedBucketId = 0L
+                    walletTouched = true
                 }
-            } else if (oldTxId <= 0L && syncWallet && bucketId > 0L) {
-                val insertedTxId = insertTransaction(
-                    TransactionItem(
-                        profileId = pId,
-                        title = newTxTitle,
-                        amount = updated.amount,
-                        type = newTxType,
-                        category = "Transfer",
-                        date = if (existing.createdAt.isNotBlank()) existing.createdAt else today,
-                        currency = currency,
-                        notes = updated.notes.trim(),
-                        bucketId = bucketId
-                    )
-                )
-                nextLinkedTxId = insertedTxId
-                nextLinkedBucketId = bucketId
-            } else if (oldTxId > 0L && !syncWallet) {
-                deleteTransaction(oldTxId)
-                nextLinkedTxId = 0L
-                nextLinkedBucketId = 0L
-            }
 
-            val cv = ContentValues().apply {
-                put("person_name", updated.personName.trim())
-                put("phone_or_contact", updated.phoneOrContact.trim())
-                put("amount", updated.amount)
-                put("due_date", updated.dueDate.trim())
-                put("type", updated.type)
-                put("status", existing.status)
-                put("notes", updated.notes.trim())
-                put("linked_bucket_id", nextLinkedBucketId)
-                put("linked_transaction_id", nextLinkedTxId)
-            }
-            val success = db.update("dues_debts", cv, "id = ?", arrayOf(existing.id.toString())) > 0
-            if (success) {
+                val cv = ContentValues().apply {
+                    put("person_name", updated.personName.trim())
+                    put("phone_or_contact", updated.phoneOrContact.trim())
+                    put("amount", updated.amount)
+                    put("due_date", updated.dueDate.trim())
+                    put("type", updated.type)
+                    put("status", existing.status)
+                    put("notes", updated.notes.trim())
+                    put("linked_bucket_id", nextLinkedBucketId)
+                    put("linked_transaction_id", nextLinkedTxId)
+                }
+                val rows = db.update("dues_debts", cv, "id = ?", arrayOf(existing.id.toString()))
+                if (rows <= 0) {
+                    throw IllegalStateException("No dues_debts row updated for id=${existing.id}")
+                }
                 db.setTransactionSuccessful()
-                duesUpdateFlow.tryEmit(Unit)
+                committed = true
             }
-            return success
         } catch (e: Exception) {
-            e.printStackTrace()
-            return false
+            Log.e("DUO_DB_WRITE", "updateDueDebtWithWalletSync rolled back", e)
+            committed = false
         } finally {
             if (db.inTransaction()) {
                 db.endTransaction()
             }
         }
+
+        if (committed) {
+            duesUpdateFlow.tryEmit(Unit)
+            if (walletTouched) {
+                transactionUpdateFlow.tryEmit(Unit)
+                walletUpdateFlow.tryEmit(Unit)
+            }
+        }
+        return committed
     }
 
     fun deleteDueDebt(id: Long, revertWalletTx: Boolean = true): Boolean {
@@ -6739,36 +6810,51 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         } catch (_: Exception) {}
         val db = writableDatabase
         ensureDuesDebtsTable(db)
+        var committed = false
+        var walletTouched = false
+
         db.beginTransaction()
         try {
             val existing = getDueDebtById(id)
             if (revertWalletTx && existing != null) {
                 if (existing.linkedTransactionId > 0L) {
-                    deleteTransaction(existing.linkedTransactionId)
+                    if (deleteTransactionInternal(db, existing.linkedTransactionId) > 0) {
+                        walletTouched = true
+                    }
                 }
                 if (existing.settlementTransactionId > 0L && existing.settlementTransactionId != existing.linkedTransactionId) {
-                    deleteTransaction(existing.settlementTransactionId)
+                    if (deleteTransactionInternal(db, existing.settlementTransactionId) > 0) {
+                        walletTouched = true
+                    }
                 }
             }
             val deleted = db.delete("dues_debts", "id = ?", arrayOf(id.toString())) > 0
             if (deleted) {
                 db.setTransactionSuccessful()
-                duesUpdateFlow.tryEmit(Unit)
+                committed = true
             }
-            return deleted
         } catch (e: Exception) {
-            e.printStackTrace()
-            return false
+            Log.e("DUO_DB_WRITE", "deleteDueDebt rolled back", e)
+            committed = false
         } finally {
             if (db.inTransaction()) {
                 db.endTransaction()
             }
         }
+
+        if (committed) {
+            duesUpdateFlow.tryEmit(Unit)
+            if (walletTouched) {
+                transactionUpdateFlow.tryEmit(Unit)
+                walletUpdateFlow.tryEmit(Unit)
+            }
+        }
+        return committed
     }
 
     fun getAllDuesDebts(profileId: Long = getActiveProfileId()): List<DueDebtItem> {
         val list = mutableListOf<DueDebtItem>()
-        val db = readableDatabase
+        val db = writableDatabase
         ensureDuesDebtsTable(db)
         try {
             val cursor = db.rawQuery("SELECT * FROM dues_debts WHERE profile_id = ? ORDER BY status ASC, id DESC", arrayOf(profileId.toString()))
@@ -6800,7 +6886,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
     }
 
     fun getDueDebtById(id: Long): DueDebtItem? {
-        val db = readableDatabase
+        val db = writableDatabase
         ensureDuesDebtsTable(db)
         try {
             val cursor = db.rawQuery("SELECT * FROM dues_debts WHERE id = ?", arrayOf(id.toString()))
@@ -6840,6 +6926,9 @@ class DatabaseHelper private constructor(private val appContext: Context) :
     ): Boolean {
         val db = writableDatabase
         ensureDuesDebtsTable(db)
+        var committed = false
+        var walletTouched = false
+
         db.beginTransaction()
         try {
             val item = getDueDebtById(id) ?: return false
@@ -6873,7 +6962,11 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                         profileId = item.profileId
                     )
                 }
-                settleTxId = insertTransaction(tx)
+                settleTxId = insertTransactionInternal(db, tx)
+                if (settleTxId <= 0L) {
+                    throw IllegalStateException("Failed inserting settlement wallet transaction")
+                }
+                walletTouched = true
             }
 
             val cv = ContentValues().apply {
@@ -6883,19 +6976,29 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 }
             }
             val updated = db.update("dues_debts", cv, "id = ?", arrayOf(id.toString()))
-            if (updated <= 0) return false
+            if (updated <= 0) {
+                throw IllegalStateException("Failed updating dues_debts row $id to SETTLED")
+            }
 
             db.setTransactionSuccessful()
-            duesUpdateFlow.tryEmit(Unit)
-            return true
+            committed = true
         } catch (e: Exception) {
-            e.printStackTrace()
-            return false
+            Log.e("DUO_DB_WRITE", "settleDueDebt rolled back", e)
+            committed = false
         } finally {
             if (db.inTransaction()) {
                 db.endTransaction()
             }
         }
+
+        if (committed) {
+            duesUpdateFlow.tryEmit(Unit)
+            if (walletTouched) {
+                transactionUpdateFlow.tryEmit(Unit)
+                walletUpdateFlow.tryEmit(Unit)
+            }
+        }
+        return committed
     }
 
     fun getDuesDebtsSummary(profileId: Long = getActiveProfileId()): Pair<Double, Double> {

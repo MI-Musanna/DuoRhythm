@@ -346,11 +346,21 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
                     linkedBucketId = chosenBucketId
                 )
 
-                val insertedId = dbHelper.insertDueDebtWithWalletSync(item, syncWallet, chosenBucketId, currentCurrency)
-                if (insertedId > 0) {
-                    val saved = dbHelper.getDueDebtById(insertedId) ?: item.copy(id = insertedId)
-                    com.duorhythm.app.scheduler.DueDebtAlarmScheduler.scheduleDueDebtAlarm(requireContext(), saved)
+                val insertedId = try {
+                    dbHelper.insertDueDebtWithWalletSync(item, syncWallet, chosenBucketId, currentCurrency)
+                } catch (_: Exception) {
+                    -1L
                 }
+                if (insertedId <= 0L) {
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(
+                        requireContext(),
+                        "Failed to save record. Please try again."
+                    )
+                    return@setOnClickListener
+                }
+
+                val saved = dbHelper.getDueDebtById(insertedId) ?: item.copy(id = insertedId)
+                com.duorhythm.app.scheduler.DueDebtAlarmScheduler.scheduleDueDebtAlarm(requireContext(), saved)
                 com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
                 val typeLabel = if (selectedType == "LENT") "Lent due" else "Borrowed debt"
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Recorded $typeLabel for $personName")
@@ -363,7 +373,19 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
                     type = if (isSettled) existing.type else selectedType,
                     notes = notes
                 )
-                dbHelper.updateDueDebtWithWalletSync(existing, updatedItem, syncWallet, chosenBucketId, currentCurrency)
+                val updated = try {
+                    dbHelper.updateDueDebtWithWalletSync(existing, updatedItem, syncWallet, chosenBucketId, currentCurrency)
+                } catch (_: Exception) {
+                    false
+                }
+                if (!updated) {
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(
+                        requireContext(),
+                        "Failed to save record. Please try again."
+                    )
+                    return@setOnClickListener
+                }
+
                 val reloaded = dbHelper.getDueDebtById(existing.id) ?: updatedItem
                 com.duorhythm.app.scheduler.DueDebtAlarmScheduler.scheduleDueDebtAlarm(requireContext(), reloaded)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Updated record for $personName")

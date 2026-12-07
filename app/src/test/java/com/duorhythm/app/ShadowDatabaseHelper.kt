@@ -255,12 +255,15 @@ class ShadowDatabaseHelper {
         var linkedTxId = 0L
         var linkedBId = 0L
         if (syncWallet && bucketId > 0L) {
-            linkedTxId = insertTransaction(
+            val txId = nextTxId++
+            val txType = if (item.type.equals("LENT", true)) "EXPENSE" else "INCOME"
+            transactionsList.add(
                 TransactionItem(
+                    id = txId,
                     profileId = pId,
                     title = if (item.type.equals("LENT", true)) "Lent to ${item.personName.trim()}" else "Borrowed from ${item.personName.trim()}",
                     amount = item.amount,
-                    type = if (item.type.equals("LENT", true)) "EXPENSE" else "INCOME",
+                    type = txType,
                     category = "Transfer",
                     date = createdDate,
                     currency = currency,
@@ -268,10 +271,18 @@ class ShadowDatabaseHelper {
                     bucketId = bucketId
                 )
             )
+            val delta = if (txType == "INCOME") item.amount else -item.amount
+            buckets[bucketId]?.let { b ->
+                buckets[bucketId] = b.copy(balance = b.balance + delta)
+            }
+            linkedTxId = txId
             linkedBId = bucketId
         }
-        return insertDueDebt(
+        val id = if (item.id > 0L) item.id else nextDueId++
+        duesDebtsList.removeAll { it.id == id }
+        duesDebtsList.add(
             item.copy(
+                id = id,
                 profileId = pId,
                 createdAt = createdDate,
                 linkedBucketId = linkedBId,
@@ -279,6 +290,14 @@ class ShadowDatabaseHelper {
                 settlementTransactionId = 0L
             )
         )
+        if (::realDbHelper.isInitialized) {
+            realDbHelper.duesUpdateFlow.tryEmit(Unit)
+            if (syncWallet && bucketId > 0L) {
+                realDbHelper.transactionUpdateFlow.tryEmit(Unit)
+                realDbHelper.walletUpdateFlow.tryEmit(Unit)
+            }
+        }
+        return id
     }
 
     @Implementation
