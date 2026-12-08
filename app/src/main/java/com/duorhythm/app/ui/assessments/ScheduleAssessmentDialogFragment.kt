@@ -30,6 +30,8 @@ class ScheduleAssessmentDialogFragment : DialogFragment() {
     private var selectedCategory: String = "Semester Final Exam"
     private var courses: List<StudentSubject> = emptyList()
     private var selectedCourseId: Long = 0L
+    private var selectedCourse: StudentSubject? = null
+    private var lastAutoFilledInstructor: String = ""
     private var onSavedListener: (() -> Unit)? = null
 
     // Aliases to match property names in prompt
@@ -79,18 +81,47 @@ class ScheduleAssessmentDialogFragment : DialogFragment() {
         val courseAdapter = ArrayAdapter(context, android.R.layout.simple_dropdown_item_1line, courseNames)
         binding.actvAssessmentSubject.setAdapter(courseAdapter)
 
+        val categories = try {
+            db.getAssessmentCategories(profileId).ifEmpty {
+                listOf("Class Test (CT)", "Quiz", "Midterm Examination", "Semester Final Exam", "Lab Exam / Practical", "Presentation / Viva")
+            }
+        } catch (_: Exception) {
+            listOf("Class Test (CT)", "Quiz", "Midterm Examination", "Semester Final Exam", "Lab Exam / Practical", "Presentation / Viva")
+        }
+
+        binding.chipGroupAssessmentCategory.removeAllViews()
+        for (cat in categories) {
+            val chip = com.google.android.material.chip.Chip(context).apply {
+                text = cat
+                isCheckable = true
+                isChecked = cat.equals(selectedCategory, ignoreCase = true)
+                setOnCheckedChangeListener { _, isChecked ->
+                    if (isChecked) {
+                        applyCategorySmartRules(cat, fillIfEmpty = true)
+                    }
+                }
+            }
+            binding.chipGroupAssessmentCategory.addView(chip)
+        }
+
         binding.actvAssessmentSubject.setOnItemClickListener { _, _, position, _ ->
-            val selectedCourse = courses.getOrNull(position)
-            if (selectedCourse != null) {
-                selectedCourseId = selectedCourse.id
-                val instructorName = if (selectedCourse.instructorName.isNotBlank()) selectedCourse.instructorName else selectedCourse.teacherName
-                if (isCreateMode || binding.etAssessmentTeacher.text.isNullOrBlank()) {
-                    binding.etAssessmentTeacher.setText(instructorName)
+            val pickedCourse = courses.getOrNull(position)
+            if (pickedCourse != null) {
+                selectedCourse = pickedCourse
+                selectedCourseId = pickedCourse.id
+                if (!com.duorhythm.app.ui.portal.ScheduleAssessmentDialog.isCentralExamCategory(selectedCategory)) {
+                    val instructorName = if (pickedCourse.instructorName.isNotBlank()) pickedCourse.instructorName else pickedCourse.teacherName
+                    val currentTeacher = binding.etAssessmentTeacher.text?.toString()?.trim().orEmpty()
+                    if (currentTeacher.isEmpty() || currentTeacher == lastAutoFilledInstructor || isCreateMode) {
+                        binding.etAssessmentTeacher.setText(instructorName)
+                        lastAutoFilledInstructor = instructorName
+                    }
                 }
             }
         }
 
         existingAssessment?.let { populateExistingData(it) }
+        applyCategorySmartRules(selectedCategory, fillIfEmpty = isCreateMode)
 
         val expandMore = existingAssessment?.let {
             it.room.isNotBlank() || it.instructor.isNotBlank() || it.syllabus.isNotBlank()
@@ -127,7 +158,44 @@ class ScheduleAssessmentDialogFragment : DialogFragment() {
         }
     }
 
+    fun applyCategorySmartRules(category: String, fillIfEmpty: Boolean = true) {
+        selectedCategory = category
+        val isCentral = com.duorhythm.app.ui.portal.ScheduleAssessmentDialog.isCentralExamCategory(category)
+        if (_binding == null) return
+        if (isCentral) {
+            binding.tilAssessmentTeacher.hint = "Invigilator / Hall Guard (Optional)"
+            binding.tilAssessmentRoom.hint = "Exam Hall / Seat Room (Optional)"
+            val currentTeacher = binding.etAssessmentTeacher.text?.toString()?.trim().orEmpty()
+            if (lastAutoFilledInstructor.isNotBlank() && currentTeacher == lastAutoFilledInstructor) {
+                binding.etAssessmentTeacher.setText("")
+                lastAutoFilledInstructor = ""
+            }
+            if (isCreateMode &&
+                binding.etAssessmentRoom.text.isNullOrBlank() &&
+                binding.etAssessmentSyllabus.text.isNullOrBlank() &&
+                binding.etAssessmentTeacher.text.isNullOrBlank()
+            ) {
+                binding.layoutAssessmentMoreOptions.visibility = View.GONE
+                binding.ivAssessmentMoreOptionsChevron.rotation = 0f
+            }
+        } else {
+            binding.tilAssessmentTeacher.hint = "Instructor"
+            binding.tilAssessmentRoom.hint = "Room / Hall"
+            if (fillIfEmpty && binding.etAssessmentTeacher.text.isNullOrBlank()) {
+                val course = selectedCourse ?: courses.find { it.id == selectedCourseId }
+                val teacherName = course?.let {
+                    if (it.instructorName.isNotBlank()) it.instructorName else it.teacherName
+                }?.trim().orEmpty()
+                if (teacherName.isNotBlank()) {
+                    binding.etAssessmentTeacher.setText(teacherName)
+                    lastAutoFilledInstructor = teacherName
+                }
+            }
+        }
+    }
+
     fun populateExistingData(assessment: AssessmentEntity) {
+        selectedCategory = assessment.type
         binding.tvAssessmentDialogTitle.text = "Edit Assessment"
         binding.btnSaveAssessment.text = "UPDATE ASSESSMENT"
         binding.etAssessmentTitle.setText(assessment.title)
@@ -135,18 +203,25 @@ class ScheduleAssessmentDialogFragment : DialogFragment() {
         binding.etAssessmentTime.setText(assessment.dueTime)
         binding.etAssessmentRoom.setText(assessment.room)
 
-        val fallbackInstructor = courses.find { it.id == assessment.courseId }?.let {
+        val course = courses.find { it.id == assessment.courseId }
+        selectedCourse = course
+        val fallbackInstructor = course?.let {
             if (it.instructorName.isNotBlank()) it.instructorName else it.teacherName
         } ?: ""
-        binding.etAssessmentTeacher.setText(if (assessment.instructor.isNotBlank()) assessment.instructor else fallbackInstructor)
+        if (assessment.instructor.isNotBlank()) {
+            binding.etAssessmentTeacher.setText(assessment.instructor)
+        } else if (!com.duorhythm.app.ui.portal.ScheduleAssessmentDialog.isCentralExamCategory(assessment.type) && fallbackInstructor.isNotBlank()) {
+            binding.etAssessmentTeacher.setText(fallbackInstructor)
+            lastAutoFilledInstructor = fallbackInstructor
+        }
 
         binding.etAssessmentSyllabus.setText(assessment.syllabus)
         selectedCourseId = assessment.courseId
-        val course = courses.find { it.id == assessment.courseId }
         if (course != null) {
             val display = if (course.code.isNotBlank()) "[${course.code}] ${course.name}" else course.name
             binding.actvAssessmentSubject.setText(display, false)
         }
+        applyCategorySmartRules(selectedCategory, fillIfEmpty = false)
     }
 
     private fun saveAssessment() {

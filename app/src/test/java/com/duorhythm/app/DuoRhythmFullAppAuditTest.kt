@@ -2494,6 +2494,213 @@ class DuoRhythmFullAppAuditTest {
         }
     }
 
+    @Test
+    fun audit40_v182_skipDayClassMuteAndRollover() {
+        val mondayClasses = listOf(
+            com.duorhythm.app.data.model.ClassScheduleItem(
+                profileId = 1L,
+                subjectName = "Algorithms",
+                room = "R-101",
+                teacher = "Dr. Karim",
+                dayOfWeek = 1,
+                startTime = "09:00 AM",
+                endTime = "10:00 AM"
+            ),
+            com.duorhythm.app.data.model.ClassScheduleItem(
+                profileId = 1L,
+                subjectName = "Operating Systems",
+                room = "R-202",
+                teacher = "Prof. Hasan",
+                dayOfWeek = 1,
+                startTime = "11:00 AM",
+                endTime = "12:00 PM"
+            ),
+            com.duorhythm.app.data.model.ClassScheduleItem(
+                profileId = 1L,
+                subjectName = "Compiler Design",
+                room = "Lab-3",
+                teacher = "Ms. Nadia",
+                dayOfWeek = 1,
+                startTime = "02:00 PM",
+                endTime = "03:30 PM"
+            )
+        )
+        mondayClasses.forEach { cls ->
+            assertTrue("Monday class insert must succeed", db.insertClass(cls) > 0L)
+        }
+        val storedClasses = db.getAllClasses(1L)
+        assertEquals("All 3 Monday classes must exist in routine", 3, storedClasses.size)
+
+        // Skip 2026-12-07 (using explicit todayStr = 2026-12-07 so past-clock cutoff doesn't prune the fixture date)
+        com.duorhythm.app.automation.SmartAutomationManager.setDateSkipped(
+            context = context,
+            profileId = 1L,
+            dateStr = "2026-12-07",
+            skipped = true,
+            todayStr = "2026-12-07"
+        )
+        assertTrue(
+            "2026-12-07 must be marked skipped",
+            com.duorhythm.app.automation.SmartAutomationManager.isDateSkipped(
+                context,
+                1L,
+                "2026-12-07",
+                todayStr = "2026-12-07"
+            )
+        )
+        assertFalse(
+            "Next Monday 2026-12-14 must NOT be skipped",
+            com.duorhythm.app.automation.SmartAutomationManager.isDateSkipped(
+                context,
+                1L,
+                "2026-12-14",
+                todayStr = "2026-12-07"
+            )
+        )
+
+        storedClasses.forEach { cls ->
+            val decisionSkipped = com.duorhythm.app.automation.SmartAutomationManager.evaluateClassSuppression(
+                context = context,
+                classItem = cls,
+                dateStr = "2026-12-07",
+                todayStr = "2026-12-07"
+            )
+            assertTrue("${cls.subjectName} must be suppressed on skipped date", decisionSkipped.isSuppressed)
+            assertEquals(
+                com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.SUPPRESSED_SKIP_DAY,
+                decisionSkipped.tier
+            )
+
+            val decisionNextWeek = com.duorhythm.app.automation.SmartAutomationManager.evaluateClassSuppression(
+                context = context,
+                classItem = cls,
+                dateStr = "2026-12-14",
+                todayStr = "2026-12-07"
+            )
+            assertFalse("${cls.subjectName} must remain scheduled on 2026-12-14", decisionNextWeek.isSuppressed)
+            assertEquals(
+                com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.NONE,
+                decisionNextWeek.tier
+            )
+        }
+        assertEquals("Skip Day must NOT delete classes from DB", 3, db.getAllClasses(1L).size)
+
+        // Verify AlarmSyncManager rolls forward +7 days when the upcoming occurrence is skipped
+        val dateFormat = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val firstCls = storedClasses.first()
+        val cal = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 9)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        var daysUntilMon = java.util.Calendar.MONDAY - cal.get(java.util.Calendar.DAY_OF_WEEK)
+        if (daysUntilMon < 0) daysUntilMon += 7
+        cal.add(java.util.Calendar.DAY_OF_YEAR, daysUntilMon)
+        if (cal.timeInMillis + 60 * 60 * 1000L <= System.currentTimeMillis()) {
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 7)
+        }
+        val upcomingMondayStr = dateFormat.format(cal.time)
+        val rolledCal = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 7) }
+        val expectedRolledDateStr = dateFormat.format(rolledCal.time)
+
+        com.duorhythm.app.automation.SmartAutomationManager.setDateSkipped(
+            context = context,
+            profileId = 1L,
+            dateStr = upcomingMondayStr,
+            skipped = true
+        )
+        com.duorhythm.app.scheduler.AlarmSyncManager.scheduleClassAlarms(context, firstCls)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        val scheduled = org.robolectric.Shadows.shadowOf(alarmManager).scheduledAlarms
+        assertTrue("AlarmSyncManager must schedule rolled-forward class alarm", scheduled.isNotEmpty())
+        val rolledTriggerDate = dateFormat.format(java.util.Date(scheduled.last().triggerAtTime))
+        assertEquals(
+            "Skipped upcoming Monday must roll alarm forward +7 days",
+            expectedRolledDateStr,
+            rolledTriggerDate
+        )
+
+        // Verify ClassAlarmReceiver ACTION_SKIP_TODAY_CLASSES marks today skipped
+        val todayStr = dateFormat.format(java.util.Date())
+        val skipIntent = android.content.Intent(context, com.duorhythm.app.receiver.ClassAlarmReceiver::class.java).apply {
+            action = com.duorhythm.app.receiver.ClassAlarmReceiver.ACTION_SKIP_TODAY_CLASSES
+            putExtra(com.duorhythm.app.receiver.ClassAlarmReceiver.EXTRA_PROFILE_ID, 1L)
+            putExtra(com.duorhythm.app.receiver.ClassAlarmReceiver.EXTRA_DATE_STR, todayStr)
+            putExtra(com.duorhythm.app.receiver.ClassAlarmReceiver.EXTRA_NOTIF_ID, 2001)
+        }
+        com.duorhythm.app.receiver.ClassAlarmReceiver().onReceive(context, skipIntent)
+        val deadlineMs = System.currentTimeMillis() + 3000L
+        while (!com.duorhythm.app.automation.SmartAutomationManager.isDateSkipped(context, 1L, todayStr) &&
+            System.currentTimeMillis() < deadlineMs
+        ) {
+            Thread.sleep(25L)
+        }
+        assertTrue(
+            "Notification Skip Rest of Today action must mark today skipped",
+            com.duorhythm.app.automation.SmartAutomationManager.isDateSkipped(context, 1L, todayStr)
+        )
+    }
+
+    @Test
+    fun audit41_v182_categorySmartAssessmentAutoFill() {
+        assertTrue(com.duorhythm.app.ui.portal.ScheduleAssessmentDialog.isCentralExamCategory("Midterm Examination"))
+        assertTrue(com.duorhythm.app.ui.portal.ScheduleAssessmentDialog.isCentralExamCategory("Final Exam"))
+        assertFalse(com.duorhythm.app.ui.portal.ScheduleAssessmentDialog.isCentralExamCategory("CT + QT"))
+        assertFalse(com.duorhythm.app.ui.portal.ScheduleAssessmentDialog.isCentralExamCategory("Lab Test"))
+        assertFalse(com.duorhythm.app.ui.portal.ScheduleAssessmentDialog.isCentralExamCategory("Viva"))
+
+        val courseId = db.insertStudentSubject(
+            com.duorhythm.app.data.model.StudentSubject(
+                profileId = 1L,
+                name = "Algorithms",
+                code = "CSE-301",
+                instructorName = "Dr. Karim"
+            )
+        )
+        assertTrue("Course insert must succeed", courseId > 0L)
+
+        val activity = org.robolectric.Robolectric.buildActivity(com.duorhythm.app.MainActivity::class.java).setup().get()
+        val dialog = com.duorhythm.app.ui.assessments.ScheduleAssessmentDialogFragment()
+        dialog.show(activity.supportFragmentManager, "test_schedule_assessment")
+        activity.supportFragmentManager.executePendingTransactions()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        val root = dialog.view
+        assertNotNull("Dialog view must be inflated", root)
+        val actvSubject = root!!.findViewById<android.widget.AutoCompleteTextView>(R.id.actvAssessmentSubject)
+        val tilTeacher = root.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilAssessmentTeacher)
+        val tilRoom = root.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilAssessmentRoom)
+        val layoutMoreOptions = root.findViewById<View>(R.id.layoutAssessmentMoreOptions)
+
+        // Start in in-class CT + QT category and select course "Algorithms"
+        dialog.applyCategorySmartRules("CT + QT", fillIfEmpty = true)
+        actvSubject.setText("Algorithms", false)
+        actvSubject.onItemClickListener?.onItemClick(null, actvSubject, 0, 0L)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        assertEquals("In-class category must auto-fill course instructor", "Dr. Karim", dialog.etInstructor.text?.toString())
+        assertEquals("Instructor", tilTeacher.hint?.toString())
+        assertEquals("Room / Hall", tilRoom.hint?.toString())
+
+        // Switch to Midterm Examination -> clears auto-filled instructor, relabels hints, collapses More Options
+        dialog.applyCategorySmartRules("Midterm Examination", fillIfEmpty = true)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        assertEquals("Midterm must clear auto-filled course instructor", "", dialog.etInstructor.text?.toString())
+        assertEquals("Invigilator / Hall Guard (Optional)", tilTeacher.hint?.toString())
+        assertEquals("Exam Hall / Seat Room (Optional)", tilRoom.hint?.toString())
+        assertEquals("Empty central exam optional section must collapse", View.GONE, layoutMoreOptions.visibility)
+
+        // Switch back to in-class CT + QT -> restores hints and re-fills course instructor
+        dialog.applyCategorySmartRules("CT + QT", fillIfEmpty = true)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        assertEquals("Switching back to CT + QT must restore course instructor", "Dr. Karim", dialog.etInstructor.text?.toString())
+        assertEquals("Instructor", tilTeacher.hint?.toString())
+        assertEquals("Room / Hall", tilRoom.hint?.toString())
+    }
+
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {
         private data class Entry(val id: Long, val file: File, val displayName: String, val relativePath: String, val dateModifiedSec: Long)
         private val entries = mutableMapOf<Long, Entry>()

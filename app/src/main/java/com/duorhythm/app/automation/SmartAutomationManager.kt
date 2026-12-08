@@ -29,12 +29,14 @@ object SmartAutomationManager {
     const val KEY_EXAM_CLASS_OVERRIDE_ENABLED = "pref_exam_class_override_enabled"
     const val KEY_EXAM_WEEK_PAUSE_PREFIX = "pref_exam_week_pause_enabled_"
     const val KEY_EXAM_WEEK_PAUSE_END_PREFIX = "pref_exam_week_pause_end_date_"
+    const val KEY_SKIPPED_DATES_PREFIX = "pref_skipped_dates_"
 
     enum class OverrideTier {
         NONE,
         TIER1_SLOT_OR_COURSE,
         TIER2_MAJOR_EXAM,
-        TIER3_EXAM_WEEK
+        TIER3_EXAM_WEEK,
+        SUPPRESSED_SKIP_DAY
     }
 
     data class OverrideDecision(
@@ -404,6 +406,60 @@ object SmartAutomationManager {
             .apply()
     }
 
+    // ==========================================
+    // PER-DATE SKIP DAY / STUDY LEAVE OVERRIDE
+    // ==========================================
+    private fun loadAndPruneSkippedDates(
+        context: Context,
+        profileId: Long,
+        todayStr: String
+    ): MutableSet<String> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val key = "$KEY_SKIPPED_DATES_PREFIX$profileId"
+        val rawSet = prefs.getStringSet(key, emptySet()) ?: emptySet()
+        val cleaned = rawSet.map { it.trim() }
+            .filter { it.isNotBlank() && it >= todayStr }
+            .toMutableSet()
+        if (cleaned.size != rawSet.size) {
+            prefs.edit().putStringSet(key, HashSet(cleaned)).apply()
+        }
+        return cleaned
+    }
+
+    fun isDateSkipped(
+        context: Context,
+        profileId: Long,
+        dateStr: String,
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ): Boolean {
+        val target = dateStr.trim()
+        if (target.isBlank()) return false
+        val validDates = loadAndPruneSkippedDates(context, profileId, todayStr)
+        return target in validDates
+    }
+
+    fun setDateSkipped(
+        context: Context,
+        profileId: Long,
+        dateStr: String,
+        skipped: Boolean,
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ) {
+        val target = dateStr.trim()
+        if (target.isBlank()) return
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val key = "$KEY_SKIPPED_DATES_PREFIX$profileId"
+        val updated = loadAndPruneSkippedDates(context, profileId, todayStr)
+        if (skipped) {
+            if (target >= todayStr) {
+                updated.add(target)
+            }
+        } else {
+            updated.remove(target)
+        }
+        prefs.edit().putStringSet(key, HashSet(updated)).apply()
+    }
+
     private fun isMajorExam(exam: database.entities.AssessmentEntity): Boolean {
         val t = exam.type.trim().uppercase(Locale.US)
         return t.contains("FINAL") ||
@@ -475,6 +531,15 @@ object SmartAutomationManager {
             DatabaseHelper.getInstance(context).getActiveProfileId()
         }
 
+        // Explicit 1-tap Study Leave / Skip Day override
+        if (isDateSkipped(context, profileId, dateStr, todayStr)) {
+            return OverrideDecision(
+                isSuppressed = true,
+                tier = OverrideTier.SUPPRESSED_SKIP_DAY,
+                reason = "Study Leave / Day Off ($dateStr)"
+            )
+        }
+
         // Tier 3: Date-bounded (or manual) Exam Week class pause
         if (isExamWeekPauseActiveForDate(context, profileId, dateStr, todayStr)) {
             val endDate = getExamWeekPauseEndDate(context, profileId)
@@ -530,6 +595,14 @@ object SmartAutomationManager {
         classesForDay: List<ClassScheduleItem>,
         todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
     ): DayOverrideSummary {
+        if (isDateSkipped(context, profileId, dateStr, todayStr)) {
+            return DayOverrideSummary(
+                tier = OverrideTier.SUPPRESSED_SKIP_DAY,
+                exams = DatabaseHelper.getInstance(context).getPendingExamsForDate(dateStr, profileId),
+                suppressedClassIds = classesForDay.map { it.id }.toSet()
+            )
+        }
+
         if (isExamWeekPauseActiveForDate(context, profileId, dateStr, todayStr)) {
             return DayOverrideSummary(
                 tier = OverrideTier.TIER3_EXAM_WEEK,

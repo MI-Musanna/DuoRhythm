@@ -26,6 +26,13 @@ import java.util.Locale
 
 class ClassAlarmReceiver : BroadcastReceiver() {
 
+    companion object {
+        const val ACTION_SKIP_TODAY_CLASSES = "com.duorhythm.app.ACTION_SKIP_TODAY_CLASSES"
+        const val EXTRA_PROFILE_ID = "extra_profile_id"
+        const val EXTRA_DATE_STR = "extra_date_str"
+        const val EXTRA_NOTIF_ID = "extra_notif_id"
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
@@ -62,6 +69,9 @@ class ClassAlarmReceiver : BroadcastReceiver() {
                 AlarmSyncManager.ACTION_CLASS_END_RESTORE,
                 ClassAlarmScheduler.ACTION_CLASS_END -> {
                     handleClassEnd(context, intent)
+                }
+                ACTION_SKIP_TODAY_CLASSES -> {
+                    handleSkipTodayClasses(context, intent)
                 }
             }
         } finally {
@@ -163,7 +173,57 @@ class ClassAlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         builder.addAction(R.drawable.ic_schedule, "Snooze 5m", snoozePi)
+
+        val skipIntent = Intent(context, ClassAlarmReceiver::class.java).apply {
+            action = ACTION_SKIP_TODAY_CLASSES
+            putExtra(EXTRA_PROFILE_ID, classItem?.profileId ?: activeProfileId)
+            putExtra(EXTRA_DATE_STR, todayStr)
+            putExtra(EXTRA_NOTIF_ID, notifId)
+        }
+        val skipPi = PendingIntent.getBroadcast(
+            context,
+            notifId + 900,
+            skipIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        builder.addAction(R.drawable.ic_schedule, "Skip Rest of Today", skipPi)
+
         nm.notify(notifId, builder.build())
+    }
+
+    private fun handleSkipTodayClasses(context: Context, intent: Intent) {
+        val db = DatabaseHelper.getInstance(context)
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val profileId = intent.getLongExtra(EXTRA_PROFILE_ID, -1L).let {
+            if (it > 0L) it else db.getActiveProfileId()
+        }
+        val dateStr = intent.getStringExtra(EXTRA_DATE_STR)?.trim()?.takeIf { it.isNotBlank() } ?: todayStr
+        val notifId = intent.getIntExtra(EXTRA_NOTIF_ID, -1)
+
+        SmartAutomationManager.setDateSkipped(context, profileId, dateStr, true, todayStr)
+
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        if (notifId != -1) nm?.cancel(notifId)
+        nm?.cancel(30101)
+        nm?.cancel(7701)
+        try {
+            for (cls in db.getAllClasses(profileId)) {
+                nm?.cancel(cls.id.toInt() + 10000)
+            }
+        } catch (_: Exception) {}
+
+        val prefs = context.getSharedPreferences(ClassAlarmScheduler.PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(ClassAlarmScheduler.KEY_IN_CLASS_DND, false)) {
+            if (SmartAutomationManager.isAutoRestoreGeneralAfterClassEnabled(context)) {
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                val savedMode = prefs.getInt(ClassAlarmScheduler.KEY_SAVED_RINGER_MODE, AudioManager.RINGER_MODE_NORMAL)
+                try { audioManager?.ringerMode = savedMode } catch (_: Exception) {}
+            }
+            prefs.edit().putBoolean(ClassAlarmScheduler.KEY_IN_CLASS_DND, false).apply()
+            try { com.duorhythm.app.util.ClassSessionNotificationManager.endLiveClassSession(context, "Classes") } catch (_: Exception) {}
+        }
+
+        AlarmSyncManager.resyncAll(context)
     }
 
     private fun handleClassStart(context: Context, intent: Intent) {

@@ -186,6 +186,23 @@ class ScheduleFragment : Fragment() {
             showAddClassDialog()
         }
 
+        binding.btnToggleSkipDay.setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
+            val pid = dbHelper.getActiveProfileId()
+            val wasSkipped = com.duorhythm.app.automation.SmartAutomationManager.isDateSkipped(ctx, pid, selectedDateString)
+            val nextSkipped = !wasSkipped
+            com.duorhythm.app.automation.SmartAutomationManager.setDateSkipped(ctx, pid, selectedDateString, nextSkipped)
+            AlarmSyncManager.resyncAll(ctx)
+            refreshSkipDayPill()
+            updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
+            val msg = if (nextSkipped) {
+                "Classes muted for $selectedDateString (routine kept)"
+            } else {
+                "Class alerts restored for $selectedDateString"
+            }
+            com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, msg)
+        }
+
         binding.btnToggleExamWeekPause.setOnClickListener {
             val ctx = context ?: return@setOnClickListener
             val pid = dbHelper.getActiveProfileId()
@@ -276,6 +293,7 @@ class ScheduleFragment : Fragment() {
         val dayName = TimetableUtils.getDayFullName(selectedDay)
         val count = classes.size
         binding.tvDaySummary.text = "$dayName • $count ${if (count == 1) "Class" else "Classes"}"
+        refreshSkipDayPill()
 
         if (classes.isEmpty()) {
             binding.rvClasses.visibility = View.GONE
@@ -296,6 +314,22 @@ class ScheduleFragment : Fragment() {
         updateExamOverrideBanner(classes)
     }
 
+    private fun refreshSkipDayPill() {
+        if (_binding == null || !isAdded || !::dbHelper.isInitialized) return
+        val ctx = context ?: return
+        val pid = dbHelper.getActiveProfileId()
+        val isSkipped = com.duorhythm.app.automation.SmartAutomationManager.isDateSkipped(ctx, pid, selectedDateString)
+        if (isSkipped) {
+            binding.btnToggleSkipDay.text = "Classes Muted • Undo"
+            binding.btnToggleSkipDay.setTextColor(android.graphics.Color.parseColor("#FB7185"))
+            binding.btnToggleSkipDay.strokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#F43F5E"))
+        } else {
+            binding.btnToggleSkipDay.text = "Skip Day"
+            binding.btnToggleSkipDay.setTextColor(android.graphics.Color.parseColor("#94A3B8"))
+            binding.btnToggleSkipDay.strokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#2B303E"))
+        }
+    }
+
     private fun updateExamOverrideBanner(classes: List<ClassScheduleItem>) {
         if (_binding == null || !isAdded || !::dbHelper.isInitialized) return
         val ctx = context ?: return
@@ -311,6 +345,14 @@ class ScheduleFragment : Fragment() {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                 if (_binding == null || !isAdded) return@withContext
                 when (summary.tier) {
+                    com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.SUPPRESSED_SKIP_DAY -> {
+                        binding.cardExamOverrideBanner.visibility = View.VISIBLE
+                        binding.cardExamOverrideBanner.strokeColor = android.graphics.Color.parseColor("#F43F5E")
+                        binding.tvExamOverrideBannerTitle.setTextColor(android.graphics.Color.parseColor("#FB7185"))
+                        binding.tvExamOverrideBannerTitle.text = "Study Leave / Day Off"
+                        binding.tvExamOverrideBannerSubtitle.text = "Study Leave / Day Off • Today's class alerts muted"
+                        binding.btnToggleExamWeekPause.visibility = View.GONE
+                    }
                     com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.TIER3_EXAM_WEEK -> {
                         binding.cardExamOverrideBanner.visibility = View.VISIBLE
                         binding.cardExamOverrideBanner.strokeColor = android.graphics.Color.parseColor("#F59E0B")

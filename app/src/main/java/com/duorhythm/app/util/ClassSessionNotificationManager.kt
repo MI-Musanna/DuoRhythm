@@ -77,6 +77,25 @@ object ClassSessionNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val activeProfileId = try {
+            com.duorhythm.app.data.local.db.DatabaseHelper.getInstance(context).getActiveProfileId()
+        } catch (_: Exception) {
+            1L
+        }
+        val skipIntent = Intent(context, com.duorhythm.app.receiver.ClassAlarmReceiver::class.java).apply {
+            action = com.duorhythm.app.receiver.ClassAlarmReceiver.ACTION_SKIP_TODAY_CLASSES
+            putExtra(com.duorhythm.app.receiver.ClassAlarmReceiver.EXTRA_PROFILE_ID, activeProfileId)
+            putExtra(com.duorhythm.app.receiver.ClassAlarmReceiver.EXTRA_DATE_STR, todayStr)
+            putExtra(com.duorhythm.app.receiver.ClassAlarmReceiver.EXTRA_NOTIF_ID, NOTIF_ID_SESSION)
+        }
+        val skipPi = PendingIntent.getBroadcast(
+            context,
+            NOTIF_ID_SESSION + 900,
+            skipIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val instructorText = if (classItem.instructor.isNotBlank()) " • Prof: ${classItem.instructor}" else ""
         val roomText = if (classItem.roomNo.isNotBlank()) "Room: ${classItem.roomNo}" else "Main Hall"
 
@@ -90,6 +109,7 @@ object ClassSessionNotificationManager {
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(pi)
+            .addAction(R.drawable.ic_schedule, "Skip Rest of Today", skipPi)
             .build()
 
         nm.notify(NOTIF_ID_SESSION, notification)

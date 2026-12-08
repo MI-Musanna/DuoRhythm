@@ -96,15 +96,39 @@
             android:paddingVertical="4dp" />
     </HorizontalScrollView>
 
-    <TextView
-        android:id="@+id/tvDaySummary"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingHorizontal="16dp"
-        android:paddingVertical="6dp"
-        android:textColor="@color/text_tertiary_muted"
-        android:textSize="11sp"
-        android:textStyle="bold" />
+        android:paddingVertical="6dp">
+
+        <TextView
+            android:id="@+id/tvDaySummary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/text_tertiary_muted"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnToggleSkipDay"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="10dp"
+            android:text="Skip Day"
+            android:textColor="#94A3B8"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp"
+            app:strokeColor="#2B303E" />
+    </LinearLayout>
 
     <!-- Smart Exam Override Status Banner -->
     <com.google.android.material.card.MaterialCardView
