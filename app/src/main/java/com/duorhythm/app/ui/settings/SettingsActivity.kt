@@ -1302,6 +1302,7 @@ class SettingsActivity : AppCompatActivity() {
             if (!isHydratingUI) {
                 SmartAutomationManager.setExamClassOverrideEnabled(this, isChecked)
                 AlarmSyncManager.resyncAll(this)
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(this)
                 val msg = if (isChecked) {
                     "Smart Exam-vs-Class override enabled"
                 } else {
@@ -1331,6 +1332,7 @@ class SettingsActivity : AppCompatActivity() {
                 SmartAutomationManager.setExamWeekPause(this, activeProfileId, true, "")
                 refreshExamWeekPauseUI()
                 AlarmSyncManager.resyncAll(this)
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(this)
                 val cal = java.util.Calendar.getInstance().apply {
                     add(java.util.Calendar.DAY_OF_YEAR, 6)
                 }
@@ -1342,6 +1344,7 @@ class SettingsActivity : AppCompatActivity() {
                         SmartAutomationManager.setExamWeekPause(this, activeProfileId, true, endStr)
                         refreshExamWeekPauseUI()
                         AlarmSyncManager.resyncAll(this)
+                        com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(this)
                         com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Exam Week class pause active until $endStr")
                     },
                     cal.get(java.util.Calendar.YEAR),
@@ -1357,6 +1360,7 @@ class SettingsActivity : AppCompatActivity() {
                 SmartAutomationManager.setExamWeekPause(this, activeProfileId, false, "")
                 refreshExamWeekPauseUI()
                 AlarmSyncManager.resyncAll(this)
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(this)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Exam Week class pause disabled")
             }
         }

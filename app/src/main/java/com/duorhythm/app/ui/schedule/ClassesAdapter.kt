@@ -19,12 +19,18 @@ class ClassesAdapter(
 ) : RecyclerView.Adapter<ClassesAdapter.ClassViewHolder>() {
 
     val classesList = classes.toMutableList()
+    private var suppressedClassIds: Set<Long> = emptySet()
 
-    fun updateList(newClasses: List<ClassScheduleItem>, dayOfWeek: Int) {
+    fun updateList(
+        newClasses: List<ClassScheduleItem>,
+        dayOfWeek: Int,
+        newSuppressedClassIds: Set<Long> = emptySet()
+    ) {
         classes = newClasses
         classesList.clear()
         classesList.addAll(newClasses)
         selectedDayOfWeek = dayOfWeek
+        suppressedClassIds = newSuppressedClassIds
         notifyDataSetChanged()
     }
 
@@ -133,8 +139,16 @@ class ClassesAdapter(
                 else -> 1
             }
 
+            val isSuppressed = item.id in suppressedClassIds
+            binding.root.alpha = if (isSuppressed) 0.55f else 1.0f
+
             val isToday = (currentDayOfWeek == selectedDayOfWeek)
-            if (isToday) {
+            if (isSuppressed) {
+                binding.tvClassLiveStatus.visibility = View.VISIBLE
+                binding.tvClassLiveStatus.text = "⏸ PAUSED"
+                binding.tvClassLiveStatus.setTextColor(0xFFF59E0B.toInt())
+                binding.tvClassLiveStatus.setBackgroundColor(0x22F59E0B)
+            } else if (isToday) {
                 val nowMinutes = nowCal.get(Calendar.HOUR_OF_DAY) * 60 + nowCal.get(Calendar.MINUTE)
                 val startPair = ReminderManager.parseTimeString(item.startTime)
                 val endPair = ReminderManager.parseTimeString(item.endTime)
@@ -174,8 +188,9 @@ class ClassesAdapter(
 
         private fun isNextUpcomingClass(nowMinutes: Int, thisStartMinutes: Int): Boolean {
             if (thisStartMinutes <= nowMinutes) return false
-            // Check if any other class starts earlier than this one but still in future
+            // Check if any other active (non-suppressed) class starts earlier than this one but still in future
             for (other in classes) {
+                if (other.id in suppressedClassIds) continue
                 val pair = ReminderManager.parseTimeString(other.startTime) ?: continue
                 val otherStart = pair.first * 60 + pair.second
                 if (otherStart > nowMinutes && otherStart < thisStartMinutes) {

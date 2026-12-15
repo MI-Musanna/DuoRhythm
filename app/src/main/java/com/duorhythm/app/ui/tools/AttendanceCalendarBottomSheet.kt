@@ -249,12 +249,17 @@ open class AttendanceCalendarBottomSheet(context: Context) : BottomSheetDialog(c
     private fun toggleHolidayForCurrentDate() {
         val dateToToggle = currentDateString
         if (dateToToggle.isBlank()) return
+        val appCtx = context?.applicationContext
 
         dialogScope.launch(Dispatchers.IO) {
             if (isCurrentDateHoliday) {
                 holidayDao.removeHoliday(dateToToggle)
             } else {
                 holidayDao.setHoliday(dateToToggle)
+            }
+            if (appCtx != null) {
+                com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(appCtx)
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(appCtx)
             }
         }
     }

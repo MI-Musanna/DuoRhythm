@@ -575,6 +575,11 @@ class ShadowDatabaseHelper {
     }
 
     @Implementation
+    fun purgeDummyTestData(profileId: Long = 1L) {
+        // No-op in shadow store
+    }
+
+    @Implementation
     fun getPendingExamsForDate(dateStr: String, profileId: Long = 1L): List<AssessmentEntity> {
         val clean = dateStr.trim()
         val done = setOf("COMPLETED", "DONE", "FINISHED")
@@ -773,6 +778,14 @@ class ShadowDatabaseHelper {
             it.dayOfWeek == dayOfWeek && (profileId <= 0L || it.profileId == profileId || it.profileId == 0L)
         }
     }
+
+    @Implementation
+    fun getClassesForIsoDay(isoDayOfWeek: Int): List<ClassScheduleItem> =
+        getClassesForIsoDay(1L, isoDayOfWeek)
+
+    @Implementation
+    fun getClassesForIsoDay(profileId: Long, isoDayOfWeek: Int): List<ClassScheduleItem> =
+        getScheduleForDay(isoDayOfWeek, profileId)
 
     @Implementation
     fun getAllClasses(profileId: Long): List<ClassScheduleItem> {

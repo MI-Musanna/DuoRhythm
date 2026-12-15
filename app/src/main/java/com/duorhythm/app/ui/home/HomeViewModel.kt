@@ -47,13 +47,20 @@ class HomeViewModel(application: Application = com.duorhythm.app.DuoRhythmApp.in
      */
     fun getDailyScheduleCarouselItems(): List<CarouselClassItem> {
         val calendar = Calendar.getInstance()
-        var dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK) - 1 // 1=Mon ... 7=Sun
-        if (dayOfWeek <= 0) dayOfWeek = 7
+        val isoDay = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(
+            calendar.get(Calendar.DAY_OF_WEEK)
+        )
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+        val profileId = dbHelper.getActiveProfileId()
 
         val currentMinutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
-        val allClasses = dbHelper.getAllClasses()
-        val todayClasses = allClasses.filter { it.dayOfWeek == dayOfWeek }
-            .sortedBy { parseMinutes(it.startTime) }
+        val todayClasses = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+            context = getApplication(),
+            profileId = profileId,
+            dateStr = todayStr,
+            isoDayOfWeek = isoDay,
+            todayStr = todayStr
+        ).activeClasses.sortedBy { parseMinutes(it.startTime) }
 
         if (todayClasses.isEmpty()) {
             return listOf(

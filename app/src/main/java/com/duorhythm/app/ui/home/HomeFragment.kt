@@ -527,45 +527,71 @@ class HomeFragment : Fragment() {
         val profileId = ProfileManager.getActiveProfileId()
 
         val cal = java.util.Calendar.getInstance()
-        val currentIsoDay = when (cal.get(java.util.Calendar.DAY_OF_WEEK)) {
-            java.util.Calendar.MONDAY -> 1
-            java.util.Calendar.TUESDAY -> 2
-            java.util.Calendar.WEDNESDAY -> 3
-            java.util.Calendar.THURSDAY -> 4
-            java.util.Calendar.FRIDAY -> 5
-            java.util.Calendar.SATURDAY -> 6
-            java.util.Calendar.SUNDAY -> 7
-            else -> 1
-        }
+        val dateFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val todayStr = dateFmt.format(cal.time)
+        val currentIsoDay = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(
+            cal.get(java.util.Calendar.DAY_OF_WEEK)
+        )
 
         val nowMinutes = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
-        val todayClasses = db.getClassesForIsoDay(profileId, currentIsoDay)
+        val effectiveToday = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+            context = context,
+            profileId = profileId,
+            dateStr = todayStr,
+            isoDayOfWeek = currentIsoDay,
+            todayStr = todayStr
+        )
+        val todayClasses = effectiveToday.activeClasses
+        val isTodayPaused = effectiveToday.activeClasses.isEmpty() &&
+            effectiveToday.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE
 
         // Check if all classes today have already ended
         val displayClasses = mutableListOf<ClassEntity>()
         var isShowingTomorrow = false
 
-        if (todayClasses.isNotEmpty()) {
+        if (isTodayPaused) {
+            // Today is suppressed (Holiday / Skip Day / Exam Week / Major Exam): show dedicated pause/exam state
+        } else if (todayClasses.isNotEmpty()) {
             val lastClass = todayClasses.maxByOrNull { parseTimeToMinutes(it.endTime) }
             val lastClassEndMinutes = lastClass?.let { parseTimeToMinutes(it.endTime) } ?: 0
 
             if (nowMinutes > lastClassEndMinutes) {
-                // All of today's classes ended -> Rollover to Tomorrow!
-                val nextIsoDay = if (currentIsoDay == 7) 1 else currentIsoDay + 1
-                val tomorrowClasses = db.getClassesForIsoDay(profileId, nextIsoDay)
+                // All of today's classes ended -> Rollover to Tomorrow via EffectiveScheduleResolver!
+                val nextCal = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 1) }
+                val nextDateStr = dateFmt.format(nextCal.time)
+                val nextIsoDay = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(
+                    nextCal.get(java.util.Calendar.DAY_OF_WEEK)
+                )
+                val tomorrowClasses = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                    context = context,
+                    profileId = profileId,
+                    dateStr = nextDateStr,
+                    isoDayOfWeek = nextIsoDay,
+                    todayStr = todayStr
+                ).activeClasses
                 if (tomorrowClasses.isNotEmpty()) {
                     displayClasses.addAll(tomorrowClasses)
                     isShowingTomorrow = true
                 }
             } else {
-                // Show today's upcoming/current classes
+                // Show today's upcoming/current active classes
                 val upcomingToday = todayClasses.filter { parseTimeToMinutes(it.endTime) >= nowMinutes }
                 displayClasses.addAll(if (upcomingToday.isNotEmpty()) upcomingToday else todayClasses)
             }
         } else {
-            // No classes today -> check tomorrow
-            val nextIsoDay = if (currentIsoDay == 7) 1 else currentIsoDay + 1
-            val tomorrowClasses = db.getClassesForIsoDay(profileId, nextIsoDay)
+            // No classes today -> check tomorrow via EffectiveScheduleResolver
+            val nextCal = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 1) }
+            val nextDateStr = dateFmt.format(nextCal.time)
+            val nextIsoDay = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(
+                nextCal.get(java.util.Calendar.DAY_OF_WEEK)
+            )
+            val tomorrowClasses = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                context = context,
+                profileId = profileId,
+                dateStr = nextDateStr,
+                isoDayOfWeek = nextIsoDay,
+                todayStr = todayStr
+            ).activeClasses
             if (tomorrowClasses.isNotEmpty()) {
                 displayClasses.addAll(tomorrowClasses)
                 isShowingTomorrow = true
@@ -592,15 +618,31 @@ class HomeFragment : Fragment() {
             binding.dotsIndicatorNextUp.visibility = View.GONE
             binding.wormDotsIndicator.visibility = View.GONE
             binding.tvNoClassesScheduled.visibility = View.VISIBLE
-            binding.tvNoClassesScheduled.setState(
-                iconRes = R.drawable.ic_schedule,
-                title = "No upcoming lectures scheduled",
-                subtitle = "Rest and recharge, or schedule classes in your weekly timetable.",
-                actionText = "+ Add Class"
-            ) {
-                (activity as? MainActivity)?.selectNavTab(R.id.nav_schedule)
+            if (isTodayPaused) {
+                val accent = when (effectiveToday.overrideState) {
+                    com.duorhythm.app.automation.DayOverrideState.SKIP_DAY -> Color.parseColor("#FB7185")
+                    else -> Color.parseColor("#F59E0B")
+                }
+                binding.tvNoClassesScheduled.setState(
+                    iconRes = R.drawable.ic_schedule,
+                    title = effectiveToday.bannerTitle,
+                    subtitle = effectiveToday.bannerSubtitle,
+                    actionText = "View Schedule"
+                ) {
+                    (activity as? MainActivity)?.selectNavTab(R.id.nav_schedule)
+                }
+                binding.tvNoClassesScheduled.setAccentColor(accent)
+            } else {
+                binding.tvNoClassesScheduled.setState(
+                    iconRes = R.drawable.ic_schedule,
+                    title = "No upcoming lectures scheduled",
+                    subtitle = "Rest and recharge, or schedule classes in your weekly timetable.",
+                    actionText = "+ Add Class"
+                ) {
+                    (activity as? MainActivity)?.selectNavTab(R.id.nav_schedule)
+                }
+                binding.tvNoClassesScheduled.setAccentColor(Color.parseColor("#38BDF8"))
             }
-            binding.tvNoClassesScheduled.setAccentColor(Color.parseColor("#38BDF8"))
         }
     }
 

@@ -98,8 +98,18 @@ object NotificationHelper {
         val targetDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
         val targetShortDate = SimpleDateFormat("EEE, MMM d", Locale.ENGLISH).format(cal.time)
 
-        // 1. Classes
-        val classes = db.getClassesForIsoDay(profileId, targetIsoDay)
+        // 1. Classes (resolved through EffectiveScheduleResolver SSOT)
+        val effectiveDay = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+            context = context,
+            profileId = profileId,
+            dateStr = targetDateStr,
+            isoDayOfWeek = targetIsoDay,
+            todayStr = todayStamp
+        )
+        val classes = effectiveDay.activeClasses
+        val isClassesPausedDay = effectiveDay.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE &&
+            effectiveDay.overrideState != com.duorhythm.app.automation.DayOverrideState.TIER1_SLOT_OR_COURSE &&
+            classes.isEmpty()
 
         // 2. Exams (Multi-table union: assessments + subject_work_items deduplicated)
         val examsList = mutableListOf<BriefingExamItem>()
@@ -229,7 +239,8 @@ object NotificationHelper {
             "Today's Briefing ($targetShortDate)"
         }
 
-        val totalItems = classes.size + examsList.size + pendingTasks.size + activeWorkOrders.size + billsAndDuesList.size
+        val totalItems = classes.size + examsList.size + pendingTasks.size + activeWorkOrders.size + billsAndDuesList.size +
+            if (isClassesPausedDay) 1 else 0
 
         // Build dynamic summary & body: omit zero-count sections entirely!
         val collapsedSummary: String
@@ -244,6 +255,7 @@ object NotificationHelper {
             val summaryParts = mutableListOf<String>()
             if (classes.isNotEmpty()) summaryParts.add("${classes.size} Class${if (classes.size > 1) "es" else ""}")
             if (examsList.isNotEmpty()) summaryParts.add("${examsList.size} Exam${if (examsList.size > 1) "s" else ""}")
+            if (isClassesPausedDay) summaryParts.add("Classes Paused (${effectiveDay.bannerTitle})")
             if (pendingTasks.isNotEmpty()) summaryParts.add("${pendingTasks.size} Task${if (pendingTasks.size > 1) "s" else ""}")
             if (activeWorkOrders.isNotEmpty()) summaryParts.add("${activeWorkOrders.size} Order${if (activeWorkOrders.size > 1) "s" else ""}")
             if (billsAndDuesList.isNotEmpty()) summaryParts.add("${billsAndDuesList.size} Bill/Due${if (billsAndDuesList.size > 1) "s" else ""}")
@@ -278,6 +290,8 @@ object NotificationHelper {
                     sb.append("• $timeStr${ex.title}$room\n")
                 }
                 sections.add(sb.toString().trimEnd())
+            } else if (isClassesPausedDay && effectiveDay.bannerSubtitle.isNotBlank()) {
+                sections.add("${effectiveDay.bannerTitle}: ${effectiveDay.bannerSubtitle}")
             }
 
             if (pendingTasks.isNotEmpty()) {

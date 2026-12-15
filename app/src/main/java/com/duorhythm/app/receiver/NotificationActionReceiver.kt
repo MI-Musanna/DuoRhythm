@@ -10,7 +10,7 @@ import com.duorhythm.app.data.local.db.DatabaseHelper
 import com.duorhythm.app.scheduler.AlarmSyncManager
 import com.duorhythm.app.scheduler.ClassAlarmScheduler
 import com.duorhythm.app.scheduler.TaskAlarmScheduler
-import com.duorhythm.app.widget.AcademicHubWidget
+import com.duorhythm.app.widget.WidgetSyncHelper
 
 class NotificationActionReceiver : BroadcastReceiver() {
 
@@ -41,7 +41,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     try {
                         DatabaseHelper.getInstance(context).updateTaskCompletion(taskId, true)
                         TaskAlarmScheduler.cancelTaskReminder(context, taskId)
-                        AcademicHubWidget.pushUpdate(context)
+                        WidgetSyncHelper.refreshAllWidgets(context)
                         com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_TASKS)
                     } catch (e: Exception) {
                         e.printStackTrace()

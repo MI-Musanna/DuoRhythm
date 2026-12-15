@@ -299,6 +299,9 @@ class AddHomeworkDialogFragment : DialogFragment() {
             status = "PENDING"
         )
 
+        val ctx = requireContext()
+        com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(ctx)
+        com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
         dismiss()
         activity?.let { com.duorhythm.app.ui.views.ConfettiOverlayView.burst(it) }
         onSavedListener?.invoke()

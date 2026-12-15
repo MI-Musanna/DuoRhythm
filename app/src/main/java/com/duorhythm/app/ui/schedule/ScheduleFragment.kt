@@ -193,6 +193,7 @@ class ScheduleFragment : Fragment() {
             val nextSkipped = !wasSkipped
             com.duorhythm.app.automation.SmartAutomationManager.setDateSkipped(ctx, pid, selectedDateString, nextSkipped)
             AlarmSyncManager.resyncAll(ctx)
+            com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
             refreshSkipDayPill()
             updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
             val msg = if (nextSkipped) {
@@ -210,11 +211,13 @@ class ScheduleFragment : Fragment() {
             if (isPaused) {
                 com.duorhythm.app.automation.SmartAutomationManager.setExamWeekPause(ctx, pid, false, "")
                 AlarmSyncManager.resyncAll(ctx)
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
                 updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Exam Week class pause turned off")
             } else {
                 com.duorhythm.app.automation.SmartAutomationManager.setExamWeekPause(ctx, pid, true, "")
                 AlarmSyncManager.resyncAll(ctx)
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
                 updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Exam Week class pause enabled")
             }
@@ -334,40 +337,55 @@ class ScheduleFragment : Fragment() {
         if (_binding == null || !isAdded || !::dbHelper.isInitialized) return
         val ctx = context ?: return
         val dateStr = selectedDateString
+        val dayForResolve = selectedDay
         viewLifecycleOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val profileId = dbHelper.getActiveProfileId()
-            val summary = com.duorhythm.app.automation.SmartAutomationManager.evaluateDayExamSummary(
+            val resolved = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
                 context = ctx,
                 profileId = profileId,
                 dateStr = dateStr,
-                classesForDay = classes
+                isoDayOfWeek = dayForResolve,
+                rawClassesOverride = classes
             )
+            val suppressedIds = resolved.suppressedClasses.map { it.id }.toSet()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                 if (_binding == null || !isAdded) return@withContext
-                when (summary.tier) {
-                    com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.SUPPRESSED_SKIP_DAY -> {
+                if (::classesAdapter.isInitialized) {
+                    classesAdapter.updateList(classes, dayForResolve, suppressedIds)
+                }
+                when (resolved.overrideState) {
+                    com.duorhythm.app.automation.DayOverrideState.HOLIDAY -> {
+                        binding.cardExamOverrideBanner.visibility = View.VISIBLE
+                        binding.cardExamOverrideBanner.strokeColor = android.graphics.Color.parseColor("#F59E0B")
+                        binding.tvExamOverrideBannerTitle.setTextColor(android.graphics.Color.parseColor("#FBBF24"))
+                        binding.tvExamOverrideBannerTitle.text = resolved.bannerTitle
+                        binding.tvExamOverrideBannerSubtitle.text = resolved.bannerSubtitle
+                        binding.btnToggleExamWeekPause.visibility = View.GONE
+                    }
+                    com.duorhythm.app.automation.DayOverrideState.SKIP_DAY -> {
                         binding.cardExamOverrideBanner.visibility = View.VISIBLE
                         binding.cardExamOverrideBanner.strokeColor = android.graphics.Color.parseColor("#F43F5E")
                         binding.tvExamOverrideBannerTitle.setTextColor(android.graphics.Color.parseColor("#FB7185"))
-                        binding.tvExamOverrideBannerTitle.text = "Study Leave / Day Off"
+                        binding.tvExamOverrideBannerTitle.text = resolved.bannerTitle
                         binding.tvExamOverrideBannerSubtitle.text = "Study Leave / Day Off • Today's class alerts muted"
                         binding.btnToggleExamWeekPause.visibility = View.GONE
                     }
-                    com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.TIER3_EXAM_WEEK -> {
+                    com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK -> {
+                        val endDate = com.duorhythm.app.automation.SmartAutomationManager.getExamWeekPauseEndDate(ctx, profileId)
                         binding.cardExamOverrideBanner.visibility = View.VISIBLE
                         binding.cardExamOverrideBanner.strokeColor = android.graphics.Color.parseColor("#F59E0B")
                         binding.tvExamOverrideBannerTitle.setTextColor(android.graphics.Color.parseColor("#FBBF24"))
                         binding.tvExamOverrideBannerTitle.text = "Exam Week Class Pause Active"
-                        binding.tvExamOverrideBannerSubtitle.text = if (summary.examWeekEndDate.isNotBlank()) {
-                            "All regular class alarms paused through ${summary.examWeekEndDate}"
+                        binding.tvExamOverrideBannerSubtitle.text = if (endDate.isNotBlank()) {
+                            "All regular class alarms paused through $endDate"
                         } else {
-                            "All regular class alarms paused for Exam Week"
+                            resolved.bannerSubtitle
                         }
                         binding.btnToggleExamWeekPause.visibility = View.VISIBLE
                         binding.btnToggleExamWeekPause.text = "Resume"
                     }
-                    com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.TIER2_MAJOR_EXAM -> {
-                        val leadExam = summary.exams.firstOrNull()
+                    com.duorhythm.app.automation.DayOverrideState.TIER2_MAJOR_EXAM -> {
+                        val leadExam = resolved.pendingExams.firstOrNull()
                         val examLabel = leadExam?.let { "${it.type}: ${it.title.ifBlank { it.subjectName }}" } ?: "Major Exam"
                         binding.cardExamOverrideBanner.visibility = View.VISIBLE
                         binding.cardExamOverrideBanner.strokeColor = android.graphics.Color.parseColor("#F43F5E")
@@ -377,12 +395,12 @@ class ScheduleFragment : Fragment() {
                         binding.btnToggleExamWeekPause.visibility = View.VISIBLE
                         binding.btnToggleExamWeekPause.text = "Exam Week"
                     }
-                    com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.TIER1_SLOT_OR_COURSE -> {
-                        val pausedCount = summary.suppressedClassIds.size
+                    com.duorhythm.app.automation.DayOverrideState.TIER1_SLOT_OR_COURSE -> {
+                        val pausedCount = suppressedIds.size
                         binding.cardExamOverrideBanner.visibility = View.VISIBLE
                         binding.cardExamOverrideBanner.strokeColor = android.graphics.Color.parseColor("#38BDF8")
                         binding.tvExamOverrideBannerTitle.setTextColor(android.graphics.Color.parseColor("#38BDF8"))
-                        binding.tvExamOverrideBannerTitle.text = "Quiz / Class Test Scheduled"
+                        binding.tvExamOverrideBannerTitle.text = resolved.bannerTitle
                         binding.tvExamOverrideBannerSubtitle.text = if (pausedCount > 0) {
                             "$pausedCount matching class ${if (pausedCount == 1) "alarm" else "alarms"} paused; other classes remain active"
                         } else {
@@ -390,7 +408,7 @@ class ScheduleFragment : Fragment() {
                         }
                         binding.btnToggleExamWeekPause.visibility = View.GONE
                     }
-                    com.duorhythm.app.automation.SmartAutomationManager.OverrideTier.NONE -> {
+                    com.duorhythm.app.automation.DayOverrideState.NONE -> {
                         binding.cardExamOverrideBanner.visibility = View.GONE
                     }
                 }

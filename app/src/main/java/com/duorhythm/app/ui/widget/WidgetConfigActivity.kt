@@ -9,7 +9,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.duorhythm.app.R
 import com.duorhythm.app.databinding.ActivityWidgetConfigBinding
-import com.duorhythm.app.widget.AcademicHubWidget
+import com.duorhythm.app.widget.WidgetSyncHelper
 
 class WidgetConfigActivity : AppCompatActivity() {
 
@@ -59,8 +59,8 @@ class WidgetConfigActivity : AppCompatActivity() {
                 .putBoolean("transparent_bg", binding.switchTransparentBg.isChecked)
                 .apply()
 
-            // Push refresh to homescreen widget
-            AcademicHubWidget.pushUpdate(this)
+            // Push refresh to all homescreen widgets
+            WidgetSyncHelper.refreshAllWidgets(this)
 
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Academic Hub Widget updated")
 

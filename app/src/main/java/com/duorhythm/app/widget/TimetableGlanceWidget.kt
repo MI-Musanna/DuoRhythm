@@ -6,9 +6,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.widget.RemoteViews
 import com.duorhythm.app.R
-import com.duorhythm.app.data.local.db.DatabaseHelper
+import com.duorhythm.app.automation.DayOverrideState
+import com.duorhythm.app.automation.EffectiveScheduleResolver
 import com.duorhythm.app.ui.main.MainActivity
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -25,24 +27,57 @@ class TimetableGlanceWidget : AppWidgetProvider() {
         fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_timetable_glance)
             val cal = Calendar.getInstance()
-            val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+            val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+            val todayIsoDay = EffectiveScheduleResolver.calendarDayToIso(cal.get(Calendar.DAY_OF_WEEK))
+            val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
             val dayName = SimpleDateFormat("EEEE", Locale.ENGLISH).format(cal.time)
 
-            views.setTextViewText(R.id.tvWidgetDayTag, dayName.uppercase())
-
-            val db = DatabaseHelper.getInstance(context)
             val profileId = com.duorhythm.app.data.local.pref.ProfileManager.getActiveProfileId(context).let {
                 if (it > 0L) it else 1L
             }
-            val classes = db.getClasses(profileId, dayOfWeek)
+            val effectiveToday = EffectiveScheduleResolver.resolveDay(
+                context = context,
+                profileId = profileId,
+                dateStr = todayStr,
+                isoDayOfWeek = todayIsoDay,
+                todayStr = todayStr
+            )
+            val upcomingToday = effectiveToday.activeClasses.filter { cls ->
+                val endMin = EffectiveScheduleResolver.parseTimeToMinutes(cls.endTime)
+                endMin == -1 || nowMinutes < endMin
+            }
 
-            if (classes.isNotEmpty()) {
-                val nextClass = classes.first()
-                views.setTextViewText(R.id.tvWidgetSubjectTitle, nextClass.subjectName)
-                views.setTextViewText(R.id.tvWidgetClassDetails, "${nextClass.startTime} - ${nextClass.endTime} • Room ${nextClass.room} • ${nextClass.teacherName}")
-            } else {
-                views.setTextViewText(R.id.tvWidgetSubjectTitle, "No classes scheduled")
-                views.setTextViewText(R.id.tvWidgetClassDetails, "All clear for today • Tap to view schedule")
+            val isTodayPaused = effectiveToday.activeClasses.isEmpty() &&
+                effectiveToday.overrideState != DayOverrideState.NONE
+
+            when {
+                isTodayPaused -> {
+                    views.setTextViewText(R.id.tvWidgetDayTag, "CLASSES PAUSED")
+                    views.setTextColor(R.id.tvWidgetDayTag, Color.parseColor("#F59E0B"))
+                    views.setTextViewText(R.id.tvWidgetSubjectTitle, effectiveToday.bannerTitle)
+                    views.setTextViewText(R.id.tvWidgetClassDetails, effectiveToday.bannerSubtitle)
+                }
+                upcomingToday.isNotEmpty() -> {
+                    val nextClass = upcomingToday.first()
+                    views.setTextViewText(R.id.tvWidgetDayTag, dayName.uppercase())
+                    views.setTextColor(R.id.tvWidgetDayTag, Color.parseColor("#38BDF8"))
+                    views.setTextViewText(R.id.tvWidgetSubjectTitle, nextClass.subjectName)
+                    val roomPart = if (nextClass.room.isNotBlank()) " • Room ${nextClass.room}" else ""
+                    val teacherPart = if (nextClass.teacherName.isNotBlank()) " • ${nextClass.teacherName}" else ""
+                    views.setTextViewText(R.id.tvWidgetClassDetails, "${nextClass.startTime} - ${nextClass.endTime}$roomPart$teacherPart")
+                }
+                effectiveToday.activeClasses.isNotEmpty() -> {
+                    views.setTextViewText(R.id.tvWidgetDayTag, dayName.uppercase())
+                    views.setTextColor(R.id.tvWidgetDayTag, Color.parseColor("#94A3B8"))
+                    views.setTextViewText(R.id.tvWidgetSubjectTitle, "All classes finished today")
+                    views.setTextViewText(R.id.tvWidgetClassDetails, "Tap to view upcoming timetable")
+                }
+                else -> {
+                    views.setTextViewText(R.id.tvWidgetDayTag, dayName.uppercase())
+                    views.setTextColor(R.id.tvWidgetDayTag, Color.parseColor("#38BDF8"))
+                    views.setTextViewText(R.id.tvWidgetSubjectTitle, "No classes scheduled")
+                    views.setTextViewText(R.id.tvWidgetClassDetails, "All clear for today • Tap to view schedule")
+                }
             }
 
             val intent = Intent(context, MainActivity::class.java).apply {

@@ -3878,7 +3878,20 @@ class DatabaseHelper private constructor(private val appContext: Context) :
     ): ClassScheduleItem? {
         val targetDay = if (dayOfWeek in 1..7) dayOfWeek else 1
         val pId = if (profileId > 0) profileId else getActiveProfileId()
-        val classes = getScheduleForDay(targetDay, pId)
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val rawClasses = getScheduleForDay(targetDay, pId)
+        val classes = try {
+            com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                context = appContext,
+                profileId = pId,
+                dateStr = todayStr,
+                isoDayOfWeek = targetDay,
+                todayStr = todayStr,
+                rawClassesOverride = rawClasses
+            ).activeClasses
+        } catch (_: Exception) {
+            rawClasses
+        }
         val endMinutes = com.duorhythm.app.scheduler.ClassAlarmScheduler.parseMinutes(currentClassEndTime)
         if (endMinutes <= 0) return null
 

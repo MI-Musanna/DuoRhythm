@@ -2701,6 +2701,246 @@ class DuoRhythmFullAppAuditTest {
         assertEquals("Room / Hall", tilRoom.hint?.toString())
     }
 
+    @Test
+    fun audit42_v183_tier2MajorExamUnifiedBriefingAndWidgets() {
+        val cal = java.util.Calendar.getInstance()
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(cal.time)
+        val todayIso = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(
+            cal.get(java.util.Calendar.DAY_OF_WEEK)
+        )
+
+        val subjects = listOf(
+            "Algorithms" to "09:00 AM",
+            "Operating Systems" to "10:30 AM",
+            "Computer Networks" to "12:00 PM",
+            "Database Systems" to "02:00 PM",
+            "Software Engineering" to "03:30 PM"
+        )
+        subjects.forEachIndexed { idx, (name, start) ->
+            val end = when (idx) {
+                0 -> "10:00 AM"
+                1 -> "11:30 AM"
+                2 -> "01:00 PM"
+                3 -> "03:00 PM"
+                else -> "04:30 PM"
+            }
+            assertTrue(
+                db.insertClass(
+                    com.duorhythm.app.data.model.ClassScheduleItem(
+                        profileId = 1L,
+                        subjectName = name,
+                        room = "R-${101 + idx}",
+                        teacher = "Prof. $idx",
+                        dayOfWeek = todayIso,
+                        startTime = start,
+                        endTime = end
+                    )
+                ) > 0L
+            )
+        }
+
+        // Add 1 Midterm on today's date (Tier 2 full-day class suppression)
+        db.insertAssessment(
+            AssessmentEntity(
+                profileId = 1L,
+                subjectId = 1L,
+                subjectName = "Algorithms",
+                title = "CS301 Midterm",
+                type = "Midterm",
+                date = todayStr,
+                time = "10:00 AM",
+                room = "Hall A",
+                status = "PENDING"
+            )
+        )
+
+        // 1. SSOT resolution verifies Tier 2 suppresses all 5 classes
+        val resolved = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+            context = context,
+            profileId = 1L,
+            dateStr = todayStr,
+            isoDayOfWeek = todayIso,
+            todayStr = todayStr
+        )
+        assertEquals(com.duorhythm.app.automation.DayOverrideState.TIER2_MAJOR_EXAM, resolved.overrideState)
+        assertTrue("Tier 2 Midterm must pause all regular classes", resolved.activeClasses.isEmpty())
+        assertEquals(5, resolved.suppressedClasses.size)
+        assertEquals(1, resolved.pendingExams.size)
+
+        // 2. Daily Briefing omits "5 Classes" / "CLASSES (5):" and announces Classes Paused + EXAMS (1)
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val shadowNm = org.robolectric.Shadows.shadowOf(nm)
+        nm.cancelAll()
+
+        com.duorhythm.app.util.NotificationHelper.showUnifiedDailyBriefing(
+            context = context,
+            isEveningReview = false,
+            isManualTest = true
+        )
+        val posted = shadowNm.allNotifications.lastOrNull()
+        assertNotNull("Morning briefing notification must be posted", posted)
+        val extras = posted!!.extras
+        val summaryText = extras.getCharSequence(android.app.Notification.EXTRA_SUMMARY_TEXT)?.toString().orEmpty()
+        val bigText = extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
+        val contentText = extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty()
+        assertTrue("Summary must contain 1 Exam: $summaryText", summaryText.contains("1 Exam"))
+        assertTrue("Summary must indicate Classes Paused: $summaryText", summaryText.contains("Classes Paused"))
+        assertFalse("Summary must NOT list 5 Classes on Midterm day: $summaryText", summaryText.contains("5 Class"))
+        assertFalse("Briefing body must NOT list CLASSES (5): $bigText", bigText.contains("CLASSES (5)"))
+        assertTrue("Briefing body must list EXAMS (1): $bigText", bigText.contains("EXAMS (1):") && bigText.contains("CS301 Midterm"))
+        assertFalse("Collapsed summary must NOT show suppressed lecture: $contentText", contentText.contains("09:00 AM Algorithms"))
+
+        // 3. Home AppWidgets render muted amber "CLASSES PAUSED" state instead of active cyan class rows
+        val awm = android.appwidget.AppWidgetManager.getInstance(context)
+        val shadowAwm = org.robolectric.Shadows.shadowOf(awm)
+
+        val hubId = shadowAwm.createWidget(com.duorhythm.app.widget.AcademicHubWidget::class.java, R.layout.widget_academic_hub)
+        com.duorhythm.app.widget.AcademicHubWidget.updateAppWidget(context, awm, hubId)
+        val hubView = shadowAwm.getViewFor(hubId)
+        val tvClassHeader = hubView.findViewById<android.widget.TextView>(R.id.tvClassHeader)
+        assertEquals("EXAM DAY • CLASSES PAUSED", tvClassHeader.text.toString())
+        assertEquals(android.graphics.Color.parseColor("#F59E0B"), tvClassHeader.currentTextColor)
+        assertEquals(View.GONE, hubView.findViewById<View>(R.id.rowClass1).visibility)
+        assertEquals(View.GONE, hubView.findViewById<View>(R.id.rowClass2).visibility)
+        assertEquals(View.VISIBLE, hubView.findViewById<View>(R.id.tvNoClasses).visibility)
+        assertTrue(hubView.findViewById<android.widget.TextView>(R.id.tvNoClasses).text.toString().contains("CS301 Midterm"))
+        assertEquals(View.VISIBLE, hubView.findViewById<View>(R.id.rowExam1).visibility)
+        assertEquals("CS301 Midterm", hubView.findViewById<android.widget.TextView>(R.id.tvExam1Title).text.toString())
+
+        val glanceId = shadowAwm.createWidget(com.duorhythm.app.widget.TimetableGlanceWidget::class.java, R.layout.widget_timetable_glance)
+        com.duorhythm.app.widget.TimetableGlanceWidget.updateAppWidget(context, awm, glanceId)
+        val glanceView = shadowAwm.getViewFor(glanceId)
+        val tvDayTag = glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag)
+        assertEquals("CLASSES PAUSED", tvDayTag.text.toString())
+        assertEquals(android.graphics.Color.parseColor("#F59E0B"), tvDayTag.currentTextColor)
+        assertEquals("Exam Day (Midterm)", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetSubjectTitle).text.toString())
+        assertTrue(glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetClassDetails).text.toString().contains("CS301 Midterm"))
+
+        // 4. HomeViewModel returns placeholder rather than suppressed classes
+        val homeVm = com.duorhythm.app.ui.home.HomeViewModel(ApplicationProvider.getApplicationContext())
+        val carouselItems = homeVm.getDailyScheduleCarouselItems()
+        assertEquals(1, carouselItems.size)
+        assertTrue("Home carousel must not emit suppressed classes", carouselItems.first().isPlaceholder)
+    }
+
+    @Test
+    fun audit43_v183_tier1SlotCourseSuppressionAndHolidayPriority() {
+        val cal = java.util.Calendar.getInstance()
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(cal.time)
+        val todayIso = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(
+            cal.get(java.util.Calendar.DAY_OF_WEEK)
+        )
+
+        val subjAId = db.insertStudentSubject(
+            com.duorhythm.app.data.model.StudentSubject(
+                profileId = 1L,
+                name = "Algorithms",
+                code = "CSE-301",
+                instructorName = "Dr. Karim"
+            )
+        )
+
+        val times = listOf(
+            "Algorithms" to ("08:00 PM" to "09:00 PM"),
+            "Physics" to ("09:15 PM" to "10:15 PM"),
+            "Calculus" to ("10:30 PM" to "11:15 PM"),
+            "English" to ("11:20 PM" to "11:40 PM"),
+            "Ethics" to ("11:45 PM" to "11:55 PM")
+        )
+        val classIds = times.map { (name, slot) ->
+            db.insertClass(
+                com.duorhythm.app.data.model.ClassScheduleItem(
+                    profileId = 1L,
+                    subjectName = name,
+                    room = "R-201",
+                    teacher = "Prof",
+                    dayOfWeek = todayIso,
+                    startTime = slot.first,
+                    endTime = slot.second
+                )
+            )
+        }
+        assertTrue(classIds.all { it > 0L })
+
+        // Add 1 CT + QT exam matching ONLY Subject A ("Algorithms")
+        db.insertAssessment(
+            AssessmentEntity(
+                profileId = 1L,
+                subjectId = subjAId,
+                subjectName = "Algorithms",
+                title = "Algorithms Quiz 1",
+                type = "CT + QT",
+                date = todayStr,
+                time = "08:00 PM",
+                room = "R-201",
+                status = "PENDING"
+            )
+        )
+
+        // 1. Tier 1 suppresses ONLY Algorithms and keeps remaining 4 classes active
+        val resolved = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+            context = context,
+            profileId = 1L,
+            dateStr = todayStr,
+            isoDayOfWeek = todayIso,
+            todayStr = todayStr
+        )
+        assertEquals(com.duorhythm.app.automation.DayOverrideState.TIER1_SLOT_OR_COURSE, resolved.overrideState)
+        assertEquals(listOf("Algorithms"), resolved.suppressedClasses.map { it.subjectName })
+        assertEquals(4, resolved.activeClasses.size)
+        assertFalse(resolved.activeClasses.any { it.subjectName == "Algorithms" })
+
+        val algoCls = db.getAllClasses(1L).first { it.subjectName == "Algorithms" }
+        val physicsCls = db.getAllClasses(1L).first { it.subjectName == "Physics" }
+        assertTrue(com.duorhythm.app.automation.EffectiveScheduleResolver.isClassSuppressed(context, algoCls, todayStr, todayStr))
+        assertFalse(com.duorhythm.app.automation.EffectiveScheduleResolver.isClassSuppressed(context, physicsCls, todayStr, todayStr))
+
+        // 2. Morning Briefing shows CLASSES (4) excluding Algorithms + EXAMS (1)
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val shadowNm = org.robolectric.Shadows.shadowOf(nm)
+        nm.cancelAll()
+
+        com.duorhythm.app.util.NotificationHelper.showUnifiedDailyBriefing(
+            context = context,
+            isEveningReview = false,
+            isManualTest = true
+        )
+        val bigText = shadowNm.allNotifications.last().extras
+            .getCharSequence(android.app.Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
+        assertTrue("Tier 1 briefing must list CLASSES (4): $bigText", bigText.contains("CLASSES (4):"))
+        assertTrue("Tier 1 briefing must include active Physics class: $bigText", bigText.contains("Physics"))
+        assertFalse("Tier 1 briefing must exclude suppressed Algorithms class from CLASSES section: $bigText", bigText.substringAfter("CLASSES (4):").substringBefore("EXAMS").contains("Algorithms"))
+        assertTrue("Tier 1 briefing must include EXAMS (1): $bigText", bigText.contains("EXAMS (1):") && bigText.contains("Algorithms Quiz 1"))
+
+        // 3. TimetableGlanceWidget and HomeViewModel keep the 4 remaining active classes
+        val awm = android.appwidget.AppWidgetManager.getInstance(context)
+        val shadowAwm = org.robolectric.Shadows.shadowOf(awm)
+        val glanceId = shadowAwm.createWidget(com.duorhythm.app.widget.TimetableGlanceWidget::class.java, R.layout.widget_timetable_glance)
+        com.duorhythm.app.widget.TimetableGlanceWidget.updateAppWidget(context, awm, glanceId)
+        val glanceView = shadowAwm.getViewFor(glanceId)
+        assertEquals("Physics", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetSubjectTitle).text.toString())
+        assertEquals(android.graphics.Color.parseColor("#38BDF8"), glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag).currentTextColor)
+
+        val homeVm = com.duorhythm.app.ui.home.HomeViewModel(ApplicationProvider.getApplicationContext())
+        val carouselItems = homeVm.getDailyScheduleCarouselItems()
+        assertEquals(4, carouselItems.size)
+        assertFalse(carouselItems.any { it.classItem?.subjectName == "Algorithms" })
+
+        // 4. Holiday overrides even Tier 1 (Strict Priority #1)
+        db.setHoliday(todayStr, "Victory Day", 1L)
+        val holidayResolved = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+            context = context,
+            profileId = 1L,
+            dateStr = todayStr,
+            isoDayOfWeek = todayIso,
+            todayStr = todayStr
+        )
+        assertEquals(com.duorhythm.app.automation.DayOverrideState.HOLIDAY, holidayResolved.overrideState)
+        assertTrue(holidayResolved.activeClasses.isEmpty())
+        assertEquals(5, holidayResolved.suppressedClasses.size)
+        assertEquals("Holiday • No Classes", holidayResolved.bannerTitle)
+    }
+
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {
         private data class Entry(val id: Long, val file: File, val displayName: String, val relativePath: String, val dateModifiedSec: Long)
         private val entries = mutableMapOf<Long, Entry>()

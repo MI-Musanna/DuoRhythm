@@ -333,7 +333,7 @@ class PortalFragment : Fragment() {
                     com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
                 }
                 com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(requireContext())
-                com.duorhythm.app.widget.AcademicHubWidget.pushUpdate(requireContext())
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(requireContext())
                 loadStudentData()
             },
             onDeleteClick = { entity ->
@@ -344,7 +344,7 @@ class PortalFragment : Fragment() {
                         dbHelper.deleteSubjectWorkItem(entity.id)
                         com.duorhythm.app.scheduler.AssessmentAlarmScheduler.cancelAlarmsForAssessment(requireContext(), entity.id)
                         com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(requireContext())
-                        com.duorhythm.app.widget.AcademicHubWidget.pushUpdate(requireContext())
+                        com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(requireContext())
                         com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_PORTAL)
                         unifiedAssessmentsAdapter.removeItemAnimated(entity)
                     }
@@ -762,8 +762,7 @@ class PortalFragment : Fragment() {
         assessmentAdapter.setMasterData(allAssessmentEntities)
         assessmentAdapter.updateCategoryFilter(if (selectedAssessmentFilter.equals("ALL", true)) "All" else selectedAssessmentFilter)
         context?.let { ctx ->
-            com.duorhythm.app.widget.ExamCountdownWidget.pushUpdate(ctx)
-            com.duorhythm.app.widget.AcademicHubWidget.pushUpdate(ctx)
+            com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
         }
 
         loadStudentContacts()

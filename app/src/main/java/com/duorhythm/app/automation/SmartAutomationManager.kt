@@ -33,6 +33,7 @@ object SmartAutomationManager {
 
     enum class OverrideTier {
         NONE,
+        HOLIDAY,
         TIER1_SLOT_OR_COURSE,
         TIER2_MAJOR_EXAM,
         TIER3_EXAM_WEEK,
@@ -460,7 +461,7 @@ object SmartAutomationManager {
         prefs.edit().putStringSet(key, HashSet(updated)).apply()
     }
 
-    private fun isMajorExam(exam: database.entities.AssessmentEntity): Boolean {
+    internal fun isMajorExam(exam: database.entities.AssessmentEntity): Boolean {
         val t = exam.type.trim().uppercase(Locale.US)
         return t.contains("FINAL") ||
             t.contains("MIDTERM") ||
@@ -473,7 +474,7 @@ object SmartAutomationManager {
         return raw.substringBefore("(").trim().lowercase(Locale.US)
     }
 
-    private fun doesTier1ExamMatchClass(
+    internal fun doesTier1ExamMatchClass(
         db: DatabaseHelper,
         exam: database.entities.AssessmentEntity,
         classItem: ClassScheduleItem
@@ -530,62 +531,41 @@ object SmartAutomationManager {
         } else {
             DatabaseHelper.getInstance(context).getActiveProfileId()
         }
-
-        // Explicit 1-tap Study Leave / Skip Day override
-        if (isDateSkipped(context, profileId, dateStr, todayStr)) {
-            return OverrideDecision(
+        val resolved = EffectiveScheduleResolver.resolveDay(
+            context = context,
+            profileId = profileId,
+            dateStr = dateStr,
+            isoDayOfWeek = classItem.dayOfWeek,
+            todayStr = todayStr,
+            rawClassesOverride = listOf(classItem)
+        )
+        val tier = mapOverrideStateToTier(resolved.overrideState)
+        val isSuppressed = resolved.activeClasses.isEmpty()
+        return if (isSuppressed) {
+            OverrideDecision(
                 isSuppressed = true,
-                tier = OverrideTier.SUPPRESSED_SKIP_DAY,
-                reason = "Study Leave / Day Off ($dateStr)"
+                tier = tier,
+                reason = resolved.bannerTitle.ifBlank { resolved.bannerSubtitle },
+                matchingExams = resolved.pendingExams
+            )
+        } else {
+            OverrideDecision(
+                isSuppressed = false,
+                tier = OverrideTier.NONE,
+                matchingExams = resolved.pendingExams
             )
         }
+    }
 
-        // Tier 3: Date-bounded (or manual) Exam Week class pause
-        if (isExamWeekPauseActiveForDate(context, profileId, dateStr, todayStr)) {
-            val endDate = getExamWeekPauseEndDate(context, profileId)
-            val reason = if (endDate.isNotBlank()) "Exam Week Pause (until $endDate)" else "Exam Week Pause"
-            return OverrideDecision(
-                isSuppressed = true,
-                tier = OverrideTier.TIER3_EXAM_WEEK,
-                reason = reason
-            )
+    private fun mapOverrideStateToTier(state: DayOverrideState): OverrideTier {
+        return when (state) {
+            DayOverrideState.HOLIDAY -> OverrideTier.HOLIDAY
+            DayOverrideState.SKIP_DAY -> OverrideTier.SUPPRESSED_SKIP_DAY
+            DayOverrideState.TIER3_EXAM_WEEK -> OverrideTier.TIER3_EXAM_WEEK
+            DayOverrideState.TIER2_MAJOR_EXAM -> OverrideTier.TIER2_MAJOR_EXAM
+            DayOverrideState.TIER1_SLOT_OR_COURSE -> OverrideTier.TIER1_SLOT_OR_COURSE
+            DayOverrideState.NONE -> OverrideTier.NONE
         }
-
-        if (!isExamClassOverrideEnabled(context)) {
-            return OverrideDecision(isSuppressed = false, tier = OverrideTier.NONE)
-        }
-
-        val db = DatabaseHelper.getInstance(context)
-        val pendingExams = db.getPendingExamsForDate(dateStr, profileId)
-        if (pendingExams.isEmpty()) {
-            return OverrideDecision(isSuppressed = false, tier = OverrideTier.NONE)
-        }
-
-        // Tier 2: Full-day skip for Midterm / Semester Final
-        val majorExams = pendingExams.filter { isMajorExam(it) }
-        if (majorExams.isNotEmpty()) {
-            val leadExam = majorExams.first()
-            return OverrideDecision(
-                isSuppressed = true,
-                tier = OverrideTier.TIER2_MAJOR_EXAM,
-                reason = "${leadExam.type}: ${leadExam.title.ifBlank { leadExam.subjectName }}",
-                matchingExams = majorExams
-            )
-        }
-
-        // Tier 1: Course/slot-specific skip for CT / Quiz / Lab / Viva
-        val matchingTier1 = pendingExams.filter { doesTier1ExamMatchClass(db, it, classItem) }
-        if (matchingTier1.isNotEmpty()) {
-            val leadExam = matchingTier1.first()
-            return OverrideDecision(
-                isSuppressed = true,
-                tier = OverrideTier.TIER1_SLOT_OR_COURSE,
-                reason = "${leadExam.type}: ${leadExam.title.ifBlank { leadExam.subjectName }}",
-                matchingExams = matchingTier1
-            )
-        }
-
-        return OverrideDecision(isSuppressed = false, tier = OverrideTier.NONE, matchingExams = pendingExams)
     }
 
     fun evaluateDayExamSummary(
@@ -595,50 +575,20 @@ object SmartAutomationManager {
         classesForDay: List<ClassScheduleItem>,
         todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
     ): DayOverrideSummary {
-        if (isDateSkipped(context, profileId, dateStr, todayStr)) {
-            return DayOverrideSummary(
-                tier = OverrideTier.SUPPRESSED_SKIP_DAY,
-                exams = DatabaseHelper.getInstance(context).getPendingExamsForDate(dateStr, profileId),
-                suppressedClassIds = classesForDay.map { it.id }.toSet()
-            )
-        }
-
-        if (isExamWeekPauseActiveForDate(context, profileId, dateStr, todayStr)) {
-            return DayOverrideSummary(
-                tier = OverrideTier.TIER3_EXAM_WEEK,
-                exams = DatabaseHelper.getInstance(context).getPendingExamsForDate(dateStr, profileId),
-                suppressedClassIds = classesForDay.map { it.id }.toSet(),
-                examWeekEndDate = getExamWeekPauseEndDate(context, profileId)
-            )
-        }
-
-        if (!isExamClassOverrideEnabled(context)) {
-            return DayOverrideSummary(tier = OverrideTier.NONE)
-        }
-
-        val db = DatabaseHelper.getInstance(context)
-        val pendingExams = db.getPendingExamsForDate(dateStr, profileId)
-        if (pendingExams.isEmpty()) {
-            return DayOverrideSummary(tier = OverrideTier.NONE)
-        }
-
-        val majorExams = pendingExams.filter { isMajorExam(it) }
-        if (majorExams.isNotEmpty()) {
-            return DayOverrideSummary(
-                tier = OverrideTier.TIER2_MAJOR_EXAM,
-                exams = majorExams,
-                suppressedClassIds = classesForDay.map { it.id }.toSet()
-            )
-        }
-
-        val suppressedIds = classesForDay.filter { cls ->
-            pendingExams.any { exam -> doesTier1ExamMatchClass(db, exam, cls) }
-        }.map { it.id }.toSet()
-
+        val isoDay = classesForDay.firstOrNull()?.dayOfWeek ?: 1
+        val resolved = EffectiveScheduleResolver.resolveDay(
+            context = context,
+            profileId = profileId,
+            dateStr = dateStr,
+            isoDayOfWeek = isoDay,
+            todayStr = todayStr,
+            rawClassesOverride = classesForDay
+        )
         return DayOverrideSummary(
-            tier = OverrideTier.TIER1_SLOT_OR_COURSE,
-            exams = pendingExams,
-            suppressedClassIds = suppressedIds
+            tier = mapOverrideStateToTier(resolved.overrideState),
+            exams = resolved.pendingExams,
+            suppressedClassIds = resolved.suppressedClasses.map { it.id }.toSet(),
+            examWeekEndDate = getExamWeekPauseEndDate(context, profileId)
         )
     }
 }

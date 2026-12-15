@@ -103,8 +103,7 @@ class ClassAlarmReceiver : BroadcastReceiver() {
         val activeProfileId = db.getActiveProfileId()
         val classItem = db.getAllClasses(activeProfileId).firstOrNull { it.id == classId }
         if (classItem != null) {
-            val suppression = SmartAutomationManager.evaluateClassSuppression(context, classItem, todayStr, todayStr)
-            if (suppression.isSuppressed) {
+            if (com.duorhythm.app.automation.EffectiveScheduleResolver.isClassSuppressed(context, classItem, todayStr, todayStr)) {
                 AlarmSyncManager.scheduleClassAlarms(context, classItem)
                 return
             }
@@ -224,6 +223,7 @@ class ClassAlarmReceiver : BroadcastReceiver() {
         }
 
         AlarmSyncManager.resyncAll(context)
+        com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(context)
     }
 
     private fun handleClassStart(context: Context, intent: Intent) {
@@ -240,8 +240,7 @@ class ClassAlarmReceiver : BroadcastReceiver() {
         val activeProfileId = db.getActiveProfileId()
         val classItem = db.getAllClasses(activeProfileId).firstOrNull { it.id == classId }
         if (classItem != null) {
-            val suppression = SmartAutomationManager.evaluateClassSuppression(context, classItem, todayStr, todayStr)
-            if (suppression.isSuppressed) {
+            if (com.duorhythm.app.automation.EffectiveScheduleResolver.isClassSuppressed(context, classItem, todayStr, todayStr)) {
                 AlarmSyncManager.scheduleClassAlarms(context, classItem)
                 return
             }
@@ -322,9 +321,25 @@ class ClassAlarmReceiver : BroadcastReceiver() {
         val currentClass = todayClasses.firstOrNull { it.id == classId }
         val currentEndTime = currentClass?.endTime ?: endTimeStr
 
-        // Smart Consecutive Class Lookahead: Check if another lecture starts within <= 5 minutes
-        val nextClass = db.timetableDao.getNextImmediateClass(profileId, targetDay, currentEndTime)
-            ?.takeIf { it.id != classId }
+        // Smart Consecutive Class Lookahead: Check if another effective (non-suppressed) lecture starts within <= 5 minutes
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val resolvedToday = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(context, profileId, todayStr, targetDay, todayStr)
+        val endMinutes = ClassAlarmScheduler.parseMinutes(currentEndTime)
+        val nextClass = if (endMinutes > 0) {
+            resolvedToday.activeClasses
+                .filter { it.id != classId }
+                .filter { candidate ->
+                    val startMinutes = ClassAlarmScheduler.parseMinutes(candidate.startTime)
+                    val diff = startMinutes - endMinutes
+                    diff in -5..5
+                }
+                .minByOrNull { candidate ->
+                    val startMinutes = ClassAlarmScheduler.parseMinutes(candidate.startTime)
+                    kotlin.math.abs(startMinutes - endMinutes)
+                }
+        } else {
+            null
+        }
 
         SmartAutomationManager.createNotificationChannels(context)
 

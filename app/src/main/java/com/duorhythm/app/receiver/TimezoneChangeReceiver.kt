@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import com.duorhythm.app.widget.AcademicHubWidget
+import com.duorhythm.app.widget.WidgetSyncHelper
 import java.util.TimeZone
 
 class TimezoneChangeReceiver : BroadcastReceiver() {
@@ -16,7 +16,7 @@ class TimezoneChangeReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_DATE_CHANGED -> {
-                AcademicHubWidget.pushUpdate(context)
+                WidgetSyncHelper.refreshAllWidgets(context)
             }
         }
     }

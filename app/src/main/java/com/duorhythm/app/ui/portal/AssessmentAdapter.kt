@@ -209,7 +209,7 @@ class AssessmentAdapter(
                     com.duorhythm.app.ui.views.ConfettiOverlayView.burst(itemView.context)
                 }
                 onToggleStatus?.invoke(item, nextStatus)
-                com.duorhythm.app.widget.AcademicHubWidget.pushUpdate(context)
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(context)
             }
 
             binding.root.setOnClickListener {

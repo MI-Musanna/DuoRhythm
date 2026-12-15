@@ -160,18 +160,33 @@ class AcademicHubWidget : AppWidgetProvider() {
                 )
 
                 val cal = Calendar.getInstance()
+                val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                val todayDateStr = dateFmt.format(cal.time)
                 val currentHour = cal.get(Calendar.HOUR_OF_DAY)
                 val nowMinutes = currentHour * 60 + cal.get(Calendar.MINUTE)
                 val todayIso = calendarDayToIso(cal.get(Calendar.DAY_OF_WEEK))
 
-                // 1. DYNAMIC TIME-SHIFT CLASS PRUNING LOGIC:
-                val rawTodayClasses = db.getClassesForIsoDay(profileId, todayIso)
+                // 1. UNIFIED SSOT CLASS RESOLUTION & TIME-SHIFT PRUNING:
+                val effectiveToday = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                    context = context,
+                    profileId = profileId,
+                    dateStr = todayDateStr,
+                    isoDayOfWeek = todayIso,
+                    todayStr = todayDateStr
+                )
+                val rawTodayClasses = effectiveToday.activeClasses
                 val activeOrFutureTodayClasses = rawTodayClasses.filter { cls ->
                     val endMin = parseTimeToMinutes(cls.endTime)
                     endMin == -1 || nowMinutes < endMin // Drop classes that have completely finished
                 }
+                val isTodayFullDayPaused = effectiveToday.activeClasses.isEmpty() &&
+                    effectiveToday.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE
 
-                val isEveningRollover = currentHour >= transitionHour || (rawTodayClasses.isNotEmpty() && activeOrFutureTodayClasses.isEmpty())
+                val isEveningRollover = if (isTodayFullDayPaused && currentHour < transitionHour) {
+                    false
+                } else {
+                    currentHour >= transitionHour || (rawTodayClasses.isNotEmpty() && activeOrFutureTodayClasses.isEmpty())
+                }
 
                 val displayCal = if (isEveningRollover) {
                     (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
@@ -179,24 +194,53 @@ class AcademicHubWidget : AppWidgetProvider() {
                     cal
                 }
 
+                val displayDateStr = dateFmt.format(displayCal.time)
                 val displayIso = calendarDayToIso(displayCal.get(Calendar.DAY_OF_WEEK))
                 val displayDayName = SimpleDateFormat("EEEE", Locale.ENGLISH).format(displayCal.time)
 
+                val effectiveDisplay = if (isEveningRollover) {
+                    com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                        context = context,
+                        profileId = profileId,
+                        dateStr = displayDateStr,
+                        isoDayOfWeek = displayIso,
+                        todayStr = todayDateStr
+                    )
+                } else {
+                    effectiveToday
+                }
+
                 var classList = if (isEveningRollover) {
-                    db.getClassesForIsoDay(profileId, displayIso)
+                    effectiveDisplay.activeClasses
                 } else {
                     activeOrFutureTodayClasses
                 }
 
-                var displayDayLabel = if (isEveningRollover) "TOMORROW • ${displayDayName.uppercase()}" else "TODAY • ${displayDayName.uppercase()}"
+                var displayDayLabel = when {
+                    !isEveningRollover && isTodayFullDayPaused -> when (effectiveToday.overrideState) {
+                        com.duorhythm.app.automation.DayOverrideState.HOLIDAY -> "HOLIDAY • NO CLASSES"
+                        com.duorhythm.app.automation.DayOverrideState.SKIP_DAY -> "STUDY LEAVE • MUTED"
+                        com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK -> "EXAM WEEK • CLASSES PAUSED"
+                        else -> "EXAM DAY • CLASSES PAUSED"
+                    }
+                    isEveningRollover -> "TOMORROW • ${displayDayName.uppercase()}"
+                    else -> "TODAY • ${displayDayName.uppercase()}"
+                }
 
                 if (classList.isEmpty() && isEveningRollover) {
                     val searchCal = displayCal.clone() as Calendar
                     for (i in 1..6) {
                         searchCal.add(Calendar.DAY_OF_YEAR, 1)
+                        val nextDateStr = dateFmt.format(searchCal.time)
                         val nextIso = calendarDayToIso(searchCal.get(Calendar.DAY_OF_WEEK))
                         val nextName = SimpleDateFormat("EEEE", Locale.ENGLISH).format(searchCal.time)
-                        val candidate = db.getClassesForIsoDay(profileId, nextIso)
+                        val candidate = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                            context = context,
+                            profileId = profileId,
+                            dateStr = nextDateStr,
+                            isoDayOfWeek = nextIso,
+                            todayStr = todayDateStr
+                        ).activeClasses
                         if (candidate.isNotEmpty()) {
                             classList = candidate
                             displayDayLabel = "NEXT: ${nextName.uppercase()}"
@@ -205,8 +249,8 @@ class AcademicHubWidget : AppWidgetProvider() {
                     }
                 }
 
-                // Schedule boundary alarms for today's classes
-                if (!isEveningRollover) {
+                // Schedule boundary alarms ONLY for active (non-suppressed) today classes
+                if (!isEveningRollover && rawTodayClasses.isNotEmpty()) {
                     for (cls in rawTodayClasses) {
                         val st = parseTimeToMinutes(cls.startTime)
                         val et = parseTimeToMinutes(cls.endTime)
@@ -228,6 +272,12 @@ class AcademicHubWidget : AppWidgetProvider() {
 
                 // BIND CLASSES
                 views.setTextViewText(R.id.tvClassHeader, displayDayLabel)
+                val headerColor = if (!isEveningRollover && isTodayFullDayPaused) {
+                    Color.parseColor("#F59E0B")
+                } else {
+                    Color.parseColor("#38BDF8")
+                }
+                views.setTextColor(R.id.tvClassHeader, headerColor)
                 if (hasClasses) {
                     views.setViewVisibility(R.id.tvNoClasses, View.GONE)
 
@@ -279,14 +329,24 @@ class AcademicHubWidget : AppWidgetProvider() {
                         views.setViewVisibility(R.id.rowClass2, View.GONE)
                     }
                 } else {
+                    views.setInt(R.id.rowClass1, "setBackgroundResource", R.drawable.bg_widget_item_class)
+                    views.setInt(R.id.rowClass2, "setBackgroundResource", R.drawable.bg_widget_item_class)
                     views.setViewVisibility(R.id.rowClass1, View.GONE)
                     views.setViewVisibility(R.id.rowClass2, View.GONE)
                     views.setViewVisibility(R.id.tvNoClasses, View.VISIBLE)
-                    views.setTextViewText(R.id.tvNoClasses, if (isEveningRollover) "No upcoming lectures" else "All lectures finished today")
+                    val emptyMsg = when {
+                        !isEveningRollover && isTodayFullDayPaused -> effectiveToday.bannerSubtitle
+                        isEveningRollover -> "No upcoming lectures"
+                        else -> "All lectures finished today"
+                    }
+                    views.setTextColor(
+                        R.id.tvNoClasses,
+                        Color.parseColor(if (!isEveningRollover && isTodayFullDayPaused) "#94A3B8" else "#64748B")
+                    )
+                    views.setTextViewText(R.id.tvNoClasses, emptyMsg)
                 }
 
                 // BIND EXAMS WITH DYNAMIC GLOW & SCHEDULE BOUNDARIES
-                val todayDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                 if (hasExams) {
                     views.setViewVisibility(R.id.tvNoExams, View.GONE)
 

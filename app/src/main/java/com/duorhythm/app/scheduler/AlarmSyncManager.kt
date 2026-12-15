@@ -208,17 +208,20 @@ object AlarmSyncManager {
             targetCal.add(Calendar.DAY_OF_YEAR, 7)
         }
 
-        // Lookahead across up to 4 weeks for Calendar Holidays & 3-Tier Exam-vs-Class Overrides
-        val db = DatabaseHelper.getInstance(context)
+        // Lookahead across up to 4 weeks via EffectiveScheduleResolver (Holidays, Skip Day & 3-Tier Exam Overrides)
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val todayStr = dateFormat.format(Date())
         var weekLookahead = 0
         var foundValidSlot = false
         while (weekLookahead < 4) {
             val targetDateStr = dateFormat.format(targetCal.time)
-            val isHoliday = db.holidayDao.isHoliday(item.profileId, targetDateStr)
-            val overrideDecision = SmartAutomationManager.evaluateClassSuppression(context, item, targetDateStr, todayStr)
-            if (!isHoliday && !overrideDecision.isSuppressed) {
+            val isSuppressed = com.duorhythm.app.automation.EffectiveScheduleResolver.isClassSuppressed(
+                context = context,
+                classItem = item,
+                dateStr = targetDateStr,
+                todayStr = todayStr
+            )
+            if (!isSuppressed) {
                 foundValidSlot = true
                 break
             }
