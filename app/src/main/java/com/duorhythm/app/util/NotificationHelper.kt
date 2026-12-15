@@ -290,7 +290,8 @@ object NotificationHelper {
                     sb.append("• $timeStr${ex.title}$room\n")
                 }
                 sections.add(sb.toString().trimEnd())
-            } else if (isClassesPausedDay && effectiveDay.bannerSubtitle.isNotBlank()) {
+            }
+            if (isClassesPausedDay && effectiveDay.bannerSubtitle.isNotBlank()) {
                 sections.add("${effectiveDay.bannerTitle}: ${effectiveDay.bannerSubtitle}")
             }
 

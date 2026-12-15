@@ -1315,12 +1315,16 @@ class SettingsActivity : AppCompatActivity() {
         // Card 2: Academic - Exam Week Class Pause (Tier 3)
         val activeProfileId = dbHelper.getActiveProfileId()
         fun refreshExamWeekPauseUI() {
-            val isPaused = SmartAutomationManager.isExamWeekPauseEnabled(this, activeProfileId)
-            val endDate = SmartAutomationManager.getExamWeekPauseEndDate(this, activeProfileId)
+            val cfg = SmartAutomationManager.getMultiDayBreakConfig(this, activeProfileId)
+            val reasonLabel = when (cfg.reason) {
+                SmartAutomationManager.BREAK_REASON_VACATION -> "Vacation / Break"
+                SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE -> "Personal Leave"
+                else -> "Exam Prep"
+            }
             binding.tvExamWeekPauseSubtitle.text = when {
-                isPaused && endDate.isNotBlank() -> "Active through $endDate (auto-resumes afterward)"
-                isPaused -> "Active until turned off"
-                else -> "Pause all regular class alarms through an optional end date"
+                cfg.isActive && cfg.endDate.isNotBlank() -> "$reasonLabel active through ${cfg.endDate}"
+                cfg.isActive -> "$reasonLabel active until turned off"
+                else -> "Off • Pause all regular class alarms through an optional end date"
             }
         }
         binding.switchExamWeekPause.setOnCheckedChangeListener(null)

@@ -220,6 +220,7 @@ class AcademicHubWidget : AppWidgetProvider() {
                     !isEveningRollover && isTodayFullDayPaused -> when (effectiveToday.overrideState) {
                         com.duorhythm.app.automation.DayOverrideState.HOLIDAY -> "HOLIDAY • NO CLASSES"
                         com.duorhythm.app.automation.DayOverrideState.SKIP_DAY -> "STUDY LEAVE • MUTED"
+                        com.duorhythm.app.automation.DayOverrideState.MULTI_DAY_BREAK -> "BREAK • CLASSES PAUSED"
                         com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK -> "EXAM WEEK • CLASSES PAUSED"
                         else -> "EXAM DAY • CLASSES PAUSED"
                     }

@@ -2941,6 +2941,151 @@ class DuoRhythmFullAppAuditTest {
         assertEquals("Holiday • No Classes", holidayResolved.bannerTitle)
     }
 
+    @Test
+    fun audit44_v184_multiDayVacationBreakAndAutoResume() {
+        // Seed one class for every day of week (ISO 1=Mon .. 7=Sun)
+        for (isoDay in 1..7) {
+            assertTrue(
+                db.insertClass(
+                    com.duorhythm.app.data.model.ClassScheduleItem(
+                        profileId = 1L,
+                        subjectName = "Course Day $isoDay",
+                        room = "R-301",
+                        teacher = "Prof. Break",
+                        dayOfWeek = isoDay,
+                        startTime = "09:00 AM",
+                        endTime = "10:00 AM"
+                    )
+                ) > 0L
+            )
+        }
+
+        // 1. Configure 5-day Vacation break from 2026-12-16 (Wed=3) through 2026-12-20 (Sun=7)
+        com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
+            context = context,
+            profileId = 1L,
+            enabled = true,
+            startDate = "2026-12-16",
+            endDate = "2026-12-20",
+            reason = com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_VACATION
+        )
+
+        val breakDates = listOf(
+            "2026-12-16" to 3,
+            "2026-12-17" to 4,
+            "2026-12-18" to 5,
+            "2026-12-19" to 6,
+            "2026-12-20" to 7
+        )
+        for ((dateStr, iso) in breakDates) {
+            val resolved = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                context = context,
+                profileId = 1L,
+                dateStr = dateStr,
+                isoDayOfWeek = iso,
+                todayStr = "2026-12-16"
+            )
+            assertEquals("Date $dateStr must be MULTI_DAY_BREAK", com.duorhythm.app.automation.DayOverrideState.MULTI_DAY_BREAK, resolved.overrideState)
+            assertTrue("Date $dateStr must pause regular classes", resolved.activeClasses.isEmpty())
+            assertEquals("Vacation / Break", resolved.bannerTitle)
+            assertEquals("Classes paused through 2026-12-20", resolved.bannerSubtitle)
+        }
+
+        // 2. Automatically resumes regular classes on 2026-12-21 (Mon=1) without manual reset
+        val resumed = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+            context = context,
+            profileId = 1L,
+            dateStr = "2026-12-21",
+            isoDayOfWeek = 1,
+            todayStr = "2026-12-21"
+        )
+        assertEquals(com.duorhythm.app.automation.DayOverrideState.NONE, resumed.overrideState)
+        assertEquals(1, resumed.activeClasses.size)
+        assertEquals("Course Day 1", resumed.activeClasses.first().subjectName)
+        assertFalse(
+            "Expired break must auto-clear once todayStr > endDate",
+            com.duorhythm.app.automation.SmartAutomationManager.getMultiDayBreakConfig(
+                context,
+                1L,
+                todayStr = "2026-12-21"
+            ).isActive
+        )
+
+        // 3. Verify Daily Briefing & AppWidgets render Vacation / Break when active on system today
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val cal = java.util.Calendar.getInstance()
+        val todayStr = sdf.format(cal.time)
+        val plus5Cal = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 5) }
+        val plus5Str = sdf.format(plus5Cal.time)
+
+        com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
+            context = context,
+            profileId = 1L,
+            enabled = true,
+            startDate = todayStr,
+            endDate = plus5Str,
+            reason = com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_VACATION
+        )
+
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val shadowNm = org.robolectric.Shadows.shadowOf(nm)
+        nm.cancelAll()
+        com.duorhythm.app.util.NotificationHelper.showUnifiedDailyBriefing(
+            context = context,
+            isEveningReview = false,
+            isManualTest = true
+        )
+        val notifExtras = shadowNm.allNotifications.last().extras
+        val summaryText = notifExtras.getCharSequence(android.app.Notification.EXTRA_SUMMARY_TEXT)?.toString().orEmpty()
+        val bigText = notifExtras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
+        assertTrue("Briefing summary must state Vacation / Break: $summaryText", summaryText.contains("Classes Paused (Vacation / Break)"))
+        assertTrue("Briefing body must state Vacation / Break end date: $bigText", bigText.contains("Vacation / Break: Classes paused through $plus5Str"))
+        assertFalse("Briefing body must omit CLASSES section during Vacation break: $bigText", bigText.contains("CLASSES ("))
+
+        val awm = android.appwidget.AppWidgetManager.getInstance(context)
+        val shadowAwm = org.robolectric.Shadows.shadowOf(awm)
+        val hubId = shadowAwm.createWidget(com.duorhythm.app.widget.AcademicHubWidget::class.java, R.layout.widget_academic_hub)
+        com.duorhythm.app.widget.AcademicHubWidget.updateAppWidget(context, awm, hubId)
+        val hubView = shadowAwm.getViewFor(hubId)
+        val tvClassHeader = hubView.findViewById<android.widget.TextView>(R.id.tvClassHeader)
+        assertEquals("BREAK • CLASSES PAUSED", tvClassHeader.text.toString())
+        assertEquals(android.graphics.Color.parseColor("#F59E0B"), tvClassHeader.currentTextColor)
+        assertEquals("Classes paused through $plus5Str", hubView.findViewById<android.widget.TextView>(R.id.tvNoClasses).text.toString())
+
+        val glanceId = shadowAwm.createWidget(com.duorhythm.app.widget.TimetableGlanceWidget::class.java, R.layout.widget_timetable_glance)
+        com.duorhythm.app.widget.TimetableGlanceWidget.updateAppWidget(context, awm, glanceId)
+        val glanceView = shadowAwm.getViewFor(glanceId)
+        assertEquals("CLASSES PAUSED", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag).text.toString())
+        assertEquals("Vacation / Break", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetSubjectTitle).text.toString())
+        assertEquals("Classes paused through $plus5Str", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetClassDetails).text.toString())
+
+        // 4. Verify Personal Leave and Exam Prep reasons resolve accurately
+        com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
+            context = context,
+            profileId = 1L,
+            enabled = true,
+            startDate = todayStr,
+            endDate = plus5Str,
+            reason = com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE
+        )
+        val todayIso = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(cal.get(java.util.Calendar.DAY_OF_WEEK))
+        val leaveResolved = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(context, 1L, todayStr, todayIso, todayStr)
+        assertEquals("Personal Leave", leaveResolved.bannerTitle)
+        assertEquals(com.duorhythm.app.automation.DayOverrideState.MULTI_DAY_BREAK, leaveResolved.overrideState)
+
+        com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
+            context = context,
+            profileId = 1L,
+            enabled = true,
+            startDate = todayStr,
+            endDate = plus5Str,
+            reason = com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_EXAM_PREP
+        )
+        val examPrepResolved = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(context, 1L, todayStr, todayIso, todayStr)
+        assertEquals("Exam Week Mode", examPrepResolved.bannerTitle)
+        assertEquals(com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK, examPrepResolved.overrideState)
+    }
+
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {
         private data class Entry(val id: Long, val file: File, val displayName: String, val relativePath: String, val dateModifiedSec: Long)
         private val entries = mutableMapOf<Long, Entry>()

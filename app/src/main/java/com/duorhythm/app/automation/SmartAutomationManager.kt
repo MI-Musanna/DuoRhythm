@@ -29,7 +29,21 @@ object SmartAutomationManager {
     const val KEY_EXAM_CLASS_OVERRIDE_ENABLED = "pref_exam_class_override_enabled"
     const val KEY_EXAM_WEEK_PAUSE_PREFIX = "pref_exam_week_pause_enabled_"
     const val KEY_EXAM_WEEK_PAUSE_END_PREFIX = "pref_exam_week_pause_end_date_"
+    const val KEY_BREAK_START_PREFIX = "pref_break_start_date_"
+    const val KEY_BREAK_END_PREFIX = "pref_break_end_date_"
+    const val KEY_BREAK_REASON_PREFIX = "pref_break_reason_"
     const val KEY_SKIPPED_DATES_PREFIX = "pref_skipped_dates_"
+
+    const val BREAK_REASON_VACATION = "VACATION"
+    const val BREAK_REASON_EXAM_PREP = "EXAM_PREP"
+    const val BREAK_REASON_PERSONAL_LEAVE = "PERSONAL_LEAVE"
+
+    data class BreakPauseConfig(
+        val isActive: Boolean,
+        val startDate: String = "",
+        val endDate: String = "",
+        val reason: String = BREAK_REASON_VACATION
+    )
 
     enum class OverrideTier {
         NONE,
@@ -37,6 +51,7 @@ object SmartAutomationManager {
         TIER1_SLOT_OR_COURSE,
         TIER2_MAJOR_EXAM,
         TIER3_EXAM_WEEK,
+        MULTI_DAY_BREAK,
         SUPPRESSED_SKIP_DAY
     }
 
@@ -356,10 +371,105 @@ object SmartAutomationManager {
     }
 
     fun getExamWeekPauseEndDate(context: Context, profileId: Long): String {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")
-            ?.trim()
-            .orEmpty()
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val breakEnd = prefs.getString("$KEY_BREAK_END_PREFIX$profileId", "")?.trim().orEmpty()
+        if (breakEnd.isNotBlank()) return breakEnd
+        return prefs.getString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")?.trim().orEmpty()
+    }
+
+    fun getMultiDayBreakConfig(
+        context: Context,
+        profileId: Long,
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ): BreakPauseConfig {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val breakStart = prefs.getString("$KEY_BREAK_START_PREFIX$profileId", "")?.trim().orEmpty()
+        val breakEnd = prefs.getString("$KEY_BREAK_END_PREFIX$profileId", "")?.trim().orEmpty()
+        val breakReason = prefs.getString("$KEY_BREAK_REASON_PREFIX$profileId", "")?.trim().orEmpty()
+        val legacyEnabled = prefs.getBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
+        val legacyEnd = prefs.getString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")?.trim().orEmpty()
+
+        val hasBreak = legacyEnabled || breakEnd.isNotBlank() || breakReason.isNotBlank()
+        if (!hasBreak) {
+            return BreakPauseConfig(isActive = false)
+        }
+
+        val effectiveEnd = breakEnd.ifBlank { legacyEnd }
+        if (effectiveEnd.isNotBlank() && todayStr > effectiveEnd) {
+            // Auto-expire break/pause once configured end date has passed
+            prefs.edit()
+                .putBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
+                .putString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")
+                .remove("$KEY_BREAK_START_PREFIX$profileId")
+                .remove("$KEY_BREAK_END_PREFIX$profileId")
+                .remove("$KEY_BREAK_REASON_PREFIX$profileId")
+                .apply()
+            return BreakPauseConfig(isActive = false)
+        }
+
+        val resolvedReason = when (breakReason.uppercase(Locale.US)) {
+            BREAK_REASON_VACATION -> BREAK_REASON_VACATION
+            BREAK_REASON_PERSONAL_LEAVE -> BREAK_REASON_PERSONAL_LEAVE
+            BREAK_REASON_EXAM_PREP -> BREAK_REASON_EXAM_PREP
+            else -> BREAK_REASON_EXAM_PREP
+        }
+        return BreakPauseConfig(
+            isActive = true,
+            startDate = breakStart,
+            endDate = effectiveEnd,
+            reason = resolvedReason
+        )
+    }
+
+    fun isBreakActiveForDate(
+        context: Context,
+        profileId: Long,
+        targetDateStr: String,
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ): BreakPauseConfig {
+        val cfg = getMultiDayBreakConfig(context, profileId, todayStr)
+        if (!cfg.isActive) return cfg
+        if (cfg.startDate.isNotBlank() && targetDateStr < cfg.startDate) {
+            return cfg.copy(isActive = false)
+        }
+        if (cfg.endDate.isNotBlank() && targetDateStr > cfg.endDate) {
+            return cfg.copy(isActive = false)
+        }
+        return cfg
+    }
+
+    fun setMultiDayBreak(
+        context: Context,
+        profileId: Long,
+        enabled: Boolean,
+        startDate: String = "",
+        endDate: String = "",
+        reason: String = BREAK_REASON_VACATION
+    ) {
+        val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        if (enabled) {
+            val cleanEnd = endDate.trim()
+            val cleanStart = startDate.trim()
+            val cleanReason = when (reason.trim().uppercase(Locale.US)) {
+                BREAK_REASON_EXAM_PREP -> BREAK_REASON_EXAM_PREP
+                BREAK_REASON_PERSONAL_LEAVE -> BREAK_REASON_PERSONAL_LEAVE
+                else -> BREAK_REASON_VACATION
+            }
+            editor
+                .putString("$KEY_BREAK_START_PREFIX$profileId", cleanStart)
+                .putString("$KEY_BREAK_END_PREFIX$profileId", cleanEnd)
+                .putString("$KEY_BREAK_REASON_PREFIX$profileId", cleanReason)
+                .putBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", true)
+                .putString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", cleanEnd)
+        } else {
+            editor
+                .remove("$KEY_BREAK_START_PREFIX$profileId")
+                .remove("$KEY_BREAK_END_PREFIX$profileId")
+                .remove("$KEY_BREAK_REASON_PREFIX$profileId")
+                .putBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
+                .putString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")
+        }
+        editor.apply()
     }
 
     fun isExamWeekPauseEnabled(
@@ -367,20 +477,7 @@ object SmartAutomationManager {
         profileId: Long,
         todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
     ): Boolean {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val enabled = prefs.getBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
-        if (!enabled) return false
-
-        val endDate = prefs.getString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")?.trim().orEmpty()
-        if (endDate.isNotBlank() && todayStr > endDate) {
-            // Auto-expire Exam Week pause once the configured end date has passed
-            prefs.edit()
-                .putBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
-                .putString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")
-                .apply()
-            return false
-        }
-        return true
+        return getMultiDayBreakConfig(context, profileId, todayStr).isActive
     }
 
     fun isExamWeekPauseActiveForDate(
@@ -389,9 +486,7 @@ object SmartAutomationManager {
         targetDateStr: String,
         todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
     ): Boolean {
-        if (!isExamWeekPauseEnabled(context, profileId, todayStr)) return false
-        val endDate = getExamWeekPauseEndDate(context, profileId)
-        return endDate.isBlank() || targetDateStr <= endDate
+        return isBreakActiveForDate(context, profileId, targetDateStr, todayStr).isActive
     }
 
     fun setExamWeekPause(
@@ -400,11 +495,14 @@ object SmartAutomationManager {
         enabled: Boolean,
         endDate: String = ""
     ) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", enabled)
-            .putString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", if (enabled) endDate.trim() else "")
-            .apply()
+        setMultiDayBreak(
+            context = context,
+            profileId = profileId,
+            enabled = enabled,
+            startDate = "",
+            endDate = endDate,
+            reason = BREAK_REASON_EXAM_PREP
+        )
     }
 
     // ==========================================
@@ -561,6 +659,7 @@ object SmartAutomationManager {
         return when (state) {
             DayOverrideState.HOLIDAY -> OverrideTier.HOLIDAY
             DayOverrideState.SKIP_DAY -> OverrideTier.SUPPRESSED_SKIP_DAY
+            DayOverrideState.MULTI_DAY_BREAK -> OverrideTier.MULTI_DAY_BREAK
             DayOverrideState.TIER3_EXAM_WEEK -> OverrideTier.TIER3_EXAM_WEEK
             DayOverrideState.TIER2_MAJOR_EXAM -> OverrideTier.TIER2_MAJOR_EXAM
             DayOverrideState.TIER1_SLOT_OR_COURSE -> OverrideTier.TIER1_SLOT_OR_COURSE

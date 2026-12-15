@@ -12,6 +12,7 @@ enum class DayOverrideState {
     NONE,
     HOLIDAY,
     SKIP_DAY,
+    MULTI_DAY_BREAK,
     TIER3_EXAM_WEEK,
     TIER2_MAJOR_EXAM,
     TIER1_SLOT_OR_COURSE
@@ -116,24 +117,42 @@ object EffectiveScheduleResolver {
             )
         }
 
-        // Priority 3: Exam Week Mode
-        if (SmartAutomationManager.isExamWeekPauseActiveForDate(context, resolvedProfileId, cleanDate, todayStr)) {
-            val endDate = SmartAutomationManager.getExamWeekPauseEndDate(context, resolvedProfileId)
-            val subtitle = if (endDate.isNotBlank()) {
-                "Regular classes paused for exam preparation (through $endDate)"
-            } else {
-                "Regular classes paused for exam preparation"
+        // Priority 3: Multi-Day Break / Vacation / Exam Week Mode
+        val breakCfg = SmartAutomationManager.isBreakActiveForDate(context, resolvedProfileId, cleanDate, todayStr)
+        if (breakCfg.isActive) {
+            val endDate = breakCfg.endDate
+            return when (breakCfg.reason) {
+                SmartAutomationManager.BREAK_REASON_VACATION -> EffectiveDaySchedule(
+                    dateStr = cleanDate,
+                    isoDayOfWeek = resolvedIsoDay,
+                    activeClasses = emptyList(),
+                    suppressedClasses = rawClasses,
+                    pendingExams = pendingExams,
+                    overrideState = DayOverrideState.MULTI_DAY_BREAK,
+                    bannerTitle = "Vacation / Break",
+                    bannerSubtitle = if (endDate.isNotBlank()) "Classes paused through $endDate" else "Classes paused for Vacation / Break"
+                )
+                SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE -> EffectiveDaySchedule(
+                    dateStr = cleanDate,
+                    isoDayOfWeek = resolvedIsoDay,
+                    activeClasses = emptyList(),
+                    suppressedClasses = rawClasses,
+                    pendingExams = pendingExams,
+                    overrideState = DayOverrideState.MULTI_DAY_BREAK,
+                    bannerTitle = "Personal Leave",
+                    bannerSubtitle = if (endDate.isNotBlank()) "Classes paused through $endDate" else "Classes paused for Personal Leave"
+                )
+                else -> EffectiveDaySchedule(
+                    dateStr = cleanDate,
+                    isoDayOfWeek = resolvedIsoDay,
+                    activeClasses = emptyList(),
+                    suppressedClasses = rawClasses,
+                    pendingExams = pendingExams,
+                    overrideState = DayOverrideState.TIER3_EXAM_WEEK,
+                    bannerTitle = "Exam Week Mode",
+                    bannerSubtitle = if (endDate.isNotBlank()) "Regular classes paused through $endDate" else "Regular classes paused for exam preparation"
+                )
             }
-            return EffectiveDaySchedule(
-                dateStr = cleanDate,
-                isoDayOfWeek = resolvedIsoDay,
-                activeClasses = emptyList(),
-                suppressedClasses = rawClasses,
-                pendingExams = pendingExams,
-                overrideState = DayOverrideState.TIER3_EXAM_WEEK,
-                bannerTitle = "Exam Week Mode",
-                bannerSubtitle = subtitle
-            )
         }
 
         // Priorities 4 & 5: Exam-vs-Class Override (if enabled)
