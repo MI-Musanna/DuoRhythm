@@ -534,6 +534,12 @@ class HomeFragment : Fragment() {
         )
 
         val nowMinutes = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        val activeBreak = com.duorhythm.app.automation.EffectiveScheduleResolver.getActiveBreakSummary(
+            context = context,
+            profileId = profileId,
+            dateStr = todayStr,
+            todayStr = todayStr
+        )
         val effectiveToday = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
             context = context,
             profileId = profileId,
@@ -542,15 +548,16 @@ class HomeFragment : Fragment() {
             todayStr = todayStr
         )
         val todayClasses = effectiveToday.activeClasses
-        val isTodayPaused = effectiveToday.activeClasses.isEmpty() &&
-            effectiveToday.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE
+        val isTodayPaused = activeBreak.isInActiveMultiDayBreak ||
+            (effectiveToday.activeClasses.isEmpty() && effectiveToday.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE)
 
         // Check if all classes today have already ended
         val displayClasses = mutableListOf<ClassEntity>()
         var isShowingTomorrow = false
+        var tomorrowPausedSchedule: com.duorhythm.app.automation.EffectiveDaySchedule? = null
 
         if (isTodayPaused) {
-            // Today is suppressed (Holiday / Skip Day / Exam Week / Major Exam): show dedicated pause/exam state
+            // Today is suppressed (Holiday / Skip Day / Multi-Day Break / Exam Week / Major Exam): lock on pause/exam state
         } else if (todayClasses.isNotEmpty()) {
             val lastClass = todayClasses.maxByOrNull { parseTimeToMinutes(it.endTime) }
             val lastClassEndMinutes = lastClass?.let { parseTimeToMinutes(it.endTime) } ?: 0
@@ -562,16 +569,18 @@ class HomeFragment : Fragment() {
                 val nextIsoDay = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(
                     nextCal.get(java.util.Calendar.DAY_OF_WEEK)
                 )
-                val tomorrowClasses = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                val effectiveTomorrow = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
                     context = context,
                     profileId = profileId,
                     dateStr = nextDateStr,
                     isoDayOfWeek = nextIsoDay,
                     todayStr = todayStr
-                ).activeClasses
-                if (tomorrowClasses.isNotEmpty()) {
-                    displayClasses.addAll(tomorrowClasses)
+                )
+                if (effectiveTomorrow.activeClasses.isNotEmpty()) {
+                    displayClasses.addAll(effectiveTomorrow.activeClasses)
                     isShowingTomorrow = true
+                } else if (effectiveTomorrow.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE) {
+                    tomorrowPausedSchedule = effectiveTomorrow
                 }
             } else {
                 // Show today's upcoming/current active classes
@@ -585,16 +594,18 @@ class HomeFragment : Fragment() {
             val nextIsoDay = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(
                 nextCal.get(java.util.Calendar.DAY_OF_WEEK)
             )
-            val tomorrowClasses = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+            val effectiveTomorrow = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
                 context = context,
                 profileId = profileId,
                 dateStr = nextDateStr,
                 isoDayOfWeek = nextIsoDay,
                 todayStr = todayStr
-            ).activeClasses
-            if (tomorrowClasses.isNotEmpty()) {
-                displayClasses.addAll(tomorrowClasses)
+            )
+            if (effectiveTomorrow.activeClasses.isNotEmpty()) {
+                displayClasses.addAll(effectiveTomorrow.activeClasses)
                 isShowingTomorrow = true
+            } else if (effectiveTomorrow.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE) {
+                tomorrowPausedSchedule = effectiveTomorrow
             }
         }
 
@@ -623,15 +634,27 @@ class HomeFragment : Fragment() {
                     com.duorhythm.app.automation.DayOverrideState.SKIP_DAY -> Color.parseColor("#FB7185")
                     else -> Color.parseColor("#F59E0B")
                 }
+                val title = if (activeBreak.isInActiveMultiDayBreak) activeBreak.bannerTitle else effectiveToday.bannerTitle
+                val subtitle = if (activeBreak.isInActiveMultiDayBreak) activeBreak.bannerSubtitle else effectiveToday.bannerSubtitle
                 binding.tvNoClassesScheduled.setState(
                     iconRes = R.drawable.ic_schedule,
-                    title = effectiveToday.bannerTitle,
-                    subtitle = effectiveToday.bannerSubtitle,
+                    title = title,
+                    subtitle = subtitle,
                     actionText = "View Schedule"
                 ) {
                     (activity as? MainActivity)?.selectNavTab(R.id.nav_schedule)
                 }
                 binding.tvNoClassesScheduled.setAccentColor(accent)
+            } else if (tomorrowPausedSchedule != null) {
+                binding.tvNoClassesScheduled.setState(
+                    iconRes = R.drawable.ic_schedule,
+                    title = "Tomorrow: ${tomorrowPausedSchedule.bannerTitle}",
+                    subtitle = tomorrowPausedSchedule.bannerSubtitle,
+                    actionText = "View Schedule"
+                ) {
+                    (activity as? MainActivity)?.selectNavTab(R.id.nav_schedule)
+                }
+                binding.tvNoClassesScheduled.setAccentColor(Color.parseColor("#F59E0B"))
             } else {
                 binding.tvNoClassesScheduled.setState(
                     iconRes = R.drawable.ic_schedule,

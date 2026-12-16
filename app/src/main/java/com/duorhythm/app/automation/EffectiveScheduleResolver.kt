@@ -29,6 +29,16 @@ data class EffectiveDaySchedule(
     val bannerSubtitle: String
 )
 
+data class ActiveBreakSummary(
+    val isInActiveMultiDayBreak: Boolean,
+    val startDate: String = "",
+    val endDate: String = "",
+    val reason: String = "",
+    val overrideState: DayOverrideState = DayOverrideState.NONE,
+    val bannerTitle: String = "",
+    val bannerSubtitle: String = ""
+)
+
 /**
  * Single Source of Truth (SSOT) resolving effective classes for a given date & profile
  * across Briefings, Home AppWidgets, Home Dashboard, Schedule Tab, and Class/DND Alarms.
@@ -217,6 +227,51 @@ object EffectiveScheduleResolver {
             bannerTitle = "",
             bannerSubtitle = ""
         )
+    }
+
+    fun getActiveBreakSummary(
+        context: Context,
+        profileId: Long,
+        dateStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time),
+        todayStr: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+    ): ActiveBreakSummary {
+        val db = DatabaseHelper.getInstance(context)
+        val resolvedProfileId = if (profileId > 0L) profileId else db.getActiveProfileId()
+        val cleanDate = dateStr.trim().ifBlank { todayStr }
+        val cfg = SmartAutomationManager.isBreakActiveForDate(context, resolvedProfileId, cleanDate, todayStr)
+        if (!cfg.isActive) {
+            return ActiveBreakSummary(isInActiveMultiDayBreak = false)
+        }
+        val endDate = cfg.endDate
+        return when (cfg.reason) {
+            SmartAutomationManager.BREAK_REASON_VACATION -> ActiveBreakSummary(
+                isInActiveMultiDayBreak = true,
+                startDate = cfg.startDate,
+                endDate = endDate,
+                reason = cfg.reason,
+                overrideState = DayOverrideState.MULTI_DAY_BREAK,
+                bannerTitle = "Vacation / Break",
+                bannerSubtitle = if (endDate.isNotBlank()) "Classes paused through $endDate" else "Classes paused for Vacation / Break"
+            )
+            SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE -> ActiveBreakSummary(
+                isInActiveMultiDayBreak = true,
+                startDate = cfg.startDate,
+                endDate = endDate,
+                reason = cfg.reason,
+                overrideState = DayOverrideState.MULTI_DAY_BREAK,
+                bannerTitle = "Personal Leave",
+                bannerSubtitle = if (endDate.isNotBlank()) "Classes paused through $endDate" else "Classes paused for Personal Leave"
+            )
+            else -> ActiveBreakSummary(
+                isInActiveMultiDayBreak = true,
+                startDate = cfg.startDate,
+                endDate = endDate,
+                reason = cfg.reason,
+                overrideState = DayOverrideState.TIER3_EXAM_WEEK,
+                bannerTitle = "Exam Week Mode",
+                bannerSubtitle = if (endDate.isNotBlank()) "Regular classes paused through $endDate" else "Regular classes paused for exam preparation"
+            )
+        }
     }
 
     fun isClassSuppressed(

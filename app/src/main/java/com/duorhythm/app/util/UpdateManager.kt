@@ -192,15 +192,16 @@ object UpdateManager {
                                 entryTitle.trim().ifBlank { "Bug fixes and performance improvements." }
                             }
 
+                            val cleanedRawText = condenseUserChangelog(rawText)
                             val release = ReleaseInfo(
                                 tagName = resolvedTag,
                                 isPrerelease = entryIsPrerelease,
                                 downloadUrl = buildCdnApkUrl(resolvedTag),
-                                bodyText = rawText
+                                bodyText = cleanedRawText
                             )
 
-                            editor?.putString("online_body_${cleanVersion(resolvedTag)}", rawText)
-                            editor?.putString("online_body_$resolvedTag", rawText)
+                            editor?.putString("online_body_${cleanVersion(resolvedTag)}", cleanedRawText)
+                            editor?.putString("online_body_$resolvedTag", cleanedRawText)
 
                             if (!entryIsPrerelease && (latestStable == null || compareVersions(release.tagName, latestStable.tagName) > 0)) {
                                 latestStable = release
@@ -337,14 +338,16 @@ object UpdateManager {
             val view = LayoutInflater.from(context).inflate(R.layout.dialog_auto_stable_update, null)
             dialog.setContentView(view)
 
-            dialog.findViewById<TextView>(R.id.tvAutoUpdateTitle)?.text = "🚀 New Stable Update: ${stable.tagName}"
-            dialog.findViewById<TextView>(R.id.tvAutoUpdateBody)?.text = stable.bodyText
+            view.findViewById<TextView>(R.id.tvAutoUpdateTitle)?.text = "Update Available"
+            view.findViewById<TextView>(R.id.tvAutoUpdateVersionPill)?.text = stable.tagName
+            view.findViewById<TextView>(R.id.tvAutoUpdateBody)?.text = condenseUserChangelog(stable.bodyText)
+            clampScrollViewMaxHeight(view.findViewById(R.id.svAutoUpdateNotes), 220)
 
-            dialog.findViewById<MaterialButton>(R.id.btnUpdateNow)?.setOnClickListener {
+            view.findViewById<MaterialButton>(R.id.btnUpdateNow)?.setOnClickListener {
                 dialog.dismiss()
                 showInAppDownloadDialog(context, stable.downloadUrl, "${stable.tagName}.apk")
             }
-            dialog.findViewById<MaterialButton>(R.id.btnUpdateLater)?.setOnClickListener {
+            view.findViewById<MaterialButton>(R.id.btnUpdateLater)?.setOnClickListener {
                 dialog.dismiss()
             }
             dialog.show()
@@ -548,10 +551,12 @@ object UpdateManager {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_whats_new, null)
         dialog.setContentView(view)
 
-        view.findViewById<TextView>(R.id.tvWhatsNewTitle)?.text = "What's New in $currentVer ✨"
+        view.findViewById<TextView>(R.id.tvWhatsNewTitle)?.text = "What's New"
+        view.findViewById<TextView>(R.id.tvWhatsNewVersionPill)?.text = "v${cleanVersion(currentVer)}"
         val tvBody = view.findViewById<TextView>(R.id.tvWhatsNewBody)
         val progressBar = view.findViewById<ProgressBar>(R.id.pbLoadingReleaseNotes)
         val cbDontShow = view.findViewById<CheckBox>(R.id.cbDontShowAgain)
+        clampScrollViewMaxHeight(view.findViewById(R.id.svWhatsNewNotes), 240)
 
         // 1. Check local assets for exact version release notes
         val localChangelog = try {
@@ -569,11 +574,11 @@ object UpdateManager {
         if (!cachedBody.isNullOrBlank()) {
             progressBar?.visibility = View.GONE
             tvBody?.visibility = View.VISIBLE
-            tvBody?.text = formatReleaseNotes(cachedBody)
+            tvBody?.text = condenseUserChangelog(cachedBody)
         } else if (!localChangelog.isNullOrBlank()) {
             progressBar?.visibility = View.GONE
             tvBody?.visibility = View.VISIBLE
-            tvBody?.text = formatReleaseNotes(localChangelog)
+            tvBody?.text = condenseUserChangelog(localChangelog)
         } else {
             // 3. Query GitHub CDN releases.atom using properly normalized tag (with 'v')
             CoroutineScope(ioDispatcher).launch {
@@ -600,11 +605,11 @@ object UpdateManager {
                     progressBar?.visibility = View.GONE
                     tvBody?.visibility = View.VISIBLE
                     if (!fetchedBody.isNullOrBlank()) {
-                        tvBody?.text = formatReleaseNotes(fetchedBody)
+                        tvBody?.text = condenseUserChangelog(fetchedBody)
                     } else if (!localChangelog.isNullOrBlank()) {
-                        tvBody?.text = formatReleaseNotes(localChangelog)
+                        tvBody?.text = condenseUserChangelog(localChangelog)
                     } else {
-                        tvBody?.text = "• Version $currentVer applied successfully.\n• Zero-rate-limit GitHub CDN releases.atom updater & offline notes cache.\n• Reactive Flow SSOT for Tasks, Goals, and Class Schedules.\n• Unified DuoEmptyStateView & Home 1/3 Resumable Get-Started Checklist."
+                        tvBody?.text = "• Latest DuoRhythm update v${cleanVersion(currentVer)} installed.\n• Improved schedule, widget, and daily briefing synchronization.\n• General bug fixes and stability improvements."
                     }
                 }
             }
@@ -619,14 +624,142 @@ object UpdateManager {
         dialog.show()
     }
 
-    private fun formatReleaseNotes(rawMarkdown: String): String {
-        return rawMarkdown
-            .replace("###", "•")
-            .replace("##", "•")
-            .replace("#", "")
-            .replace("**", "")
-            .trim()
+    private fun clampScrollViewMaxHeight(scrollView: View?, maxDp: Int) {
+        scrollView ?: return
+        scrollView.post {
+            val maxPx = (maxDp * scrollView.resources.displayMetrics.density).toInt()
+            if (scrollView.height > maxPx) {
+                scrollView.layoutParams = scrollView.layoutParams.apply {
+                    height = maxPx
+                }
+            }
+        }
     }
+
+    fun condenseUserChangelog(rawText: String, maxBullets: Int = 5): String {
+        val normalized = rawText
+            .replace("\r\n", "\n")
+            .replace("`", "")
+            .replace("**", "")
+            .replace("__", "")
+            .trim()
+        if (normalized.isBlank()) {
+            return "• Improved widget sync & notification reliability\n• General bug fixes & stability improvements"
+        }
+
+        val headerSkipRegex = Regex("^(duorhythm\\s+v?[0-9]|highlights|what's new|release notes|overview|unified schedule.*ssot).*$", RegexOption.IGNORE_CASE)
+        val verificationHeaderRegex = Regex("^(verification|build verification|testing|tests|qa).*$", RegexOption.IGNORE_CASE)
+        val technicalNoiseRegex = Regex(
+            "(versionCode|versionName|assembleRelease|apksigner|testDebugUnitTest|Robolectric|JUnit|" +
+                "DuoRhythmFullAppAuditTest|audit\\d+|bytes\\)|SHA-256|EffectiveScheduleResolver|" +
+                "AcademicHubWidget|TimetableGlanceWidget|ScheduleWidgetProvider|ExamCountdownWidget|" +
+                "SmartAutomationManager|AlarmSyncManager|ClassAlarmReceiver|NotificationHelper|" +
+                "HomeFragment|ScheduleFragment|DatabaseHelper|SettingsActivity|WidgetSyncHelper|" +
+                "ClassesAdapter|HomeViewModel|UpdateManager|BottomSheetDialog|NestedScrollView|" +
+                "SharedPreferences|MediaStore|SQLite|TEST-.*\\.xml)",
+            RegexOption.IGNORE_CASE
+        )
+
+        var inVerification = false
+        var hadTechnicalTrim = false
+        var pendingCategory: String? = null
+        val collected = mutableListOf<String>()
+        val seenLower = mutableSetOf<String>()
+
+        fun addCleanBullet(text: String) {
+            val trimmed = text.trim()
+                .removePrefix("•").removePrefix("-").removePrefix("*").trim()
+                .replace(Regex("\\s+"), " ")
+            if (trimmed.isBlank()) return
+            val condensed = if (trimmed.length > 135) {
+                val sentenceCut = trimmed.indexOf(". ").takeIf { it in 40..130 }
+                if (sentenceCut != null) trimmed.substring(0, sentenceCut + 1)
+                else trimmed.take(132).substringBeforeLast(' ') + "..."
+            } else {
+                trimmed
+            }
+            val key = condensed.lowercase(Locale.US)
+            if (seenLower.add(key)) {
+                collected.add("• $condensed")
+            }
+        }
+
+        for (rawLine in normalized.lines()) {
+            val line = rawLine.trim()
+                .replace(Regex("^#+\\s*"), "")
+                .trim()
+            if (line.isBlank() || line == "---") continue
+
+            if (verificationHeaderRegex.matches(line.removeSuffix(":"))) {
+                inVerification = true
+                hadTechnicalTrim = true
+                pendingCategory = null
+                continue
+            }
+            if (inVerification) {
+                hadTechnicalTrim = true
+                continue
+            }
+            if (headerSkipRegex.matches(line.removeSuffix(":"))) {
+                continue
+            }
+
+            val stripped = line.removePrefix("•").removePrefix("-").removePrefix("*").trim()
+            if (stripped.isBlank()) continue
+
+            if (technicalNoiseRegex.containsMatchIn(stripped)) {
+                hadTechnicalTrim = true
+                // If an entire section had a clean heading before technical bullets, preserve heading cleanly
+                val cat = pendingCategory
+                if (cat != null && !technicalNoiseRegex.containsMatchIn(cat)) {
+                    addCleanBullet(cat)
+                }
+                pendingCategory = null
+                continue
+            }
+
+            if (stripped.endsWith(":") && stripped.length <= 72) {
+                pendingCategory = stripped.removeSuffix(":").trim()
+                continue
+            }
+
+            val combined = if (pendingCategory != null) {
+                val cat = pendingCategory!!.trim()
+                pendingCategory = null
+                "$cat — $stripped"
+            } else {
+                stripped
+            }
+            addCleanBullet(combined)
+        }
+
+        if (pendingCategory != null && !technicalNoiseRegex.containsMatchIn(pendingCategory!!)) {
+            addCleanBullet(pendingCategory!!)
+        }
+
+        val cap = maxBullets.coerceAtLeast(2)
+        val polishLines = listOf(
+            "Improved widget sync & notification reliability",
+            "General bug fixes & stability improvements"
+        )
+        val result = collected.take(if (hadTechnicalTrim) (cap - 1).coerceAtLeast(2) else cap).toMutableList()
+        if (hadTechnicalTrim || result.size <= 2) {
+            for (polish in polishLines) {
+                if (result.size >= cap) break
+                val key = polish.lowercase(Locale.US)
+                if (seenLower.add(key)) {
+                    result.add("• $polish")
+                }
+            }
+        }
+        return if (result.isNotEmpty()) {
+            result.joinToString("\n")
+        } else {
+            polishLines.joinToString("\n") { "• $it" }
+        }
+    }
+
+    private fun formatReleaseNotes(rawMarkdown: String): String = condenseUserChangelog(rawMarkdown)
 
     // 5. MANUAL RELEASE CHANNEL DIALOG (Settings Hub) - High-Contrast Material 3 UI
     fun showModernDualChannelDialog(context: Context, stable: ReleaseInfo?, beta: ReleaseInfo?) {
@@ -639,8 +772,9 @@ object UpdateManager {
 
         val currentVersion = BuildConfig.VERSION_NAME
 
-        val btnClose = view.findViewById<View>(R.id.btnCloseUpdateDialog)
-        btnClose?.setOnClickListener { dialog.dismiss() }
+        view.findViewById<View>(R.id.btnCloseUpdateDialog)?.setOnClickListener { dialog.dismiss() }
+        view.findViewById<View>(R.id.btnDismissUpdater)?.setOnClickListener { dialog.dismiss() }
+        clampScrollViewMaxHeight(view.findViewById(R.id.svReleaseNotesPreview), 210)
 
         val tvStatusPill = view.findViewById<TextView>(R.id.tvUpdateStatusPill)
         val tvInstalledVersion = view.findViewById<TextView>(R.id.tvCurrentInstalledVersion)
@@ -652,7 +786,7 @@ object UpdateManager {
         val tvReleaseNotes = view.findViewById<TextView>(R.id.tvReleaseNotesPreview)
         val notes = latestRelease?.bodyText?.takeIf { it.isNotBlank() }
             ?: "You are running the latest DuoRhythm release."
-        tvReleaseNotes?.text = formatReleaseNotes(notes)
+        tvReleaseNotes?.text = condenseUserChangelog(notes)
 
         // Permanently hide secondary channel card to keep a clean single-card release view
         val cardStable = view.findViewById<View>(R.id.cardStableTrack)
@@ -672,8 +806,8 @@ object UpdateManager {
 
         val hasUpdate = latestRelease != null && compareVersions(currentVersion, latestRelease.tagName) < 0
         if (hasUpdate && latestRelease != null) {
-            tvStatusPill?.text = "UPDATE AVAILABLE • ${latestRelease.tagName}"
-            tvStatusPill?.setTextColor(Color.parseColor("#38BDF8"))
+            tvStatusPill?.text = "UPDATE AVAILABLE"
+            tvStatusPill?.setTextColor(Color.parseColor("#FFFFFF"))
             tvStatusPill?.setBackgroundResource(R.drawable.bg_pill_blue)
 
             badgeReleaseStatus?.text = "VERIFIED LATEST"
@@ -682,7 +816,7 @@ object UpdateManager {
             tvReleaseVersion?.text = "${latestRelease.tagName} • Ready to Install"
             tvReleaseVersion?.setTextColor(Color.parseColor("#38BDF8"))
 
-            btnActionRelease?.text = "INSTALL UPDATE"
+            btnActionRelease?.text = "UPDATE NOW"
             btnActionRelease?.isEnabled = true
             btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
             btnActionRelease?.setTextColor(Color.parseColor("#0A0B0E"))
@@ -695,21 +829,24 @@ object UpdateManager {
             tvStatusPill?.setTextColor(Color.parseColor("#10B981"))
             tvStatusPill?.setBackgroundResource(R.drawable.bg_pill_dark)
 
-            badgeReleaseStatus?.text = "UP TO DATE"
-            badgeReleaseStatus?.setTextColor(Color.parseColor("#10B981"))
+            badgeReleaseStatus?.text = "INSTALLED"
+            badgeReleaseStatus?.setTextColor(Color.parseColor("#94A3B8"))
 
             tvReleaseVersion?.text = if (latestRelease != null) {
-                "${latestRelease.tagName} • Installed"
+                "${latestRelease.tagName} • Running latest version"
             } else {
-                "v$currentVersion • Installed"
+                "v$currentVersion • Running latest version"
             }
-            tvReleaseVersion?.setTextColor(Color.parseColor("#10B981"))
+            tvReleaseVersion?.setTextColor(Color.parseColor("#38BDF8"))
 
-            btnActionRelease?.text = "UP TO DATE"
-            btnActionRelease?.isEnabled = false
+            btnActionRelease?.text = "CHECK AGAIN"
+            btnActionRelease?.isEnabled = true
             btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
-            btnActionRelease?.setTextColor(Color.parseColor("#64748B"))
-            btnActionRelease?.setOnClickListener(null)
+            btnActionRelease?.setTextColor(Color.parseColor("#E2E8F0"))
+            btnActionRelease?.setOnClickListener {
+                dialog.dismiss()
+                checkForUpdates(context, isManualCheck = true)
+            }
         }
 
         dialog.show()

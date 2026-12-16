@@ -35,6 +35,12 @@ class TimetableGlanceWidget : AppWidgetProvider() {
             val profileId = com.duorhythm.app.data.local.pref.ProfileManager.getActiveProfileId(context).let {
                 if (it > 0L) it else 1L
             }
+            val activeBreak = EffectiveScheduleResolver.getActiveBreakSummary(
+                context = context,
+                profileId = profileId,
+                dateStr = todayStr,
+                todayStr = todayStr
+            )
             val effectiveToday = EffectiveScheduleResolver.resolveDay(
                 context = context,
                 profileId = profileId,
@@ -47,15 +53,38 @@ class TimetableGlanceWidget : AppWidgetProvider() {
                 endMin == -1 || nowMinutes < endMin
             }
 
-            val isTodayPaused = effectiveToday.activeClasses.isEmpty() &&
-                effectiveToday.overrideState != DayOverrideState.NONE
+            val isTodayPaused = activeBreak.isInActiveMultiDayBreak ||
+                (effectiveToday.activeClasses.isEmpty() && effectiveToday.overrideState != DayOverrideState.NONE)
+
+            val pausedTitle = if (activeBreak.isInActiveMultiDayBreak) activeBreak.bannerTitle else effectiveToday.bannerTitle
+            val pausedSubtitle = if (activeBreak.isInActiveMultiDayBreak) activeBreak.bannerSubtitle else effectiveToday.bannerSubtitle
+
+            val tomorrowPaused = if (!isTodayPaused && effectiveToday.activeClasses.isNotEmpty() && upcomingToday.isEmpty()) {
+                val nextCal = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+                val nextDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(nextCal.time)
+                val nextIsoDay = EffectiveScheduleResolver.calendarDayToIso(nextCal.get(Calendar.DAY_OF_WEEK))
+                val effectiveTomorrow = EffectiveScheduleResolver.resolveDay(
+                    context = context,
+                    profileId = profileId,
+                    dateStr = nextDateStr,
+                    isoDayOfWeek = nextIsoDay,
+                    todayStr = todayStr
+                )
+                if (effectiveTomorrow.activeClasses.isEmpty() && effectiveTomorrow.overrideState != DayOverrideState.NONE) {
+                    effectiveTomorrow
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
 
             when {
                 isTodayPaused -> {
                     views.setTextViewText(R.id.tvWidgetDayTag, "CLASSES PAUSED")
                     views.setTextColor(R.id.tvWidgetDayTag, Color.parseColor("#F59E0B"))
-                    views.setTextViewText(R.id.tvWidgetSubjectTitle, effectiveToday.bannerTitle)
-                    views.setTextViewText(R.id.tvWidgetClassDetails, effectiveToday.bannerSubtitle)
+                    views.setTextViewText(R.id.tvWidgetSubjectTitle, pausedTitle)
+                    views.setTextViewText(R.id.tvWidgetClassDetails, pausedSubtitle)
                 }
                 upcomingToday.isNotEmpty() -> {
                     val nextClass = upcomingToday.first()
@@ -65,6 +94,12 @@ class TimetableGlanceWidget : AppWidgetProvider() {
                     val roomPart = if (nextClass.room.isNotBlank()) " • Room ${nextClass.room}" else ""
                     val teacherPart = if (nextClass.teacherName.isNotBlank()) " • ${nextClass.teacherName}" else ""
                     views.setTextViewText(R.id.tvWidgetClassDetails, "${nextClass.startTime} - ${nextClass.endTime}$roomPart$teacherPart")
+                }
+                tomorrowPaused != null -> {
+                    views.setTextViewText(R.id.tvWidgetDayTag, "TOMORROW • PAUSED")
+                    views.setTextColor(R.id.tvWidgetDayTag, Color.parseColor("#F59E0B"))
+                    views.setTextViewText(R.id.tvWidgetSubjectTitle, tomorrowPaused.bannerTitle)
+                    views.setTextViewText(R.id.tvWidgetClassDetails, tomorrowPaused.bannerSubtitle)
                 }
                 effectiveToday.activeClasses.isNotEmpty() -> {
                     views.setTextViewText(R.id.tvWidgetDayTag, dayName.uppercase())

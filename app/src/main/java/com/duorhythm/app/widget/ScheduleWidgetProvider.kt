@@ -67,6 +67,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 // 1. LEFT COLUMN: TODAY'S CLASSES / TOMORROW ROLLOVER
                 // ==========================================
                 val isoDay = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(cal.get(Calendar.DAY_OF_WEEK))
+                val activeBreak = com.duorhythm.app.automation.EffectiveScheduleResolver.getActiveBreakSummary(
+                    context = context,
+                    profileId = profileId,
+                    dateStr = todayStr,
+                    todayStr = todayStr
+                )
                 val effectiveToday = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
                     context = context,
                     profileId = profileId,
@@ -75,7 +81,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     todayStr = todayStr
                 )
 
-                // SMART ROLLOVER ENGINE: Only rollover to tomorrow IF all today's active classes ended
+                // SMART ROLLOVER ENGINE: Only rollover to tomorrow IF all today's active classes ended and no break/pause is active
                 val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
                 val todayClasses = effectiveToday.activeClasses
 
@@ -84,11 +90,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     endMins >= nowMinutes
                 }
 
-                val isTodayPaused = effectiveToday.activeClasses.isEmpty() &&
-                    effectiveToday.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE
+                val isTodayPaused = activeBreak.isInActiveMultiDayBreak ||
+                    (effectiveToday.activeClasses.isEmpty() && effectiveToday.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE)
 
                 val isTomorrow = !isTodayPaused && todayClasses.isNotEmpty() && activeOrUpcomingToday.isEmpty()
-                val displayClasses = if (isTomorrow) {
+                val effectiveTomorrow = if (isTomorrow) {
                     val nextCal = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
                     val targetDateStr = todaySdf.format(nextCal.time)
                     val targetIsoDay = com.duorhythm.app.automation.EffectiveScheduleResolver.calendarDayToIso(nextCal.get(Calendar.DAY_OF_WEEK))
@@ -98,7 +104,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         dateStr = targetDateStr,
                         isoDayOfWeek = targetIsoDay,
                         todayStr = todayStr
-                    ).activeClasses
+                    )
+                } else {
+                    null
+                }
+
+                val isTomorrowPaused = effectiveTomorrow != null &&
+                    effectiveTomorrow.activeClasses.isEmpty() &&
+                    effectiveTomorrow.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE
+
+                val displayClasses = if (effectiveTomorrow != null) {
+                    effectiveTomorrow.activeClasses
                 } else {
                     activeOrUpcomingToday.ifEmpty { todayClasses }
                 }
@@ -111,7 +127,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     SimpleDateFormat("EEEE", Locale.ENGLISH).format(Date()).uppercase()
                 }
                 if (isTodayPaused) {
-                    views.setTextViewText(R.id.tvWidgetDayHeader, "CLASSES PAUSED • ${effectiveToday.bannerTitle.uppercase()}")
+                    val title = if (activeBreak.isInActiveMultiDayBreak) activeBreak.bannerTitle else effectiveToday.bannerTitle
+                    views.setTextViewText(R.id.tvWidgetDayHeader, "CLASSES PAUSED • ${title.uppercase()}")
+                    views.setTextColor(R.id.tvWidgetDayHeader, Color.parseColor("#F59E0B"))
+                } else if (isTomorrowPaused && effectiveTomorrow != null) {
+                    views.setTextViewText(R.id.tvWidgetDayHeader, "TOMORROW • ${effectiveTomorrow.bannerTitle.uppercase()}")
                     views.setTextColor(R.id.tvWidgetDayHeader, Color.parseColor("#F59E0B"))
                 } else {
                     views.setTextViewText(R.id.tvWidgetDayHeader, "$headerPrefix • $targetDayName")

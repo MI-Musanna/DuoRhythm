@@ -166,7 +166,13 @@ class AcademicHubWidget : AppWidgetProvider() {
                 val nowMinutes = currentHour * 60 + cal.get(Calendar.MINUTE)
                 val todayIso = calendarDayToIso(cal.get(Calendar.DAY_OF_WEEK))
 
-                // 1. UNIFIED SSOT CLASS RESOLUTION & TIME-SHIFT PRUNING:
+                // 1. UNIFIED SSOT CLASS RESOLUTION & ACTIVE BREAK LOCK:
+                val activeBreak = com.duorhythm.app.automation.EffectiveScheduleResolver.getActiveBreakSummary(
+                    context = context,
+                    profileId = profileId,
+                    dateStr = todayDateStr,
+                    todayStr = todayDateStr
+                )
                 val effectiveToday = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
                     context = context,
                     profileId = profileId,
@@ -179,10 +185,11 @@ class AcademicHubWidget : AppWidgetProvider() {
                     val endMin = parseTimeToMinutes(cls.endTime)
                     endMin == -1 || nowMinutes < endMin // Drop classes that have completely finished
                 }
-                val isTodayFullDayPaused = effectiveToday.activeClasses.isEmpty() &&
-                    effectiveToday.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE
+                val isTodayFullDayPaused = activeBreak.isInActiveMultiDayBreak ||
+                    (effectiveToday.activeClasses.isEmpty() && effectiveToday.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE)
 
-                val isEveningRollover = if (isTodayFullDayPaused && currentHour < transitionHour) {
+                // Lock widget onto active break/pause all day & night (never roll over past active break)
+                val isEveningRollover = if (isTodayFullDayPaused) {
                     false
                 } else {
                     currentHour >= transitionHour || (rawTodayClasses.isNotEmpty() && activeOrFutureTodayClasses.isEmpty())
@@ -210,6 +217,10 @@ class AcademicHubWidget : AppWidgetProvider() {
                     effectiveToday
                 }
 
+                val isTomorrowFullDayPaused = isEveningRollover &&
+                    effectiveDisplay.activeClasses.isEmpty() &&
+                    effectiveDisplay.overrideState != com.duorhythm.app.automation.DayOverrideState.NONE
+
                 var classList = if (isEveningRollover) {
                     effectiveDisplay.activeClasses
                 } else {
@@ -217,33 +228,41 @@ class AcademicHubWidget : AppWidgetProvider() {
                 }
 
                 var displayDayLabel = when {
-                    !isEveningRollover && isTodayFullDayPaused -> when (effectiveToday.overrideState) {
-                        com.duorhythm.app.automation.DayOverrideState.HOLIDAY -> "HOLIDAY • NO CLASSES"
-                        com.duorhythm.app.automation.DayOverrideState.SKIP_DAY -> "STUDY LEAVE • MUTED"
-                        com.duorhythm.app.automation.DayOverrideState.MULTI_DAY_BREAK -> "BREAK • CLASSES PAUSED"
-                        com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK -> "EXAM WEEK • CLASSES PAUSED"
+                    !isEveningRollover && isTodayFullDayPaused -> when {
+                        activeBreak.isInActiveMultiDayBreak && activeBreak.overrideState == com.duorhythm.app.automation.DayOverrideState.MULTI_DAY_BREAK -> "BREAK • CLASSES PAUSED"
+                        activeBreak.isInActiveMultiDayBreak -> "EXAM WEEK • CLASSES PAUSED"
+                        effectiveToday.overrideState == com.duorhythm.app.automation.DayOverrideState.HOLIDAY -> "HOLIDAY • NO CLASSES"
+                        effectiveToday.overrideState == com.duorhythm.app.automation.DayOverrideState.SKIP_DAY -> "STUDY LEAVE • MUTED"
+                        effectiveToday.overrideState == com.duorhythm.app.automation.DayOverrideState.MULTI_DAY_BREAK -> "BREAK • CLASSES PAUSED"
+                        effectiveToday.overrideState == com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK -> "EXAM WEEK • CLASSES PAUSED"
                         else -> "EXAM DAY • CLASSES PAUSED"
                     }
+                    isTomorrowFullDayPaused -> "TOMORROW • ${effectiveDisplay.bannerTitle.uppercase()}"
                     isEveningRollover -> "TOMORROW • ${displayDayName.uppercase()}"
                     else -> "TODAY • ${displayDayName.uppercase()}"
                 }
 
-                if (classList.isEmpty() && isEveningRollover) {
+                // Never jump past a paused break/exam/holiday day during evening lookahead
+                if (classList.isEmpty() && isEveningRollover && !isTomorrowFullDayPaused) {
                     val searchCal = displayCal.clone() as Calendar
                     for (i in 1..6) {
                         searchCal.add(Calendar.DAY_OF_YEAR, 1)
                         val nextDateStr = dateFmt.format(searchCal.time)
                         val nextIso = calendarDayToIso(searchCal.get(Calendar.DAY_OF_WEEK))
                         val nextName = SimpleDateFormat("EEEE", Locale.ENGLISH).format(searchCal.time)
-                        val candidate = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
+                        val candidateDay = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(
                             context = context,
                             profileId = profileId,
                             dateStr = nextDateStr,
                             isoDayOfWeek = nextIso,
                             todayStr = todayDateStr
-                        ).activeClasses
-                        if (candidate.isNotEmpty()) {
-                            classList = candidate
+                        )
+                        if (candidateDay.overrideState == com.duorhythm.app.automation.DayOverrideState.MULTI_DAY_BREAK ||
+                            candidateDay.overrideState == com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK) {
+                            break
+                        }
+                        if (candidateDay.activeClasses.isNotEmpty()) {
+                            classList = candidateDay.activeClasses
                             displayDayLabel = "NEXT: ${nextName.uppercase()}"
                             break
                         }
@@ -273,7 +292,7 @@ class AcademicHubWidget : AppWidgetProvider() {
 
                 // BIND CLASSES
                 views.setTextViewText(R.id.tvClassHeader, displayDayLabel)
-                val headerColor = if (!isEveningRollover && isTodayFullDayPaused) {
+                val headerColor = if ((!isEveningRollover && isTodayFullDayPaused) || isTomorrowFullDayPaused) {
                     Color.parseColor("#F59E0B")
                 } else {
                     Color.parseColor("#38BDF8")
@@ -336,13 +355,17 @@ class AcademicHubWidget : AppWidgetProvider() {
                     views.setViewVisibility(R.id.rowClass2, View.GONE)
                     views.setViewVisibility(R.id.tvNoClasses, View.VISIBLE)
                     val emptyMsg = when {
-                        !isEveningRollover && isTodayFullDayPaused -> effectiveToday.bannerSubtitle
+                        !isEveningRollover && isTodayFullDayPaused -> {
+                            if (activeBreak.isInActiveMultiDayBreak) activeBreak.bannerSubtitle
+                            else effectiveToday.bannerSubtitle
+                        }
+                        isTomorrowFullDayPaused -> effectiveDisplay.bannerSubtitle
                         isEveningRollover -> "No upcoming lectures"
                         else -> "All lectures finished today"
                     }
                     views.setTextColor(
                         R.id.tvNoClasses,
-                        Color.parseColor(if (!isEveningRollover && isTodayFullDayPaused) "#94A3B8" else "#64748B")
+                        Color.parseColor(if ((!isEveningRollover && isTodayFullDayPaused) || isTomorrowFullDayPaused) "#94A3B8" else "#64748B")
                     )
                     views.setTextViewText(R.id.tvNoClasses, emptyMsg)
                 }

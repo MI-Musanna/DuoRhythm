@@ -1294,8 +1294,10 @@ class DuoRhythmFullAppAuditTest {
         val vUpdater = inflater.inflate(R.layout.dialog_modern_updater, null)
         val btnActionBeta = vUpdater.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnActionBeta)
         assertNotNull(btnActionBeta)
-        assertFalse("Beta button must default to disabled", btnActionBeta.isEnabled)
-        assertEquals("UP TO DATE", btnActionBeta.text.toString())
+        assertTrue("Action button must default to enabled CHECK AGAIN", btnActionBeta.isEnabled)
+        assertEquals("CHECK AGAIN", btnActionBeta.text.toString())
+        assertEquals("UP TO DATE", vUpdater.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
+        assertEquals("INSTALLED", vUpdater.findViewById<android.widget.TextView>(R.id.badgeBetaInstalled)?.text?.toString())
 
         // 3. Required Password Across All Profile Creation Layouts & Trimmed Validation
         val vProfileCreate = inflater.inflate(R.layout.dialog_profile_create, null)
@@ -1431,13 +1433,15 @@ class DuoRhythmFullAppAuditTest {
         val badgeBeta = latestDialog.findViewById<android.widget.TextView>(R.id.badgeBetaInstalled)
         val btnActionBeta = latestDialog.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnActionBeta)
 
+        val tvStatusPill = latestDialog.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)
         assertEquals("Secondary channel card must stay GONE in unified single-card dialog", View.GONE, cardStable?.visibility)
         assertEquals("Primary release card must be VISIBLE", View.VISIBLE, cardRelease?.visibility)
         assertEquals("Official Release", tvBetaLabel?.text?.toString())
         assertTrue(tvBeta?.text?.toString()?.contains("v1.7.3.3-beta") == true)
-        assertEquals("UP TO DATE", badgeBeta?.text?.toString())
-        assertFalse("Install button must be disabled when installed >= latest", btnActionBeta?.isEnabled ?: true)
-        assertEquals("UP TO DATE", btnActionBeta?.text?.toString())
+        assertEquals("UP TO DATE", tvStatusPill?.text?.toString())
+        assertEquals("INSTALLED", badgeBeta?.text?.toString())
+        assertTrue("Action button must allow re-checking when already up to date", btnActionBeta?.isEnabled == true)
+        assertEquals("CHECK AGAIN", btnActionBeta?.text?.toString())
         latestDialog.dismiss()
 
         // 3. Verify isChecking resets to false on exception and DuoAlertBanner reports error
@@ -1677,10 +1681,11 @@ class DuoRhythmFullAppAuditTest {
         assertEquals(View.GONE, updateDlg.findViewById<View>(R.id.cardStableTrack)?.visibility)
         assertEquals(View.GONE, updateDlg.findViewById<View>(R.id.tvNoStableBanner)?.visibility)
         assertEquals(View.VISIBLE, updateDlg.findViewById<View>(R.id.cardBetaTrack)?.visibility)
+        assertEquals("UPDATE AVAILABLE", updateDlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
         assertEquals("VERIFIED LATEST", updateDlg.findViewById<android.widget.TextView>(R.id.badgeBetaInstalled)?.text?.toString())
         val installBtn = updateDlg.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnActionBeta)
         assertTrue(installBtn?.isEnabled == true)
-        assertEquals("INSTALL UPDATE", installBtn?.text?.toString())
+        assertEquals("UPDATE NOW", installBtn?.text?.toString())
         updateDlg.dismiss()
 
         // (c) DB v12+ & Strict per-profile isolation for Portal, Directory Contacts, Group Links, WorkOrders & Reactive Flows
@@ -3084,6 +3089,126 @@ class DuoRhythmFullAppAuditTest {
         val examPrepResolved = com.duorhythm.app.automation.EffectiveScheduleResolver.resolveDay(context, 1L, todayStr, todayIso, todayStr)
         assertEquals("Exam Week Mode", examPrepResolved.bannerTitle)
         assertEquals(com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK, examPrepResolved.overrideState)
+    }
+
+    @Test
+    fun audit45_v185_widgetActiveBreakLockAtNightAndUserChangelog() {
+        // 1. Force evening rollover conditions (transition_hour = 0 & early ended class) during active multi-day break
+        val cal = java.util.Calendar.getInstance()
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val todayStr = sdf.format(cal.time)
+        val plus5Cal = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 5) }
+        val endStr = sdf.format(plus5Cal.time)
+
+        context.getSharedPreferences("widget_academic_prefs", Context.MODE_PRIVATE)
+            .edit().putInt("transition_hour", 0).commit()
+
+        // Seed ended classes on today + morning classes across all 7 days (including post-break week)
+        for (iso in 1..7) {
+            assertTrue(
+                db.insertClass(
+                    com.duorhythm.app.data.model.ClassScheduleItem(
+                        profileId = 1L,
+                        subjectName = "Algorithms Day $iso",
+                        room = "Room 30$iso",
+                        teacher = "Prof. Algorithms",
+                        dayOfWeek = iso,
+                        startTime = "12:01 AM",
+                        endTime = "12:02 AM"
+                    )
+                ) > 0L
+            )
+        }
+        com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
+            context = context,
+            profileId = 1L,
+            enabled = true,
+            startDate = todayStr,
+            endDate = endStr,
+            reason = com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_VACATION
+        )
+
+        val breakSummary = com.duorhythm.app.automation.EffectiveScheduleResolver.getActiveBreakSummary(
+            context = context,
+            profileId = 1L,
+            dateStr = todayStr,
+            todayStr = todayStr
+        )
+        assertTrue("Break summary must report active multi-day break", breakSummary.isInActiveMultiDayBreak)
+        assertEquals(endStr, breakSummary.endDate)
+
+        val awm = android.appwidget.AppWidgetManager.getInstance(context)
+        val shadowAwm = org.robolectric.Shadows.shadowOf(awm)
+
+        // AcademicHubWidget must lock onto active break in evening rollover mode instead of jumping to NEXT: <POST_BREAK_DAY>
+        val hubId = shadowAwm.createWidget(com.duorhythm.app.widget.AcademicHubWidget::class.java, R.layout.widget_academic_hub)
+        com.duorhythm.app.widget.AcademicHubWidget.updateAppWidget(context, awm, hubId)
+        val hubView = shadowAwm.getViewFor(hubId)
+        val tvHubHeader = hubView.findViewById<android.widget.TextView>(R.id.tvClassHeader)
+        val tvHubNoClasses = hubView.findViewById<android.widget.TextView>(R.id.tvNoClasses)
+        assertEquals("BREAK • CLASSES PAUSED", tvHubHeader.text.toString())
+        assertFalse("Widget must NOT jump past break to NEXT:", tvHubHeader.text.toString().startsWith("NEXT:"))
+        assertEquals(android.graphics.Color.parseColor("#F59E0B"), tvHubHeader.currentTextColor)
+        assertEquals("Classes paused through $endStr", tvHubNoClasses.text.toString())
+
+        // TimetableGlanceWidget must also stay locked on active break in evening lookahead
+        val glanceId = shadowAwm.createWidget(com.duorhythm.app.widget.TimetableGlanceWidget::class.java, R.layout.widget_timetable_glance)
+        com.duorhythm.app.widget.TimetableGlanceWidget.updateAppWidget(context, awm, glanceId)
+        val glanceView = shadowAwm.getViewFor(glanceId)
+        assertEquals("CLASSES PAUSED", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag).text.toString())
+        assertEquals("Vacation / Break", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetSubjectTitle).text.toString())
+        assertEquals("Classes paused through $endStr", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetClassDetails).text.toString())
+
+        // ScheduleWidgetProvider must also stay locked on active break in evening rollover mode
+        val schedId = shadowAwm.createWidget(com.duorhythm.app.widget.ScheduleWidgetProvider::class.java, R.layout.widget_schedule_dashboard)
+        com.duorhythm.app.widget.ScheduleWidgetProvider().onUpdate(context, awm, intArrayOf(schedId))
+        val schedView = shadowAwm.getViewFor(schedId)
+        assertEquals("CLASSES PAUSED • VACATION / BREAK", schedView.findViewById<android.widget.TextView>(R.id.tvWidgetDayHeader).text.toString())
+        assertEquals(View.GONE, schedView.findViewById<View>(R.id.cardWidgetClass1).visibility)
+        assertEquals(View.GONE, schedView.findViewById<View>(R.id.cardWidgetClass2).visibility)
+
+        // 2. Verify changelog sanitizer strips technical jargon, CI, and class/test identifiers
+        val noisyMarkdown = """
+            ## DuoRhythm v1.8.5-beta
+            ### Highlights
+            - Modernized Updater & What's New UI: Sleek dark-OLED cards with scrollable release highlights.
+            - Active Break Widget Lock: Home widgets and dashboard stay paused through the end of multi-day breaks.
+            - EffectiveScheduleResolver now coordinates AcademicHubWidget and TimetableGlanceWidget via `getActiveBreakSummary`.
+            ### Verification
+            - versionCode 98
+            - assembleRelease & apksigner verify passed
+            - Ran audit44 in DuoRhythmFullAppAuditTest
+        """.trimIndent()
+        val condensed = UpdateManager.condenseUserChangelog(noisyMarkdown)
+        val lines = condensed.lines().filter { it.isNotBlank() }
+        assertTrue("Condensed changelog must have 2..5 bullets, got: $condensed", lines.size in 2..5)
+        assertTrue(condensed.contains("Modernized Updater"))
+        assertTrue(condensed.contains("Active Break Widget Lock"))
+        assertTrue(condensed.contains("Improved widget sync & notification reliability"))
+        assertFalse(condensed.contains("Verification"))
+        assertFalse(condensed.contains("versionCode"))
+        assertFalse(condensed.contains("assembleRelease"))
+        assertFalse(condensed.contains("EffectiveScheduleResolver"))
+        assertFalse(condensed.contains("AcademicHubWidget"))
+        assertFalse(condensed.contains("audit44"))
+        assertFalse(condensed.contains("`"))
+
+        // 3. Verify all 3 redesigned updater layouts inflate cleanly without clipped maxLines="6"
+        val inflater = android.view.LayoutInflater.from(
+            androidx.appcompat.view.ContextThemeWrapper(context, R.style.Theme_DuoRhythm)
+        )
+        val modernView = inflater.inflate(R.layout.dialog_modern_updater, null)
+        val tvPreview = modernView.findViewById<android.widget.TextView>(R.id.tvReleaseNotesPreview)
+        assertNotNull(modernView.findViewById(R.id.svReleaseNotesPreview))
+        assertTrue("tvReleaseNotesPreview must not truncate with maxLines=6", tvPreview.maxLines != 6)
+
+        val whatsNewView = inflater.inflate(R.layout.dialog_whats_new, null)
+        assertNotNull(whatsNewView.findViewById(R.id.svWhatsNewNotes))
+        assertNotNull(whatsNewView.findViewById(R.id.tvWhatsNewVersionPill))
+
+        val autoUpdateView = inflater.inflate(R.layout.dialog_auto_stable_update, null)
+        assertNotNull(autoUpdateView.findViewById(R.id.svAutoUpdateNotes))
+        assertNotNull(autoUpdateView.findViewById(R.id.tvAutoUpdateVersionPill))
     }
 
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {

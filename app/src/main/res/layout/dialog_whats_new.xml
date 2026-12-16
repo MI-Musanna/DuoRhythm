@@ -3,50 +3,120 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_dialog_glass_oled"
+    android:background="@drawable/bg_dialog_updater_glow"
     android:orientation="vertical"
     android:padding="20dp">
 
-    <TextView
-        android:id="@+id/tvWhatsNewTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="What's New ✨"
-        android:textColor="#F8FAFC"
-        android:textSize="18sp"
-        android:textStyle="bold" />
-
-    <!-- Live Release Notes Content -->
-    <FrameLayout
+    <!-- Header Badge + Title + Version Pill -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:minHeight="80dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <ProgressBar
-            android:id="@+id/pbLoadingReleaseNotes"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_gravity="center"
-            android:indeterminateTint="#38BDF8" />
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_inset_changelog_card">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="What's New Icon"
+                android:src="@drawable/ic_update_sparkle"
+                app:tint="#38BDF8" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvWhatsNewTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="What's New"
+                android:textColor="#F8FAFC"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvWhatsNewVersionPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_pill_blue"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:text="v1.8.5-beta"
+                android:textColor="#FFFFFF"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Scrollable Dark Inset Changelog Card -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_inset_changelog_card"
+        android:minHeight="100dp"
+        android:orientation="vertical"
+        android:padding="14dp">
 
         <TextView
-            android:id="@+id/tvWhatsNewBody"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.06"
+            android:text="RELEASE HIGHLIGHTS"
+            android:textColor="#64748B"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:lineSpacingExtra="4dp"
-            android:textColor="#94A3B8"
-            android:textSize="12.5sp"
-            android:visibility="gone" />
-    </FrameLayout>
+            android:layout_marginTop="8dp"
+            android:minHeight="64dp">
+
+            <ProgressBar
+                android:id="@+id/pbLoadingReleaseNotes"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="#38BDF8" />
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/svWhatsNewNotes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fadeScrollbars="true"
+                android:scrollbars="vertical">
+
+                <TextView
+                    android:id="@+id/tvWhatsNewBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="5dp"
+                    android:textColor="#CBD5E1"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </androidx.core.widget.NestedScrollView>
+        </FrameLayout>
+    </LinearLayout>
 
     <CheckBox
         android:id="@+id/cbDontShowAgain"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:buttonTint="#38BDF8"
-        android:text="Don't show this again"
+        android:text="Don't show this again for this version"
         android:textColor="#64748B"
         android:textSize="12sp" />
 
@@ -57,6 +127,8 @@
         android:layout_height="44dp"
         android:layout_marginTop="12dp"
         android:backgroundTint="#38BDF8"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
         android:text="AWESOME!"
         android:textColor="#0A0B0E"
         android:textSize="12.5sp"
