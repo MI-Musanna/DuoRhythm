@@ -1297,7 +1297,7 @@ class DuoRhythmFullAppAuditTest {
         assertTrue("Action button must default to enabled CHECK AGAIN", btnActionBeta.isEnabled)
         assertEquals("CHECK AGAIN", btnActionBeta.text.toString())
         assertEquals("UP TO DATE", vUpdater.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
-        assertEquals("INSTALLED", vUpdater.findViewById<android.widget.TextView>(R.id.badgeBetaInstalled)?.text?.toString())
+        assertEquals(View.GONE, vUpdater.findViewById<View>(R.id.badgeBetaInstalled)?.visibility)
 
         // 3. Required Password Across All Profile Creation Layouts & Trimmed Validation
         val vProfileCreate = inflater.inflate(R.layout.dialog_profile_create, null)
@@ -1439,7 +1439,7 @@ class DuoRhythmFullAppAuditTest {
         assertEquals("Official Release", tvBetaLabel?.text?.toString())
         assertTrue(tvBeta?.text?.toString()?.contains("v1.7.3.3-beta") == true)
         assertEquals("UP TO DATE", tvStatusPill?.text?.toString())
-        assertEquals("INSTALLED", badgeBeta?.text?.toString())
+        assertEquals("Legacy duplicate badge must stay GONE", View.GONE, badgeBeta?.visibility)
         assertTrue("Action button must allow re-checking when already up to date", btnActionBeta?.isEnabled == true)
         assertEquals("CHECK AGAIN", btnActionBeta?.text?.toString())
         latestDialog.dismiss()
@@ -1681,8 +1681,8 @@ class DuoRhythmFullAppAuditTest {
         assertEquals(View.GONE, updateDlg.findViewById<View>(R.id.cardStableTrack)?.visibility)
         assertEquals(View.GONE, updateDlg.findViewById<View>(R.id.tvNoStableBanner)?.visibility)
         assertEquals(View.VISIBLE, updateDlg.findViewById<View>(R.id.cardBetaTrack)?.visibility)
-        assertEquals("UPDATE AVAILABLE", updateDlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
-        assertEquals("VERIFIED LATEST", updateDlg.findViewById<android.widget.TextView>(R.id.badgeBetaInstalled)?.text?.toString())
+        assertEquals("UPDATE READY", updateDlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
+        assertEquals(View.GONE, updateDlg.findViewById<View>(R.id.badgeBetaInstalled)?.visibility)
         val installBtn = updateDlg.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnActionBeta)
         assertTrue(installBtn?.isEnabled == true)
         assertEquals("UPDATE NOW", installBtn?.text?.toString())
@@ -3209,6 +3209,102 @@ class DuoRhythmFullAppAuditTest {
         val autoUpdateView = inflater.inflate(R.layout.dialog_auto_stable_update, null)
         assertNotNull(autoUpdateView.findViewById(R.id.svAutoUpdateNotes))
         assertNotNull(autoUpdateView.findViewById(R.id.tvAutoUpdateVersionPill))
+    }
+
+    @Test
+    fun audit46_v186_centeredGlowDialogsAndNoSentenceTruncation() {
+        val controller = org.robolectric.Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity::class.java)
+        val activity = controller.get()
+        activity.setTheme(R.style.Theme_DuoRhythm)
+        controller.setup()
+
+        // 1. Verify What's New opens as a centered floating Dialog (NOT BottomSheetDialog) with generous horizontal margin
+        UpdateManager.showWhatsNewDialog(activity, forceManual = true)
+        val whatsNewDlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertNotNull("What's New dialog must open", whatsNewDlg)
+        assertFalse(
+            "What's New must use centered Dialog rather than BottomSheetDialog",
+            whatsNewDlg is com.google.android.material.bottomsheet.BottomSheetDialog
+        )
+        assertEquals(
+            "Window must be centered",
+            android.view.Gravity.CENTER,
+            whatsNewDlg!!.window?.attributes?.gravity
+        )
+        assertTrue(
+            "Window must dim background",
+            (whatsNewDlg.window?.attributes?.flags ?: 0) and android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0
+        )
+        val whatsNewCard = whatsNewDlg.findViewById<View>(R.id.cardDialogGlowRoot)
+        assertNotNull(whatsNewCard)
+        val whatsNewWrapper = whatsNewCard.parent as? ViewGroup
+        assertNotNull(whatsNewWrapper)
+        assertTrue("Left outer margin padding must be > 0", whatsNewWrapper!!.paddingLeft > 0)
+        assertTrue("Right outer margin padding must be > 0", whatsNewWrapper.paddingRight > 0)
+        assertNotNull(whatsNewDlg.findViewById<View>(R.id.ivWhatsNewAppIcon))
+        assertNotNull(whatsNewDlg.findViewById<View>(R.id.tvWhatsNewVersionPill))
+        assertNotNull(whatsNewDlg.findViewById<View>(R.id.cbDontShowAgain))
+        assertNotNull(whatsNewDlg.findViewById<View>(R.id.tvViewOnGitHub))
+        assertEquals("CLOSE", whatsNewDlg.findViewById<android.widget.TextView>(R.id.btnCloseWhatsNew)?.text?.toString())
+        assertEquals("AWESOME!", whatsNewDlg.findViewById<android.widget.TextView>(R.id.btnDismissWhatsNew)?.text?.toString())
+        val whatsNewBody = whatsNewDlg.findViewById<android.widget.TextView>(R.id.tvWhatsNewBody)
+        assertNull("What's New body must never ellipsize mid-sentence", whatsNewBody?.ellipsize)
+        whatsNewDlg.dismiss()
+
+        // 2. Verify Software Releases uses centered Dialog + single inline status pill + no duplicate badge
+        val sampleRelease = UpdateManager.ReleaseInfo(
+            tagName = "v9.9.9-beta",
+            isPrerelease = false,
+            downloadUrl = "https://github.com/MI-Musanna/DuoRhythm/releases/download/v9.9.9-beta/DuoRhythm-v9.9.9-beta.apk",
+            bodyText = "- Floating Update & What's New Cards: Centered dark-OLED modals with rounded glow borders stay comfortably inside screen edges."
+        )
+        UpdateManager.showModernDualChannelDialog(activity, sampleRelease, null)
+        val releasesDlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertNotNull(releasesDlg)
+        assertFalse(releasesDlg is com.google.android.material.bottomsheet.BottomSheetDialog)
+        assertEquals(android.view.Gravity.CENTER, releasesDlg!!.window?.attributes?.gravity)
+        assertNotNull(releasesDlg.findViewById<View>(R.id.ivReleasesAppIcon))
+        assertEquals("UPDATE READY", releasesDlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
+        assertEquals(View.GONE, releasesDlg.findViewById<View>(R.id.badgeBetaInstalled)?.visibility)
+        assertEquals("CLOSE", releasesDlg.findViewById<android.widget.TextView>(R.id.btnCloseReleases)?.text?.toString())
+        assertEquals("UPDATE NOW", releasesDlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
+        assertNull(releasesDlg.findViewById<android.widget.TextView>(R.id.tvReleaseNotesPreview)?.ellipsize)
+        releasesDlg.dismiss()
+
+        // 3. Verify Auto-Update layout inflation has centered wrapper padding, app icon, dual footer buttons & no ellipsis
+        val inflater = android.view.LayoutInflater.from(
+            androidx.appcompat.view.ContextThemeWrapper(activity, R.style.Theme_DuoRhythm)
+        )
+        val autoView = inflater.inflate(R.layout.dialog_auto_stable_update, null)
+        val autoCard = autoView.findViewById<View>(R.id.cardDialogGlowRoot)
+        val autoWrapper = autoCard.parent as? ViewGroup
+        assertNotNull(autoWrapper)
+        assertTrue(autoWrapper!!.paddingLeft > 0 && autoWrapper.paddingRight > 0)
+        assertNotNull(autoView.findViewById<View>(R.id.ivAutoUpdateAppIcon))
+        assertNotNull(autoView.findViewById<View>(R.id.cbDontShowAutoUpdate))
+        assertNotNull(autoView.findViewById<View>(R.id.tvAutoUpdateGitHub))
+        assertEquals("NOT NOW", autoView.findViewById<android.widget.TextView>(R.id.btnUpdateLater)?.text?.toString())
+        assertEquals("UPDATE NOW", autoView.findViewById<android.widget.TextView>(R.id.btnUpdateNow)?.text?.toString())
+        assertNull(autoView.findViewById<android.widget.TextView>(R.id.tvAutoUpdateBody)?.ellipsize)
+
+        // 4. Verify condenseUserChangelog preserves complete long user sentences with ZERO dangling "..." truncation
+        val longBulletsMarkdown = """
+            ## DuoRhythm v1.8.6-beta
+            ### Highlights
+            - Redesigned Updater & What's New UI: Centered dark-OLED cards with scrollable inset release highlights keep all content comfortably inside screen edges.
+            - Active Multi-Day Break Lock: Home screen widgets and the dashboard stay cleanly locked on your active break status at night instead of jumping ahead to next week's classes.
+            - EffectiveScheduleResolver and AcademicHubWidget debug details filtered out.
+            ### Verification
+            - versionCode 99
+            - assembleRelease & apksigner verify passed
+        """.trimIndent()
+        val condensed = UpdateManager.condenseUserChangelog(longBulletsMarkdown)
+        assertFalse("Changelog sanitizer must NOT truncate bullets with mid-sentence '...': $condensed", condensed.contains("..."))
+        assertTrue("Long user bullet must keep full end phrase: $condensed", condensed.contains("jumping ahead to next week's classes."))
+        assertTrue("First bullet must remain intact: $condensed", condensed.contains("comfortably inside screen edges."))
+        assertFalse(condensed.contains("Verification"))
+        assertFalse(condensed.contains("versionCode"))
+        assertFalse(condensed.contains("EffectiveScheduleResolver"))
     }
 
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {

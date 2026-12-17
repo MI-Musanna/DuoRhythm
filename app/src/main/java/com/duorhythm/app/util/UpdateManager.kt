@@ -1,15 +1,23 @@
 package com.duorhythm.app.util
 
+import android.animation.ArgbEvaluator
+import android.animation.ValueAnimator
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.Window
+import android.view.WindowManager
+import android.view.animation.LinearInterpolator
 import android.widget.CheckBox
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -18,7 +26,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
 import com.duorhythm.app.BuildConfig
 import com.duorhythm.app.R
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +48,7 @@ object UpdateManager {
 
     private const val GITHUB_RELEASES_ATOM = "https://github.com/MI-Musanna/DuoRhythm/releases.atom"
     private const val GITHUB_RELEASES_LATEST_URL = "https://github.com/MI-Musanna/DuoRhythm/releases/latest"
+    private const val GITHUB_RELEASES_WEB_BASE = "https://github.com/MI-Musanna/DuoRhythm/releases"
     private const val GITHUB_DOWNLOAD_BASE = "https://github.com/MI-Musanna/DuoRhythm/releases/download"
     private var downloadJob: Job? = null
 
@@ -331,38 +339,52 @@ object UpdateManager {
 
     private fun handleAutoStablePrompt(context: Context, stable: ReleaseInfo?) {
         if (stable == null) return
+        if (context is android.app.Activity && (context.isFinishing || context.isDestroyed)) return
         val currentVer = BuildConfig.VERSION_NAME
+        val prefs = context.getSharedPreferences("app_version_meta", Context.MODE_PRIVATE)
+        val cleanTarget = cleanVersion(stable.tagName)
+        if (prefs.getBoolean("suppress_update_$cleanTarget", false)) return
 
         if (compareVersions(currentVer, stable.tagName) < 0 && !currentVer.contains("dev", ignoreCase = true)) {
-            val dialog = BottomSheetDialog(context, R.style.CustomBottomSheetDialog)
-            val view = LayoutInflater.from(context).inflate(R.layout.dialog_auto_stable_update, null)
-            dialog.setContentView(view)
+            val (dialog, view, _) = createCenteredGlowDialog(context, R.layout.dialog_auto_stable_update, cancelable = true)
 
-            view.findViewById<TextView>(R.id.tvAutoUpdateTitle)?.text = "Update Available"
-            view.findViewById<TextView>(R.id.tvAutoUpdateVersionPill)?.text = stable.tagName
+            val displayFrom = if (currentVer.startsWith("v", ignoreCase = true)) currentVer else "v$currentVer"
+            val displayTo = if (stable.tagName.startsWith("v", ignoreCase = true)) stable.tagName else "v${stable.tagName}"
+            view.findViewById<TextView>(R.id.tvAutoUpdateTitle)?.text = "Update Available!"
+            view.findViewById<TextView>(R.id.tvAutoUpdateVersionPill)?.text = "$displayFrom → $displayTo"
             view.findViewById<TextView>(R.id.tvAutoUpdateBody)?.text = condenseUserChangelog(stable.bodyText)
             clampScrollViewMaxHeight(view.findViewById(R.id.svAutoUpdateNotes), 220)
 
+            val cbDontShow = view.findViewById<CheckBox>(R.id.cbDontShowAutoUpdate)
+            val saveSuppressionIfChecked = {
+                if (cbDontShow?.isChecked == true) {
+                    prefs.edit().putBoolean("suppress_update_$cleanTarget", true).apply()
+                }
+            }
+
+            view.findViewById<View>(R.id.tvAutoUpdateGitHub)?.setOnClickListener {
+                openReleasePage(context, stable.tagName)
+            }
+            view.findViewById<View>(R.id.btnCloseAutoUpdateIcon)?.setOnClickListener {
+                saveSuppressionIfChecked()
+                dialog.dismiss()
+            }
             view.findViewById<MaterialButton>(R.id.btnUpdateNow)?.setOnClickListener {
                 dialog.dismiss()
                 showInAppDownloadDialog(context, stable.downloadUrl, "${stable.tagName}.apk")
             }
             view.findViewById<MaterialButton>(R.id.btnUpdateLater)?.setOnClickListener {
+                saveSuppressionIfChecked()
                 dialog.dismiss()
             }
             dialog.show()
         }
     }
 
-    // 3. STREMIO-STYLE IN-APP STREAMING DOWNLOAD PROGRESS MODAL
+    // 3. FLOATING CENTERED IN-APP STREAMING DOWNLOAD PROGRESS MODAL
     fun showInAppDownloadDialog(context: Context, apkUrl: String, fileName: String) {
-        val dialog = BottomSheetDialog(context, R.style.CustomBottomSheetDialog)
-        val view = LayoutInflater.from(context).inflate(R.layout.dialog_inapp_download, null)
-        dialog.setContentView(view)
-        dialog.setCancelable(false)
-        try {
-            dialog.behavior.isHideable = false
-        } catch (_: Exception) {}
+        if (context is android.app.Activity && (context.isFinishing || context.isDestroyed)) return
+        val (dialog, view, _) = createCenteredGlowDialog(context, R.layout.dialog_inapp_download, cancelable = false)
 
         val tvTitle = view.findViewById<TextView>(R.id.tvDownloadTitle)
         val tvProgress = view.findViewById<TextView>(R.id.tvDownloadProgressDetails)
@@ -536,8 +558,9 @@ object UpdateManager {
         }
     }
 
-    // 4. WHAT'S NEW MODAL: Dynamically Fetches GitHub Release Body with Normalized Tags
+    // 4. WHAT'S NEW MODAL: Floating Centered Glow Card + Normalized Release Highlights
     fun showWhatsNewDialog(context: Context, forceManual: Boolean = false) {
+        if (context is android.app.Activity && (context.isFinishing || context.isDestroyed)) return
         val prefs = context.getSharedPreferences("app_version_meta", Context.MODE_PRIVATE)
         val currentVer = BuildConfig.VERSION_NAME
         val cleanVer = cleanVersion(currentVer)
@@ -547,16 +570,14 @@ object UpdateManager {
             return
         }
 
-        val dialog = BottomSheetDialog(context, R.style.CustomBottomSheetDialog)
-        val view = LayoutInflater.from(context).inflate(R.layout.dialog_whats_new, null)
-        dialog.setContentView(view)
+        val (dialog, view, _) = createCenteredGlowDialog(context, R.layout.dialog_whats_new, cancelable = true)
 
         view.findViewById<TextView>(R.id.tvWhatsNewTitle)?.text = "What's New"
-        view.findViewById<TextView>(R.id.tvWhatsNewVersionPill)?.text = "v${cleanVersion(currentVer)}"
+        view.findViewById<TextView>(R.id.tvWhatsNewVersionPill)?.text = "v$cleanVer"
         val tvBody = view.findViewById<TextView>(R.id.tvWhatsNewBody)
         val progressBar = view.findViewById<ProgressBar>(R.id.pbLoadingReleaseNotes)
         val cbDontShow = view.findViewById<CheckBox>(R.id.cbDontShowAgain)
-        clampScrollViewMaxHeight(view.findViewById(R.id.svWhatsNewNotes), 240)
+        clampScrollViewMaxHeight(view.findViewById(R.id.svWhatsNewNotes), 230)
 
         // 1. Check local assets for exact version release notes
         val localChangelog = try {
@@ -615,13 +636,101 @@ object UpdateManager {
             }
         }
 
-        view.findViewById<MaterialButton>(R.id.btnDismissWhatsNew)?.setOnClickListener {
+        val dismissWithPref = {
             if (cbDontShow?.isChecked == true) {
                 prefs.edit().putBoolean(prefKey, true).apply()
             }
             dialog.dismiss()
         }
+        view.findViewById<View>(R.id.tvViewOnGitHub)?.setOnClickListener {
+            openReleasePage(context, targetTag)
+        }
+        view.findViewById<View>(R.id.btnCloseWhatsNewIcon)?.setOnClickListener { dismissWithPref() }
+        view.findViewById<View>(R.id.btnCloseWhatsNew)?.setOnClickListener { dismissWithPref() }
+        view.findViewById<MaterialButton>(R.id.btnDismissWhatsNew)?.setOnClickListener { dismissWithPref() }
         dialog.show()
+    }
+
+    private fun createCenteredGlowDialog(
+        context: Context,
+        layoutResId: Int,
+        cancelable: Boolean = true
+    ): Triple<Dialog, View, ValueAnimator?> {
+        val dialog = Dialog(context, R.style.CustomDialogTheme)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val view = LayoutInflater.from(context).inflate(layoutResId, null)
+        dialog.setContentView(view)
+        dialog.setCancelable(cancelable)
+        dialog.setCanceledOnTouchOutside(cancelable)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.CENTER)
+            setDimAmount(0.72f)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+        val animator = attachGlowBorderAnimator(dialog, view.findViewById(R.id.cardDialogGlowRoot))
+        return Triple(dialog, view, animator)
+    }
+
+    private fun attachGlowBorderAnimator(dialog: Dialog, cardRoot: View?): ValueAnimator? {
+        cardRoot ?: return null
+        val density = cardRoot.resources.displayMetrics.density
+        val strokePx = (1.75f * density).toInt().coerceAtLeast(2)
+        val drawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(Color.parseColor("#0B111E"))
+            cornerRadius = 22f * density
+            setStroke(strokePx, Color.parseColor("#38BDF8"))
+        }
+        cardRoot.background = drawable
+        cardRoot.elevation = 16f * density
+
+        val palette = intArrayOf(
+            Color.parseColor("#38BDF8"),
+            Color.parseColor("#818CF8"),
+            Color.parseColor("#A78BFA"),
+            Color.parseColor("#2DD4BF"),
+            Color.parseColor("#38BDF8")
+        )
+        val evaluator = ArgbEvaluator()
+        val animator = ValueAnimator.ofFloat(0f, (palette.size - 1).toFloat()).apply {
+            duration = 6000L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+            interpolator = LinearInterpolator()
+            addUpdateListener { anim ->
+                val v = anim.animatedValue as Float
+                val idx = v.toInt().coerceIn(0, palette.size - 2)
+                val frac = v - idx
+                val color = evaluator.evaluate(frac, palette[idx], palette[idx + 1]) as Int
+                drawable.setStroke(strokePx, color)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    cardRoot.outlineSpotShadowColor = color
+                    cardRoot.outlineAmbientShadowColor = color
+                }
+            }
+        }
+        dialog.setOnShowListener { animator.start() }
+        dialog.setOnDismissListener { animator.cancel() }
+        return animator
+    }
+
+    private fun openReleasePage(context: Context, tagName: String? = null) {
+        try {
+            val cleanTag = tagName?.trim()?.takeIf { it.isNotBlank() }?.let {
+                if (it.startsWith("v", ignoreCase = true)) it else "v$it"
+            }
+            val targetUrl = if (cleanTag != null) {
+                "$GITHUB_RELEASES_WEB_BASE/tag/$cleanTag"
+            } else {
+                GITHUB_RELEASES_WEB_BASE
+            }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {}
     }
 
     private fun clampScrollViewMaxHeight(scrollView: View?, maxDp: Int) {
@@ -671,10 +780,16 @@ object UpdateManager {
                 .removePrefix("•").removePrefix("-").removePrefix("*").trim()
                 .replace(Regex("\\s+"), " ")
             if (trimmed.isBlank()) return
-            val condensed = if (trimmed.length > 135) {
-                val sentenceCut = trimmed.indexOf(". ").takeIf { it in 40..130 }
-                if (sentenceCut != null) trimmed.substring(0, sentenceCut + 1)
-                else trimmed.take(132).substringBeforeLast(' ') + "..."
+            val condensed = if (trimmed.length > 165) {
+                val sentenceCut = trimmed.indexOf(". ").takeIf { it in 40..165 }
+                val semiCut = trimmed.indexOf("; ").takeIf { it in 40..165 }
+                val commaCut = trimmed.lastIndexOf(", ", 160).takeIf { it in 60..160 }
+                when {
+                    sentenceCut != null -> trimmed.substring(0, sentenceCut + 1)
+                    semiCut != null -> trimmed.substring(0, semiCut)
+                    commaCut != null -> trimmed.substring(0, commaCut)
+                    else -> trimmed
+                }
             } else {
                 trimmed
             }
@@ -761,19 +876,17 @@ object UpdateManager {
 
     private fun formatReleaseNotes(rawMarkdown: String): String = condenseUserChangelog(rawMarkdown)
 
-    // 5. MANUAL RELEASE CHANNEL DIALOG (Settings Hub) - High-Contrast Material 3 UI
+    // 5. MANUAL RELEASE CHANNEL DIALOG (Settings Hub) - Centered Floating Glow Card
     fun showModernDualChannelDialog(context: Context, stable: ReleaseInfo?, beta: ReleaseInfo?) {
         if (context is android.app.Activity && (context.isFinishing || context.isDestroyed)) {
             return
         }
-        val dialog = BottomSheetDialog(context, R.style.CustomBottomSheetDialog)
-        val view = LayoutInflater.from(context).inflate(R.layout.dialog_modern_updater, null)
-        dialog.setContentView(view)
+        val (dialog, view, _) = createCenteredGlowDialog(context, R.layout.dialog_modern_updater, cancelable = true)
 
         val currentVersion = BuildConfig.VERSION_NAME
 
         view.findViewById<View>(R.id.btnCloseUpdateDialog)?.setOnClickListener { dialog.dismiss() }
-        view.findViewById<View>(R.id.btnDismissUpdater)?.setOnClickListener { dialog.dismiss() }
+        view.findViewById<View>(R.id.btnCloseReleases)?.setOnClickListener { dialog.dismiss() }
         clampScrollViewMaxHeight(view.findViewById(R.id.svReleaseNotesPreview), 210)
 
         val tvStatusPill = view.findViewById<TextView>(R.id.tvUpdateStatusPill)
@@ -788,17 +901,18 @@ object UpdateManager {
             ?: "You are running the latest DuoRhythm release."
         tvReleaseNotes?.text = condenseUserChangelog(notes)
 
-        // Permanently hide secondary channel card to keep a clean single-card release view
+        // Permanently hide secondary channel views & legacy redundant badge
         val cardStable = view.findViewById<View>(R.id.cardStableTrack)
         val tvNoStable = view.findViewById<View>(R.id.tvNoStableBanner)
+        val badgeReleaseStatus = view.findViewById<TextView>(R.id.badgeBetaInstalled)
         cardStable?.visibility = View.GONE
         tvNoStable?.visibility = View.GONE
+        badgeReleaseStatus?.visibility = View.GONE
 
-        // --- UNIFIED SINGLE RELEASE CARD ---
+        // --- UNIFIED SINGLE RELEASE STRIP ---
         val cardRelease = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardBetaTrack)
         val tvReleaseLabel = view.findViewById<TextView>(R.id.tvBetaLabel)
         val tvReleaseVersion = view.findViewById<TextView>(R.id.tvBetaVersion)
-        val badgeReleaseStatus = view.findViewById<TextView>(R.id.badgeBetaInstalled)
         val btnActionRelease = view.findViewById<MaterialButton>(R.id.btnActionBeta)
 
         tvReleaseLabel?.text = if (latestRelease?.isPrerelease == true) "Preview Release" else "Official Release"
@@ -806,14 +920,11 @@ object UpdateManager {
 
         val hasUpdate = latestRelease != null && compareVersions(currentVersion, latestRelease.tagName) < 0
         if (hasUpdate && latestRelease != null) {
-            tvStatusPill?.text = "UPDATE AVAILABLE"
-            tvStatusPill?.setTextColor(Color.parseColor("#FFFFFF"))
-            tvStatusPill?.setBackgroundResource(R.drawable.bg_pill_blue)
+            tvStatusPill?.text = "UPDATE READY"
+            tvStatusPill?.setTextColor(Color.parseColor("#38BDF8"))
+            tvStatusPill?.setBackgroundResource(R.drawable.bg_version_pill_outline)
 
-            badgeReleaseStatus?.text = "VERIFIED LATEST"
-            badgeReleaseStatus?.setTextColor(Color.parseColor("#38BDF8"))
-
-            tvReleaseVersion?.text = "${latestRelease.tagName} • Ready to Install"
+            tvReleaseVersion?.text = "${latestRelease.tagName} • Ready to install"
             tvReleaseVersion?.setTextColor(Color.parseColor("#38BDF8"))
 
             btnActionRelease?.text = "UPDATE NOW"
@@ -827,17 +938,14 @@ object UpdateManager {
         } else {
             tvStatusPill?.text = "UP TO DATE"
             tvStatusPill?.setTextColor(Color.parseColor("#10B981"))
-            tvStatusPill?.setBackgroundResource(R.drawable.bg_pill_dark)
-
-            badgeReleaseStatus?.text = "INSTALLED"
-            badgeReleaseStatus?.setTextColor(Color.parseColor("#94A3B8"))
+            tvStatusPill?.setBackgroundResource(R.drawable.bg_status_pill_emerald)
 
             tvReleaseVersion?.text = if (latestRelease != null) {
-                "${latestRelease.tagName} • Running latest version"
+                "${latestRelease.tagName} • Installed"
             } else {
-                "v$currentVersion • Running latest version"
+                "v$currentVersion • Installed"
             }
-            tvReleaseVersion?.setTextColor(Color.parseColor("#38BDF8"))
+            tvReleaseVersion?.setTextColor(Color.parseColor("#94A3B8"))
 
             btnActionRelease?.text = "CHECK AGAIN"
             btnActionRelease?.isEnabled = true
