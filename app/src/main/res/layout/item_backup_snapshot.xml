@@ -44,14 +44,36 @@
             android:layout_toStartOf="@id/layoutSnapshotActions"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvSnapshotTitle"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Automatic Snapshot"
-                android:textColor="#F8FAFC"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvSnapshotTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="Automatic Snapshot"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSnapshotBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_version_pill_outline"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="1.5dp"
+                    android:text="AUTO"
+                    android:textColor="#7DD3FC"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvSnapshotDate"

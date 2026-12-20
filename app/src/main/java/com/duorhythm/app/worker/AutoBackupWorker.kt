@@ -38,12 +38,16 @@ class AutoBackupWorker(
             }
         }
 
-        @JvmOverloads
-        fun schedulePeriodicBackup(context: Context, intervalHours: Int, replaceExisting: Boolean = true) {
+        internal fun buildPeriodicRequest(intervalHours: Int): androidx.work.PeriodicWorkRequest {
             val safeHours = if (intervalHours > 0) intervalHours else 24
-            val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(safeHours.toLong(), TimeUnit.HOURS)
+            return PeriodicWorkRequestBuilder<AutoBackupWorker>(safeHours.toLong(), TimeUnit.HOURS)
                 .setInitialDelay(safeHours.toLong(), TimeUnit.HOURS)
                 .build()
+        }
+
+        @JvmOverloads
+        fun schedulePeriodicBackup(context: Context, intervalHours: Int, replaceExisting: Boolean = true) {
+            val request = buildPeriodicRequest(intervalHours)
 
             val policy = if (replaceExisting) {
                 ExistingPeriodicWorkPolicy.UPDATE

@@ -19,7 +19,14 @@ import java.util.Locale
 
 object BackupSnapshotHelper {
 
-    private const val MAX_AUTO_SNAPSHOTS = 3
+    const val MAX_AUTO_SNAPSHOTS = 3
+    const val CATEGORY_AUTO = "AUTO"
+    const val CATEGORY_MANUAL = "MANUAL"
+    const val CATEGORY_LEGACY = "LEGACY"
+
+    private const val PUBLIC_ROOT_FOLDER = "DuoRhythm_Backups"
+    private const val AUTO_SUBFOLDER = "Auto"
+    private const val MANUAL_SUBFOLDER = "Manual"
 
     data class SnapshotItem(
         val file: File? = null,
@@ -31,8 +38,26 @@ object BackupSnapshotHelper {
         val lastModified: Long,
         val isAuto: Boolean,
         val locationLabel: String = "App Snapshot",
-        val rawFileName: String = file?.name ?: displayName
+        val rawFileName: String = file?.name ?: displayName,
+        val isLegacy: Boolean = false,
+        val category: String = when {
+            isAuto -> CATEGORY_AUTO
+            isLegacy -> CATEGORY_LEGACY
+            else -> CATEGORY_MANUAL
+        }
     )
+
+    data class CleanupSummary(
+        val deletedCount: Int,
+        val skippedUris: List<Uri>,
+        val failedCount: Int
+    )
+
+    sealed class SnapshotDeleteResult {
+        object Deleted : SnapshotDeleteResult()
+        data class NeedsPermission(val uris: List<Uri>) : SnapshotDeleteResult()
+        object Failed : SnapshotDeleteResult()
+    }
 
     fun getBackupDirectory(context: Context): File {
         val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "DuoRhythm_Snapshots")
@@ -47,14 +72,61 @@ object BackupSnapshotHelper {
     }
 
     fun getPublicBackupDirectory(): File {
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "DuoRhythm_Backups")
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), PUBLIC_ROOT_FOLDER)
         if (!dir.exists()) dir.mkdirs()
         return dir
     }
 
-    fun exportToPublicDownloads(context: Context, jsonContent: String, fileName: String): Uri? {
+    fun getPublicSubdirectory(isAuto: Boolean): File {
+        val sub = File(getPublicBackupDirectory(), if (isAuto) AUTO_SUBFOLDER else MANUAL_SUBFOLDER)
+        if (!sub.exists()) sub.mkdirs()
+        return sub
+    }
+
+    private fun isBackupExtension(name: String): Boolean {
+        return name.endsWith(".json", ignoreCase = true) || name.endsWith(".duobak", ignoreCase = true)
+    }
+
+    private fun isInDuoRhythmBackupsPath(relPath: String): Boolean {
+        val norm = relPath.replace('\\', '/')
+        return norm.contains(PUBLIC_ROOT_FOLDER, ignoreCase = true)
+    }
+
+    private fun isAutoSubfolderPath(relPath: String): Boolean {
+        val norm = relPath.replace('\\', '/')
+        return norm.contains("$PUBLIC_ROOT_FOLDER/$AUTO_SUBFOLDER", ignoreCase = true)
+    }
+
+    private fun isManualSubfolderPath(relPath: String): Boolean {
+        val norm = relPath.replace('\\', '/')
+        return norm.contains("$PUBLIC_ROOT_FOLDER/$MANUAL_SUBFOLDER", ignoreCase = true)
+    }
+
+    private fun isAutoFileName(name: String): Boolean {
+        return name.startsWith("Auto_", ignoreCase = true) ||
+            name.startsWith("DuoRhythm_Auto_", ignoreCase = true) ||
+            name.contains("AutoBackup", ignoreCase = true)
+    }
+
+    private fun isManualFileName(name: String): Boolean {
+        return name.startsWith("Manual_", ignoreCase = true) ||
+            name.startsWith("DuoRhythm_Manual_", ignoreCase = true)
+    }
+
+    private fun isLegacyRootFileName(name: String): Boolean {
+        return name.startsWith("DuoRhythm_Backup_", ignoreCase = true)
+    }
+
+    fun exportToPublicDownloads(
+        context: Context,
+        jsonContent: String,
+        fileName: String,
+        isAuto: Boolean = false
+    ): Uri? {
         val bytes = jsonContent.toByteArray(Charsets.UTF_8)
         if (bytes.isEmpty()) return null
+
+        val subFolder = if (isAuto) AUTO_SUBFOLDER else MANUAL_SUBFOLDER
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             return try {
@@ -62,7 +134,7 @@ object BackupSnapshotHelper {
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/DuoRhythm_Backups")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$PUBLIC_ROOT_FOLDER/$subFolder")
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
@@ -95,8 +167,8 @@ object BackupSnapshotHelper {
 
         // Legacy raw File fallback strictly for API < 29
         return try {
-            val publicDir = getPublicBackupDirectory()
-            val file = File(publicDir, fileName)
+            val publicSubDir = getPublicSubdirectory(isAuto)
+            val file = File(publicSubDir, fileName)
             FileOutputStream(file).use { os ->
                 os.write(bytes)
                 os.flush()
@@ -108,10 +180,12 @@ object BackupSnapshotHelper {
         }
     }
 
-    private fun extractTimestampKey(fileName: String): String? {
+    fun extractTimestampKey(fileName: String): String? {
         val stem = fileName.substringBeforeLast(".")
         val raw = when {
             stem.contains("_Snapshot_") -> stem.substringAfter("_Snapshot_")
+            stem.contains("DuoRhythm_Auto_") -> stem.substringAfter("DuoRhythm_Auto_")
+            stem.contains("DuoRhythm_Manual_") -> stem.substringAfter("DuoRhythm_Manual_")
             stem.contains("DuoRhythm_Backup_") -> stem.substringAfter("DuoRhythm_Backup_")
             stem.contains("DuoRhythm_AutoBackup_") -> stem.substringAfter("DuoRhythm_AutoBackup_")
             stem.contains("StudySync_AutoBackup_") -> stem.substringAfter("StudySync_AutoBackup_")
@@ -120,9 +194,17 @@ object BackupSnapshotHelper {
         return raw.takeIf { it.isNotBlank() }
     }
 
-    private fun formatSize(sizeBytes: Long): String {
+    fun formatSize(sizeBytes: Long): String {
         val kb = (sizeBytes / 1024L).coerceAtLeast(1L)
         return "$kb KB"
+    }
+
+    private fun parseModMillis(rawMod: Long): Long {
+        return when {
+            rawMod > 10_000_000_000L -> rawMod
+            rawMod > 0L -> rawMod * 1000L
+            else -> System.currentTimeMillis()
+        }
     }
 
     fun listAvailableSnapshots(context: Context): List<SnapshotItem> {
@@ -139,8 +221,7 @@ object BackupSnapshotHelper {
                 val tsKey = extractTimestampKey(file.name)
                 if (tsKey != null && timestampToIndex.containsKey(tsKey)) return@forEach
 
-                val isAuto = forceAuto || file.name.startsWith("Auto_", ignoreCase = true) ||
-                    file.name.contains("AutoBackup", ignoreCase = true)
+                val isAuto = forceAuto || isAutoFileName(file.name)
                 val cleanName = if (isAuto) "Automatic Snapshot" else "Manual Snapshot"
                 val modTime = file.lastModified()
                 val sizeBytes = file.length()
@@ -154,7 +235,9 @@ object BackupSnapshotHelper {
                     lastModified = modTime,
                     isAuto = isAuto,
                     locationLabel = defaultLocation,
-                    rawFileName = file.name
+                    rawFileName = file.name,
+                    isLegacy = false,
+                    category = if (isAuto) CATEGORY_AUTO else CATEGORY_MANUAL
                 )
                 val idx = merged.size
                 merged.add(item)
@@ -165,21 +248,21 @@ object BackupSnapshotHelper {
         // 1. Internal DuoRhythm_Snapshots/
         val internalDir = getBackupDirectory(context)
         addLocalFiles(
-            internalDir.listFiles { f -> f.extension.equals("json", true) || f.name.endsWith(".duobak", true) },
+            internalDir.listFiles { f -> isBackupExtension(f.name) },
             defaultLocation = "App Snapshot"
         )
 
-        // 2. Legacy AutoBackups/
+        // 2. Legacy internal AutoBackups/
         val autoDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "AutoBackups")
         if (autoDir.exists()) {
             addLocalFiles(
-                autoDir.listFiles { f -> f.extension.equals("json", true) || f.name.endsWith(".duobak", true) },
+                autoDir.listFiles { f -> isBackupExtension(f.name) },
                 defaultLocation = "Auto Snapshot",
                 forceAuto = true
             )
         }
 
-        // 3. Public Download/DuoRhythm_Backups/ via MediaStore.Downloads (API 29+) or public File (API < 29)
+        // 3. Public Download/DuoRhythm_Backups/ (including Auto/, Manual/, and legacy root)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 val projection = arrayOf(
@@ -190,7 +273,7 @@ object BackupSnapshotHelper {
                     MediaStore.MediaColumns.RELATIVE_PATH
                 )
                 val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND (${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? OR ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?)"
-                val selectionArgs = arrayOf("%DuoRhythm_Backups%", "%.json", "%.duobak")
+                val selectionArgs = arrayOf("%$PUBLIC_ROOT_FOLDER%", "%.json", "%.duobak")
                 val sortOrder = "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
                 context.contentResolver.query(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI,
@@ -208,11 +291,31 @@ object BackupSnapshotHelper {
                     while (cursor.moveToNext()) {
                         val id = if (idCol >= 0) cursor.getLong(idCol) else continue
                         val name = if (nameCol >= 0) cursor.getString(nameCol) ?: "" else ""
-                        if (name.isBlank()) continue
-                        if (!name.endsWith(".json", true) && !name.endsWith(".duobak", true)) continue
-                        if (relCol >= 0) {
-                            val rel = cursor.getString(relCol) ?: ""
-                            if (rel.isNotBlank() && !rel.contains("DuoRhythm_Backups", ignoreCase = true)) continue
+                        if (name.isBlank() || !isBackupExtension(name)) continue
+                        val rel = if (relCol >= 0) cursor.getString(relCol) ?: "" else ""
+                        if (rel.isNotBlank() && !isInDuoRhythmBackupsPath(rel)) continue
+
+                        val inAutoFolder = isAutoSubfolderPath(rel)
+                        val inManualFolder = isManualSubfolderPath(rel)
+                        val isAutoEntry = inAutoFolder || isAutoFileName(name)
+                        val isManualEntry = !isAutoEntry && (inManualFolder || isManualFileName(name))
+                        val isLegacyEntry = !isAutoEntry && !isManualEntry && isLegacyRootFileName(name)
+
+                        val publicLocation = when {
+                            isAutoEntry -> "Downloads/Auto"
+                            isManualEntry -> "Downloads/Manual"
+                            isLegacyEntry -> "Downloads (Legacy)"
+                            else -> "Downloads/DuoRhythm_Backups"
+                        }
+                        val category = when {
+                            isAutoEntry -> CATEGORY_AUTO
+                            isLegacyEntry -> CATEGORY_LEGACY
+                            else -> CATEGORY_MANUAL
+                        }
+                        val displayName = when {
+                            isAutoEntry -> "Automatic Snapshot"
+                            isLegacyEntry -> "Legacy Backup"
+                            else -> "Manual Snapshot"
                         }
 
                         val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id)
@@ -225,7 +328,9 @@ object BackupSnapshotHelper {
                             if (existing.contentUri == null) {
                                 merged[existingIdx] = existing.copy(
                                     contentUri = uri,
-                                    locationLabel = "Synced • Downloads"
+                                    locationLabel = "Synced • $publicLocation",
+                                    isLegacy = existing.isLegacy || isLegacyEntry,
+                                    category = if (existing.isAuto || isAutoEntry) CATEGORY_AUTO else category
                                 )
                             }
                             continue
@@ -234,22 +339,23 @@ object BackupSnapshotHelper {
 
                         val sizeBytes = if (sizeCol >= 0 && !cursor.isNull(sizeCol)) cursor.getLong(sizeCol).coerceAtLeast(0L) else 0L
                         val modSec = if (modCol >= 0 && !cursor.isNull(modCol)) cursor.getLong(modCol) else 0L
-                        val modMillis = if (modSec > 10_000_000_000L) modSec else if (modSec > 0L) modSec * 1000L else System.currentTimeMillis()
-                        val isAuto = name.contains("Auto", ignoreCase = true)
+                        val modMillis = parseModMillis(modSec)
 
                         val idx = merged.size
                         merged.add(
                             SnapshotItem(
                                 file = null,
                                 contentUri = uri,
-                                displayName = if (isAuto) "Automatic Snapshot" else "Downloads Backup",
+                                displayName = displayName,
                                 formattedDate = sdf.format(Date(modMillis)),
                                 sizeBytes = sizeBytes,
                                 sizeFormatted = formatSize(sizeBytes),
                                 lastModified = modMillis,
-                                isAuto = isAuto,
-                                locationLabel = "Downloads/DuoRhythm_Backups",
-                                rawFileName = name
+                                isAuto = isAutoEntry,
+                                locationLabel = publicLocation,
+                                rawFileName = name,
+                                isLegacy = isLegacyEntry,
+                                category = category
                             )
                         )
                         if (tsKey != null) timestampToIndex[tsKey] = idx
@@ -258,31 +364,66 @@ object BackupSnapshotHelper {
             } catch (_: Throwable) {}
         } else {
             try {
-                val publicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "DuoRhythm_Backups")
-                if (publicDir.exists()) {
-                    publicDir.listFiles { f -> f.isFile && (f.extension.equals("json", true) || f.name.endsWith(".duobak", true)) }
+                val publicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), PUBLIC_ROOT_FOLDER)
+                val folders = listOf(
+                    Triple(File(publicDir, AUTO_SUBFOLDER), true, "Downloads/Auto"),
+                    Triple(File(publicDir, MANUAL_SUBFOLDER), false, "Downloads/Manual"),
+                    Triple(publicDir, false, "Downloads (Legacy)")
+                )
+                for ((folder, forceAuto, defaultLoc) in folders) {
+                    if (!folder.exists()) continue
+                    val isRootFolder = folder.absolutePath == publicDir.absolutePath
+                    folder.listFiles { f -> f.isFile && isBackupExtension(f.name) }
                         ?.sortedByDescending { it.lastModified() }
                         ?.forEach { file ->
                             if (file.length() <= 0L) return@forEach
+                            val isAutoEntry = forceAuto || isAutoFileName(file.name)
+                            val isManualEntry = !isAutoEntry && (!isRootFolder || isManualFileName(file.name))
+                            val isLegacyEntry = isRootFolder && !isAutoEntry && !isManualEntry
+                            val publicLocation = when {
+                                isAutoEntry -> "Downloads/Auto"
+                                isManualEntry -> "Downloads/Manual"
+                                else -> defaultLoc
+                            }
+                            val category = when {
+                                isAutoEntry -> CATEGORY_AUTO
+                                isLegacyEntry -> CATEGORY_LEGACY
+                                else -> CATEGORY_MANUAL
+                            }
                             val tsKey = extractTimestampKey(file.name)
-                            if (tsKey != null && timestampToIndex.containsKey(tsKey)) return@forEach
+                            if (tsKey != null && timestampToIndex.containsKey(tsKey)) {
+                                val existingIdx = timestampToIndex[tsKey]!!
+                                val existing = merged[existingIdx]
+                                if (existing.contentUri == null) {
+                                    merged[existingIdx] = existing.copy(
+                                        contentUri = Uri.fromFile(file),
+                                        locationLabel = "Synced • $publicLocation"
+                                    )
+                                }
+                                return@forEach
+                            }
                             if (!seenNames.add(file.name.lowercase(Locale.US))) return@forEach
                             val modTime = file.lastModified()
                             val sizeBytes = file.length()
-                            val isAuto = file.name.contains("Auto", ignoreCase = true)
                             val idx = merged.size
                             merged.add(
                                 SnapshotItem(
                                     file = file,
                                     contentUri = Uri.fromFile(file),
-                                    displayName = if (isAuto) "Automatic Snapshot" else "Downloads Backup",
+                                    displayName = when {
+                                        isAutoEntry -> "Automatic Snapshot"
+                                        isLegacyEntry -> "Legacy Backup"
+                                        else -> "Manual Snapshot"
+                                    },
                                     formattedDate = sdf.format(Date(modTime)),
                                     sizeBytes = sizeBytes,
                                     sizeFormatted = formatSize(sizeBytes),
                                     lastModified = modTime,
-                                    isAuto = isAuto,
-                                    locationLabel = "Downloads/DuoRhythm_Backups",
-                                    rawFileName = file.name
+                                    isAuto = isAutoEntry,
+                                    locationLabel = publicLocation,
+                                    rawFileName = file.name,
+                                    isLegacy = isLegacyEntry,
+                                    category = category
                                 )
                             )
                             if (tsKey != null) timestampToIndex[tsKey] = idx
@@ -314,35 +455,23 @@ object BackupSnapshotHelper {
                 return false
             }
 
-            // Retain latest 3 auto snapshots to match Settings summary copy
-            if (isAuto) {
-                val autoFiles = dir.listFiles { f -> f.isFile && f.name.startsWith("Auto_") }
-                    ?.sortedBy { it.lastModified() }
-                if (autoFiles != null && autoFiles.size > MAX_AUTO_SNAPSHOTS) {
-                    for (i in 0 until (autoFiles.size - MAX_AUTO_SNAPSHOTS)) {
-                        try { autoFiles[i].delete() } catch (_: Exception) {}
-                    }
-                }
-                val legacyAutoDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "AutoBackups")
-                if (legacyAutoDir.exists()) {
-                    val legacyFiles = legacyAutoDir.listFiles { f -> f.isFile && f.name.endsWith(".json", true) }
-                        ?.sortedBy { it.lastModified() }
-                    if (legacyFiles != null && legacyFiles.size > MAX_AUTO_SNAPSHOTS) {
-                        for (i in 0 until (legacyFiles.size - MAX_AUTO_SNAPSHOTS)) {
-                            try { legacyFiles[i].delete() } catch (_: Exception) {}
-                        }
-                    }
-                }
+            // Export to public Downloads/DuoRhythm_Backups/Auto or /Manual with distinct filenames
+            val publicFileName = if (isAuto) {
+                "DuoRhythm_Auto_${timestamp}.json"
+            } else {
+                "DuoRhythm_Manual_${timestamp}.json"
             }
-
-            // Public external export via MediaStore.Downloads on API 29+ (no raw File write fallback on Android 11+)
-            val publicFileName = "DuoRhythm_Backup_${timestamp}.json"
-            val publicUri = exportToPublicDownloads(context, jsonBackup, publicFileName)
+            val publicUri = exportToPublicDownloads(context, jsonBackup, publicFileName, isAuto = isAuto)
 
             val verified = file.exists() && file.length() > 0L &&
                 (publicUri != null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
             if (!verified) {
                 return false
+            }
+
+            // Prune ONLY after new snapshot + public export are both verified
+            if (isAuto) {
+                pruneAutoSnapshots(context, MAX_AUTO_SNAPSHOTS)
             }
 
             val now = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
@@ -353,6 +482,207 @@ object BackupSnapshotHelper {
         } catch (_: Exception) {
             false
         }
+    }
+
+    fun getExcessAutoBackupCount(context: Context, maxKeep: Int = MAX_AUTO_SNAPSHOTS): Int {
+        val keep = maxKeep.coerceAtLeast(1)
+        var excess = 0
+
+        val internalDir = getBackupDirectory(context)
+        val internalCount = internalDir.listFiles { f -> f.isFile && f.name.startsWith("Auto_") }?.size ?: 0
+        if (internalCount > keep) excess += (internalCount - keep)
+
+        val legacyAutoDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "AutoBackups")
+        if (legacyAutoDir.exists()) {
+            val legacyCount = legacyAutoDir.listFiles { f -> f.isFile && isBackupExtension(f.name) }?.size ?: 0
+            if (legacyCount > keep) excess += (legacyCount - keep)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val projection = arrayOf(
+                    MediaStore.MediaColumns._ID,
+                    MediaStore.MediaColumns.DISPLAY_NAME,
+                    MediaStore.MediaColumns.RELATIVE_PATH
+                )
+                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND (${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? OR ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?)"
+                val selectionArgs = arrayOf("%$PUBLIC_ROOT_FOLDER%", "%.json", "%.duobak")
+                context.contentResolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    null
+                )?.use { cursor ->
+                    val nameCol = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                    val relCol = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
+                    var pubAutoCount = 0
+                    while (cursor.moveToNext()) {
+                        val name = if (nameCol >= 0) cursor.getString(nameCol) ?: "" else ""
+                        val rel = if (relCol >= 0) cursor.getString(relCol) ?: "" else ""
+                        if (isInDuoRhythmBackupsPath(rel) && isBackupExtension(name) &&
+                            (isAutoSubfolderPath(rel) || isAutoFileName(name))
+                        ) {
+                            pubAutoCount++
+                        }
+                    }
+                    if (pubAutoCount > keep) excess += (pubAutoCount - keep)
+                }
+            } catch (_: Throwable) {}
+        } else {
+            val pubAutoDir = File(getPublicBackupDirectory(), AUTO_SUBFOLDER)
+            if (pubAutoDir.exists()) {
+                val pubAutoCount = pubAutoDir.listFiles { f -> f.isFile && isBackupExtension(f.name) }?.size ?: 0
+                if (pubAutoCount > keep) excess += (pubAutoCount - keep)
+            }
+        }
+        return excess
+    }
+
+    /**
+     * Retains only the newest [maxKeep] Auto snapshots across internal DuoRhythm_Snapshots/,
+     * legacy AutoBackups/, and public Downloads/DuoRhythm_Backups/Auto/.
+     * NEVER deletes Manual/ backups or ambiguous legacy root DuoRhythm_Backup_*.json files.
+     */
+    fun pruneAutoSnapshots(context: Context, maxKeep: Int = MAX_AUTO_SNAPSHOTS): CleanupSummary {
+        val keep = maxKeep.coerceAtLeast(1)
+        var deletedCount = 0
+        var failedCount = 0
+        val skippedUris = mutableListOf<Uri>()
+
+        // 1. Internal DuoRhythm_Snapshots/Auto_*
+        val internalDir = getBackupDirectory(context)
+        val internalAuto = internalDir.listFiles { f -> f.isFile && f.name.startsWith("Auto_") }
+            ?.sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
+        if (internalAuto != null && internalAuto.size > keep) {
+            for (i in keep until internalAuto.size) {
+                try {
+                    if (internalAuto[i].delete()) deletedCount++ else failedCount++
+                } catch (_: Exception) {
+                    failedCount++
+                }
+            }
+        }
+
+        // 2. Legacy internal AutoBackups/*.json
+        val legacyAutoDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "AutoBackups")
+        if (legacyAutoDir.exists()) {
+            val legacyFiles = legacyAutoDir.listFiles { f -> f.isFile && isBackupExtension(f.name) }
+                ?.sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
+            if (legacyFiles != null && legacyFiles.size > keep) {
+                for (i in keep until legacyFiles.size) {
+                    try {
+                        if (legacyFiles[i].delete()) deletedCount++ else failedCount++
+                    } catch (_: Exception) {
+                        failedCount++
+                    }
+                }
+            }
+        }
+
+        // 3. Public Downloads/DuoRhythm_Backups/Auto/ ONLY
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                data class AutoMediaRow(val id: Long, val modMillis: Long, val name: String, val uri: Uri)
+                val rows = mutableListOf<AutoMediaRow>()
+                val projection = arrayOf(
+                    MediaStore.MediaColumns._ID,
+                    MediaStore.MediaColumns.DISPLAY_NAME,
+                    MediaStore.MediaColumns.DATE_MODIFIED,
+                    MediaStore.MediaColumns.RELATIVE_PATH
+                )
+                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND (${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? OR ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?)"
+                val selectionArgs = arrayOf("%$PUBLIC_ROOT_FOLDER%", "%.json", "%.duobak")
+                val sortOrder = "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
+                context.contentResolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    sortOrder
+                )?.use { cursor ->
+                    val idCol = cursor.getColumnIndex(MediaStore.MediaColumns._ID)
+                    val nameCol = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                    val modCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
+                    val relCol = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
+                    while (cursor.moveToNext()) {
+                        val id = if (idCol >= 0) cursor.getLong(idCol) else continue
+                        val name = if (nameCol >= 0) cursor.getString(nameCol) ?: "" else ""
+                        val rel = if (relCol >= 0) cursor.getString(relCol) ?: "" else ""
+                        if (!isBackupExtension(name)) continue
+                        if (rel.isNotBlank() && !isInDuoRhythmBackupsPath(rel)) continue
+                        // Strict Auto-only filter: never touch Manual/ or root DuoRhythm_Backup_*.json
+                        val isStrictAuto = isAutoSubfolderPath(rel) || isAutoFileName(name)
+                        if (!isStrictAuto) continue
+                        val modSec = if (modCol >= 0 && !cursor.isNull(modCol)) cursor.getLong(modCol) else 0L
+                        val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id)
+                        rows.add(AutoMediaRow(id, parseModMillis(modSec), name, uri))
+                    }
+                }
+                val sorted = rows.sortedWith(
+                    compareByDescending<AutoMediaRow> { it.modMillis }
+                        .thenByDescending { it.name }
+                        .thenByDescending { it.id }
+                )
+                if (sorted.size > keep) {
+                    for (i in keep until sorted.size) {
+                        val targetUri = sorted[i].uri
+                        try {
+                            if (context.contentResolver.delete(targetUri, null, null) > 0) {
+                                deletedCount++
+                            } else {
+                                failedCount++
+                            }
+                        } catch (_: SecurityException) {
+                            skippedUris.add(targetUri)
+                        } catch (_: Exception) {
+                            failedCount++
+                        }
+                    }
+                }
+            } catch (_: Throwable) {}
+        } else {
+            try {
+                val pubAutoDir = File(getPublicBackupDirectory(), AUTO_SUBFOLDER)
+                if (pubAutoDir.exists()) {
+                    val pubAutoFiles = pubAutoDir.listFiles { f -> f.isFile && isBackupExtension(f.name) }
+                        ?.sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
+                    if (pubAutoFiles != null && pubAutoFiles.size > keep) {
+                        for (i in keep until pubAutoFiles.size) {
+                            try {
+                                if (pubAutoFiles[i].delete()) deletedCount++ else failedCount++
+                            } catch (_: Exception) {
+                                failedCount++
+                            }
+                        }
+                    }
+                }
+            } catch (_: Throwable) {}
+        }
+
+        return CleanupSummary(
+            deletedCount = deletedCount,
+            skippedUris = skippedUris,
+            failedCount = failedCount
+        )
+    }
+
+    fun getLegacyRootBackups(context: Context): List<SnapshotItem> {
+        return listAvailableSnapshots(context).filter { it.isLegacy }
+    }
+
+    fun cleanupLegacyRootBackups(context: Context): CleanupSummary {
+        var deletedCount = 0
+        var failedCount = 0
+        val skippedUris = mutableListOf<Uri>()
+        for (item in getLegacyRootBackups(context)) {
+            when (val res = deleteSnapshotDetailed(context, item)) {
+                is SnapshotDeleteResult.Deleted -> deletedCount++
+                is SnapshotDeleteResult.NeedsPermission -> skippedUris.addAll(res.uris)
+                is SnapshotDeleteResult.Failed -> failedCount++
+            }
+        }
+        return CleanupSummary(deletedCount, skippedUris.distinct(), failedCount)
     }
 
     fun restoreSnapshot(context: Context, item: SnapshotItem): Boolean {
@@ -409,69 +739,138 @@ object BackupSnapshotHelper {
         return success
     }
 
-    fun deleteSnapshot(context: Context, item: SnapshotItem): Boolean {
+    fun deleteSnapshotDetailed(context: Context, item: SnapshotItem): SnapshotDeleteResult {
         var deletedAny = false
-        item.file?.let { f ->
-            if (deleteSnapshot(context, f)) {
-                deletedAny = true
+        val permissionUris = mutableListOf<Uri>()
+
+        val itemFile = item.file
+        if (itemFile != null) {
+            val fileRes = deleteSnapshotFileDetailed(context, itemFile)
+            if (fileRes is SnapshotDeleteResult.Deleted) deletedAny = true
+            if (fileRes is SnapshotDeleteResult.NeedsPermission) permissionUris.addAll(fileRes.uris)
+        }
+        val uri = item.contentUri
+        if (uri != null) {
+            if (uri.scheme == "file") {
+                try {
+                    val path = uri.path
+                    if (path != null && File(path).exists() && File(path).delete()) {
+                        deletedAny = true
+                    }
+                } catch (_: Exception) {}
+            } else {
+                try {
+                    if (context.contentResolver.delete(uri, null, null) > 0) {
+                        deletedAny = true
+                    }
+                } catch (_: SecurityException) {
+                    permissionUris.add(uri)
+                } catch (_: Exception) {}
             }
         }
-        item.contentUri?.let { uri ->
-            try {
-                if (context.contentResolver.delete(uri, null, null) > 0) {
-                    deletedAny = true
-                }
-            } catch (_: SecurityException) {
-            } catch (_: Exception) {}
+
+        val distinctUris = permissionUris.distinct()
+        return when {
+            distinctUris.isNotEmpty() -> SnapshotDeleteResult.NeedsPermission(distinctUris)
+            deletedAny -> SnapshotDeleteResult.Deleted
+            else -> SnapshotDeleteResult.Failed
         }
-        return deletedAny
+    }
+
+    fun deleteSnapshot(context: Context, item: SnapshotItem): Boolean {
+        return deleteSnapshotDetailed(context, item) is SnapshotDeleteResult.Deleted
     }
 
     fun deleteSnapshot(file: File): Boolean = deleteSnapshot(null, file)
 
     fun deleteSnapshot(context: Context?, file: File): Boolean {
+        return deleteSnapshotFileDetailed(context, file) is SnapshotDeleteResult.Deleted
+    }
+
+    private fun deleteSnapshotFileDetailed(context: Context?, file: File): SnapshotDeleteResult {
         var deletedInternal = false
+        val permissionUris = mutableListOf<Uri>()
+
         try {
-            deletedInternal = file.delete()
+            if (file.exists()) {
+                deletedInternal = file.delete()
+            }
         } catch (_: Exception) {}
 
-        // Match public backup file name in Downloads/DuoRhythm_Backups/
+        // Match matching public backup files in Auto/, Manual/, and legacy root DuoRhythm_Backups/
         try {
             val timestamp = extractTimestampKey(file.name) ?: ""
             if (timestamp.isNotBlank()) {
-                val publicTargetName = "DuoRhythm_Backup_${timestamp}.json"
+                val targetNames = setOf(
+                    "DuoRhythm_Auto_${timestamp}.json",
+                    "DuoRhythm_Manual_${timestamp}.json",
+                    "DuoRhythm_Backup_${timestamp}.json"
+                )
 
-                try {
-                    val publicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "DuoRhythm_Backups")
-                    val publicFile = File(publicDir, publicTargetName)
-                    if (publicFile.exists()) {
-                        publicFile.delete()
+                val publicRoot = try {
+                    File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), PUBLIC_ROOT_FOLDER)
+                } catch (_: Exception) {
+                    null
+                }
+                if (publicRoot != null) {
+                    val folders = listOf(
+                        File(publicRoot, AUTO_SUBFOLDER),
+                        File(publicRoot, MANUAL_SUBFOLDER),
+                        publicRoot
+                    )
+                    for (folder in folders) {
+                        for (name in targetNames) {
+                            try {
+                                val candidate = File(folder, name)
+                                if (candidate.exists()) {
+                                    if (candidate.delete()) deletedInternal = true
+                                }
+                            } catch (_: Exception) {}
+                        }
                     }
-                } catch (_: Exception) {}
+                }
 
                 if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     try {
-                        val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME)
-                        val selection = "${MediaStore.MediaColumns.DISPLAY_NAME} = ?"
-                        val selectionArgs = arrayOf(publicTargetName)
+                        val projection = arrayOf(
+                            MediaStore.MediaColumns._ID,
+                            MediaStore.MediaColumns.DISPLAY_NAME,
+                            MediaStore.MediaColumns.RELATIVE_PATH
+                        )
+                        val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND (${MediaStore.MediaColumns.DISPLAY_NAME} = ? OR ${MediaStore.MediaColumns.DISPLAY_NAME} = ? OR ${MediaStore.MediaColumns.DISPLAY_NAME} = ?)"
+                        val args = arrayOf(
+                            "%$PUBLIC_ROOT_FOLDER%",
+                            "DuoRhythm_Auto_${timestamp}.json",
+                            "DuoRhythm_Manual_${timestamp}.json",
+                            "DuoRhythm_Backup_${timestamp}.json"
+                        )
                         context.contentResolver.query(
                             MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                             projection,
                             selection,
-                            selectionArgs,
+                            args,
                             null
                         )?.use { cursor ->
                             val idCol = cursor.getColumnIndex(MediaStore.MediaColumns._ID)
+                            val nameCol = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                            val relCol = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
                             if (idCol >= 0) {
                                 while (cursor.moveToNext()) {
                                     val id = cursor.getLong(idCol)
+                                    val name = if (nameCol >= 0) cursor.getString(nameCol) ?: "" else ""
+                                    val rel = if (relCol >= 0) cursor.getString(relCol) ?: "" else ""
+                                    if (rel.isNotBlank() && !isInDuoRhythmBackupsPath(rel)) continue
+                                    if (name !in targetNames) continue
                                     val uri = ContentUris.withAppendedId(
                                         MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                                         id
                                     )
                                     try {
-                                        context.contentResolver.delete(uri, null, null)
+                                        if (context.contentResolver.delete(uri, null, null) > 0) {
+                                            deletedInternal = true
+                                        }
                                     } catch (_: SecurityException) {
+                                        permissionUris.add(uri)
                                     } catch (_: Exception) {}
                                 }
                             }
@@ -481,6 +880,11 @@ object BackupSnapshotHelper {
             }
         } catch (_: Exception) {}
 
-        return deletedInternal
+        val distinctUris = permissionUris.distinct()
+        return when {
+            distinctUris.isNotEmpty() -> SnapshotDeleteResult.NeedsPermission(distinctUris)
+            deletedInternal -> SnapshotDeleteResult.Deleted
+            else -> SnapshotDeleteResult.Failed
+        }
     }
 }

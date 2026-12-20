@@ -49,3 +49,8 @@ attachments/
 
 # Temporary local audit reports
 *_audit.md
+
+# Encrypted / compressed local backup archives
+*.enc
+*.tgz
+*.tar.gz

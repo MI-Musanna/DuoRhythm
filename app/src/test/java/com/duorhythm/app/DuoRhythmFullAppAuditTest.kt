@@ -2000,8 +2000,8 @@ class DuoRhythmFullAppAuditTest {
                 subjectName = "Slot2 Physics",
                 room = "202",
                 dayOfWeek = todayDbDay,
-                startTime = "11:00 AM",
-                endTime = "12:00 PM"
+                startTime = "10:30 PM",
+                endTime = "11:30 PM"
             )
         )
         ProfileManager.setActiveProfileId(context, 2L)
@@ -2206,7 +2206,7 @@ class DuoRhythmFullAppAuditTest {
         val publicItem = discovered.firstOrNull { it.rawFileName == preExistingName }
         assertNotNull("listAvailableSnapshots must discover $preExistingName from MediaStore.Downloads", publicItem)
         assertNotNull(publicItem!!.contentUri)
-        assertEquals("Downloads/DuoRhythm_Backups", publicItem.locationLabel)
+        assertEquals("Downloads/Manual", publicItem.locationLabel)
 
         assertTrue("Restoring public MediaStore snapshot onto wiped DB must succeed", BackupSnapshotHelper.restoreSnapshot(context, publicItem))
 
@@ -3023,6 +3023,7 @@ class DuoRhythmFullAppAuditTest {
         val plus5Cal = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 5) }
         val plus5Str = sdf.format(plus5Cal.time)
 
+        ProfileManager.setActiveProfileId(context, 1L)
         com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
             context = context,
             profileId = 1L,
@@ -3305,6 +3306,153 @@ class DuoRhythmFullAppAuditTest {
         assertFalse(condensed.contains("Verification"))
         assertFalse(condensed.contains("versionCode"))
         assertFalse(condensed.contains("EffectiveScheduleResolver"))
+    }
+
+    @Test
+    fun audit47_v187_backupSubfoldersRetentionMonthlyIntervalAndCleanup() {
+        // 1. Verify all 5 interval options (6h, 12h, 1 Day, 1 Week, 1 Month) and exact labels in SettingsActivity
+        val settingsController = org.robolectric.Robolectric.buildActivity(
+            com.duorhythm.app.ui.settings.SettingsActivity::class.java
+        )
+        val settings = settingsController.get()
+        assertTrue(
+            "Interval hours must be [6, 12, 24, 168, 720]",
+            settings.backupIntervalHours.contentEquals(intArrayOf(6, 12, 24, 168, 720))
+        )
+        assertTrue(
+            "Interval labels must match exact 5 options",
+            settings.backupIntervalLabels.contentEquals(
+                arrayOf(
+                    "Every 6 Hours",
+                    "Every 12 Hours",
+                    "Daily (1 Day)",
+                    "Weekly (1 Week)",
+                    "Monthly (1 Month)"
+                )
+            )
+        )
+        assertEquals("Every 6 Hours", settings.getBackupIntervalLabel(6))
+        assertEquals("Every 12 Hours", settings.getBackupIntervalLabel(12))
+        assertEquals("Daily (1 Day)", settings.getBackupIntervalLabel(24))
+        assertEquals("Weekly (1 Week)", settings.getBackupIntervalLabel(168))
+        assertEquals("Monthly (1 Month)", settings.getBackupIntervalLabel(720))
+        assertEquals("Daily (1 Day)", settings.getBackupIntervalLabel(999))
+
+        // Verify AutoBackupWorker builds exact 6h, 12h, 24h, 168h, and 720h requests without clamping
+        for (hours in intArrayOf(6, 12, 24, 168, 720)) {
+            val req = com.duorhythm.app.worker.AutoBackupWorker.buildPeriodicRequest(hours)
+            assertEquals(
+                "Interval duration for ${hours}h must not be clamped",
+                hours.toLong() * 3600L * 1000L,
+                req.workSpec.intervalDuration
+            )
+            assertEquals(
+                "Initial delay for ${hours}h must match interval",
+                hours.toLong() * 3600L * 1000L,
+                req.workSpec.initialDelay
+            )
+        }
+
+        // 2. Verify extractTimestampKey deduplicates Auto_Snapshot_ <-> DuoRhythm_Auto_ and Manual_Snapshot_ <-> DuoRhythm_Manual_
+        val ts = "20261220_120000"
+        assertEquals(ts, BackupSnapshotHelper.extractTimestampKey("Auto_Snapshot_${ts}.json"))
+        assertEquals(ts, BackupSnapshotHelper.extractTimestampKey("DuoRhythm_Auto_${ts}.json"))
+        assertEquals(ts, BackupSnapshotHelper.extractTimestampKey("Manual_Snapshot_${ts}.json"))
+        assertEquals(ts, BackupSnapshotHelper.extractTimestampKey("DuoRhythm_Manual_${ts}.json"))
+        assertEquals(ts, BackupSnapshotHelper.extractTimestampKey("DuoRhythm_Backup_${ts}.json"))
+
+        // 3. Seed 5 Auto (internal + public Auto/), 2 Manual (public Manual/), and 2 Legacy root (Download/DuoRhythm_Backups/)
+        val internalDir = BackupSnapshotHelper.getBackupDirectory(context)
+        internalDir.listFiles()?.forEach { it.delete() }
+        fakeMediaProvider.clear()
+
+        val payload = "{\"profiles\": [{\"id\": 1}]}"
+        for (i in 1..5) {
+            val stamp = "20261220_01000$i"
+            File(internalDir, "Auto_Snapshot_${stamp}.json").apply {
+                writeText(payload)
+                setLastModified(10_000L * i)
+            }
+            assertNotNull(
+                BackupSnapshotHelper.exportToPublicDownloads(
+                    context,
+                    payload,
+                    "DuoRhythm_Auto_${stamp}.json",
+                    isAuto = true
+                )
+            )
+        }
+        for (i in 1..2) {
+            val stamp = "20261220_02000$i"
+            assertNotNull(
+                BackupSnapshotHelper.exportToPublicDownloads(
+                    context,
+                    payload,
+                    "DuoRhythm_Manual_${stamp}.json",
+                    isAuto = false
+                )
+            )
+        }
+        // Insert 2 legacy root-level DuoRhythm_Backup_*.json rows directly into root Download/DuoRhythm_Backups
+        for (i in 1..2) {
+            val legacyName = "DuoRhythm_Backup_20261101_03000$i.json"
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, legacyName)
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/DuoRhythm_Backups")
+            }
+            val uri = context.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            assertNotNull(uri)
+            context.contentResolver.openOutputStream(uri!!)?.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        }
+
+        // Verify listAvailableSnapshots deduplicates internal+public pairs & classifies AUTO / MANUAL / LEGACY accurately
+        val beforeList = BackupSnapshotHelper.listAvailableSnapshots(context)
+        assertEquals("Should list 5 deduped Auto + 2 Manual + 2 Legacy = 9 items", 9, beforeList.size)
+        val autoItemsBefore = beforeList.filter { it.category == BackupSnapshotHelper.CATEGORY_AUTO }
+        val manualItemsBefore = beforeList.filter { it.category == BackupSnapshotHelper.CATEGORY_MANUAL }
+        val legacyItemsBefore = beforeList.filter { it.category == BackupSnapshotHelper.CATEGORY_LEGACY }
+        assertEquals(5, autoItemsBefore.size)
+        assertTrue(autoItemsBefore.all { it.isAuto && it.locationLabel.contains("Downloads/Auto") })
+        assertEquals(2, manualItemsBefore.size)
+        assertTrue(manualItemsBefore.all { !it.isAuto && it.locationLabel == "Downloads/Manual" })
+        assertEquals(2, legacyItemsBefore.size)
+        assertTrue(legacyItemsBefore.all { it.isLegacy && it.locationLabel == "Downloads (Legacy)" })
+
+        // Prune auto snapshots -> keeps strictly newest 3 Auto, leaves both Manual & both Legacy untouched
+        val pruneSummary = BackupSnapshotHelper.pruneAutoSnapshots(context, maxKeep = 3)
+        assertEquals("Should delete 2 internal + 2 public = 4 old auto files", 4, pruneSummary.deletedCount)
+        assertTrue(pruneSummary.skippedUris.isEmpty())
+
+        val afterPruneList = BackupSnapshotHelper.listAvailableSnapshots(context)
+        val autoAfter = afterPruneList.filter { it.category == BackupSnapshotHelper.CATEGORY_AUTO }
+        val manualAfter = afterPruneList.filter { it.category == BackupSnapshotHelper.CATEGORY_MANUAL }
+        val legacyAfter = afterPruneList.filter { it.category == BackupSnapshotHelper.CATEGORY_LEGACY }
+        assertEquals(3, autoAfter.size)
+        assertTrue(autoAfter.all { it.rawFileName.endsWith("010003.json") || it.rawFileName.endsWith("010004.json") || it.rawFileName.endsWith("010005.json") })
+        assertEquals(2, manualAfter.size)
+        assertEquals(2, legacyAfter.size)
+
+        // Explicit legacy cleanup removes ONLY the 2 legacy root files
+        val legacySummary = BackupSnapshotHelper.cleanupLegacyRootBackups(context)
+        assertEquals(2, legacySummary.deletedCount)
+        val finalItems = BackupSnapshotHelper.listAvailableSnapshots(context)
+        assertEquals(3, finalItems.count { it.category == BackupSnapshotHelper.CATEGORY_AUTO })
+        assertEquals(2, finalItems.count { it.category == BackupSnapshotHelper.CATEGORY_MANUAL })
+        assertEquals(0, finalItems.count { it.category == BackupSnapshotHelper.CATEGORY_LEGACY })
+
+        // 4. Verify updated Settings & Snapshot item layouts inflate cleanly
+        val inflater = android.view.LayoutInflater.from(
+            androidx.appcompat.view.ContextThemeWrapper(context, R.style.Theme_DuoRhythm)
+        )
+        val settingsView = inflater.inflate(R.layout.activity_settings, null)
+        assertNotNull(settingsView.findViewById(R.id.btnCleanupBackups))
+        assertEquals(
+            "Daily (1 Day)",
+            settingsView.findViewById<android.widget.TextView>(R.id.tvBackupInterval)?.text?.toString()
+        )
+        val snapshotItemView = inflater.inflate(R.layout.item_backup_snapshot, null)
+        assertNotNull(snapshotItemView.findViewById(R.id.tvSnapshotBadge))
     }
 
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {

@@ -1,6 +1,8 @@
 package com.duorhythm.app.ui.settings
 
+import android.app.Activity
 import android.app.AlertDialog
+import android.app.RecoverableSecurityException
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -8,15 +10,18 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -135,6 +140,18 @@ class SettingsActivity : AppCompatActivity() {
     private val searchableItems = mutableListOf<SettingSearchItem>()
 
     private var selectedSlots: List<Int> = listOf(1, 2, 3)
+
+    private val deletePermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        updateBackupUI()
+        loadSavedSnapshots()
+        if (result.resultCode == Activity.RESULT_OK) {
+            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Selected backup files removed from Downloads.")
+        } else {
+            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Cleanup canceled — Downloads files kept.")
+        }
+    }
 
     private val exportBackupLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -745,20 +762,23 @@ class SettingsActivity : AppCompatActivity() {
         AnimationUtils.rotateChevron(chevronView, isExpanding)
     }
 
-    private val backupIntervalLabels = arrayOf(
+    internal val backupIntervalLabels = arrayOf(
         "Every 6 Hours",
         "Every 12 Hours",
-        "Every 24 Hours (Default)",
-        "Every 1 Week"
+        "Daily (1 Day)",
+        "Weekly (1 Week)",
+        "Monthly (1 Month)"
     )
-    private val backupIntervalHours = intArrayOf(6, 12, 24, 168)
+    internal val backupIntervalHours = intArrayOf(6, 12, 24, 168, 720)
 
-    private fun getBackupIntervalLabel(hours: Int): String {
+    internal fun getBackupIntervalLabel(hours: Int): String {
         return when (hours) {
             6 -> "Every 6 Hours"
             12 -> "Every 12 Hours"
-            168 -> "Every 1 Week"
-            else -> "Every 24 Hours (Default)"
+            24 -> "Daily (1 Day)"
+            168 -> "Weekly (1 Week)"
+            720 -> "Monthly (1 Month)"
+            else -> "Daily (1 Day)"
         }
     }
 
@@ -1461,16 +1481,128 @@ class SettingsActivity : AppCompatActivity() {
             loadSavedSnapshots()
         }
 
+        binding.btnCleanupBackups.setOnClickListener {
+            showCleanupBackupsDialog()
+        }
+
         binding.btnCreateBackup.setOnClickListener {
             val saved = BackupSnapshotHelper.createInstantSnapshot(this, isAuto = false)
             updateBackupUI()
             loadSavedSnapshots()
             if (saved) {
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Backup exported to Downloads/DuoRhythm_Backups/")
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Backup exported to Downloads/DuoRhythm_Backups/Manual/")
             } else {
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Failed to save local backup snapshot.")
             }
         }
+    }
+
+    private fun requestMediaStoreDeletePermission(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val pendingIntent = MediaStore.createDeleteRequest(contentResolver, uris)
+                deletePermissionLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+            } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+                try {
+                    contentResolver.delete(uris.first(), null, null)
+                    updateBackupUI()
+                    loadSavedSnapshots()
+                } catch (rse: RecoverableSecurityException) {
+                    val sender = rse.userAction.actionIntent.intentSender
+                    deletePermissionLauncher.launch(IntentSenderRequest.Builder(sender).build())
+                }
+            } else {
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Could not delete selected backup files.")
+            }
+        } catch (e: Exception) {
+            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Permission prompt failed: ${e.message ?: "Unable to delete"}")
+        }
+    }
+
+    private fun showCleanupBackupsDialog() {
+        val excessAuto = BackupSnapshotHelper.getExcessAutoBackupCount(this, BackupSnapshotHelper.MAX_AUTO_SNAPSHOTS)
+        val legacyBackups = BackupSnapshotHelper.getLegacyRootBackups(this)
+        val legacyBytes = legacyBackups.sumOf { it.sizeBytes }
+        val legacySizeLabel = BackupSnapshotHelper.formatSize(legacyBytes)
+
+        if (excessAuto == 0 && legacyBackups.isEmpty()) {
+            com.duorhythm.app.ui.custom.DuoAlertBanner.show(
+                this,
+                "Already clean — keeping latest ${BackupSnapshotHelper.MAX_AUTO_SNAPSHOTS} auto backups."
+            )
+            return
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padH = (20 * resources.displayMetrics.density).toInt()
+            val padV = (12 * resources.displayMetrics.density).toInt()
+            setPadding(padH, padV, padH, 0)
+        }
+        val summaryText = TextView(this).apply {
+            text = if (excessAuto > 0) {
+                "Remove $excessAuto old automatic backup${if (excessAuto == 1) "" else "s"} (keeps latest ${BackupSnapshotHelper.MAX_AUTO_SNAPSHOTS}). Manual backups are never deleted automatically."
+            } else {
+                "Auto backups are already within the latest ${BackupSnapshotHelper.MAX_AUTO_SNAPSHOTS} limit."
+            }
+            setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = 13.5f
+        }
+        container.addView(summaryText)
+
+        val cbIncludeLegacy = if (legacyBackups.isNotEmpty()) {
+            CheckBox(this).apply {
+                text = "Also remove ${legacyBackups.size} legacy root backup${if (legacyBackups.size == 1) "" else "s"} ($legacySizeLabel)"
+                isChecked = false
+                setTextColor(Color.parseColor("#FCD34D"))
+                buttonTintList = ColorStateList.valueOf(Color.parseColor("#F59E0B"))
+                val top = (12 * resources.displayMetrics.density).toInt()
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = top }
+            }.also { container.addView(it) }
+        } else {
+            null
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Clean Up Old Backups")
+            .setView(container)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Clean Up") { _, _ ->
+                val autoSummary = BackupSnapshotHelper.pruneAutoSnapshots(this, BackupSnapshotHelper.MAX_AUTO_SNAPSHOTS)
+                val legacySummary = if (cbIncludeLegacy?.isChecked == true) {
+                    BackupSnapshotHelper.cleanupLegacyRootBackups(this)
+                } else {
+                    BackupSnapshotHelper.CleanupSummary(0, emptyList(), 0)
+                }
+                val totalDeleted = autoSummary.deletedCount + legacySummary.deletedCount
+                val totalFailed = autoSummary.failedCount + legacySummary.failedCount
+                val permissionUris = (autoSummary.skippedUris + legacySummary.skippedUris).distinct()
+
+                updateBackupUI()
+                loadSavedSnapshots()
+
+                if (permissionUris.isNotEmpty()) {
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(
+                        this,
+                        "Deleted $totalDeleted • Requesting permission for ${permissionUris.size} older file${if (permissionUris.size == 1) "" else "s"}."
+                    )
+                    requestMediaStoreDeletePermission(permissionUris)
+                } else if (totalDeleted > 0) {
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(
+                        this,
+                        "Cleaned up $totalDeleted old backup${if (totalDeleted == 1) "" else "s"}."
+                    )
+                } else if (totalFailed > 0) {
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Could not remove old backups.")
+                } else {
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "No old backups needed cleanup.")
+                }
+            }
+            .show()
     }
 
     private fun loadSavedSnapshots() {
@@ -1504,13 +1636,30 @@ class SettingsActivity : AppCompatActivity() {
                     v.findViewById<TextView>(R.id.tvSnapshotTitle).text = item.displayName
                     v.findViewById<TextView>(R.id.tvSnapshotDate).text = "${item.formattedDate} • ${item.sizeFormatted} • ${item.locationLabel}"
 
+                    val tvBadge = v.findViewById<TextView>(R.id.tvSnapshotBadge)
                     val icon = v.findViewById<ImageView>(R.id.ivSnapshotType)
-                    if (item.isAuto) {
-                        icon.setImageResource(R.drawable.ic_schedule)
-                        icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
-                    } else {
-                        icon.setImageResource(R.drawable.ic_save)
-                        icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#10B981"))
+                    when (item.category) {
+                        BackupSnapshotHelper.CATEGORY_AUTO -> {
+                            tvBadge?.text = "AUTO"
+                            tvBadge?.setTextColor(Color.parseColor("#7DD3FC"))
+                            tvBadge?.setBackgroundResource(R.drawable.bg_version_pill_outline)
+                            icon.setImageResource(R.drawable.ic_schedule)
+                            icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                        }
+                        BackupSnapshotHelper.CATEGORY_LEGACY -> {
+                            tvBadge?.text = "LEGACY"
+                            tvBadge?.setTextColor(Color.parseColor("#FCD34D"))
+                            tvBadge?.setBackgroundResource(R.drawable.bg_status_pill_amber)
+                            icon.setImageResource(R.drawable.ic_history)
+                            icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#F59E0B"))
+                        }
+                        else -> {
+                            tvBadge?.text = "MANUAL"
+                            tvBadge?.setTextColor(Color.parseColor("#6EE7B7"))
+                            tvBadge?.setBackgroundResource(R.drawable.bg_status_pill_emerald)
+                            icon.setImageResource(R.drawable.ic_save)
+                            icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#10B981"))
+                        }
                     }
 
                     // 1-Tap Direct Restore Action
@@ -1541,16 +1690,29 @@ class SettingsActivity : AppCompatActivity() {
                         }
                     }
 
-                    // Delete Action with Confirmation Dialog & Two-Way Sync
+                    // Delete Action with Confirmation Dialog & Accurate Scoped Storage Feedback
                     v.findViewById<View>(R.id.btnDeleteSnapshot).setOnClickListener {
                         androidx.appcompat.app.AlertDialog.Builder(this@SettingsActivity)
                             .setTitle("Delete Backup Snapshot?")
-                            .setMessage("Permanently delete snapshot (${item.formattedDate}) and its matching public export from Downloads/DuoRhythm_Backups/?")
+                            .setMessage("Permanently delete snapshot (${item.formattedDate}) and its matching export from ${item.locationLabel}?")
                             .setPositiveButton("Delete") { _, _ ->
-                                BackupSnapshotHelper.deleteSnapshot(this@SettingsActivity, item)
-                                updateBackupUI()
-                                loadSavedSnapshots()
-                                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Snapshot deleted.")
+                                when (val result = BackupSnapshotHelper.deleteSnapshotDetailed(this@SettingsActivity, item)) {
+                                    is BackupSnapshotHelper.SnapshotDeleteResult.Deleted -> {
+                                        updateBackupUI()
+                                        loadSavedSnapshots()
+                                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Snapshot deleted.")
+                                    }
+                                    is BackupSnapshotHelper.SnapshotDeleteResult.NeedsPermission -> {
+                                        updateBackupUI()
+                                        loadSavedSnapshots()
+                                        requestMediaStoreDeletePermission(result.uris)
+                                    }
+                                    is BackupSnapshotHelper.SnapshotDeleteResult.Failed -> {
+                                        updateBackupUI()
+                                        loadSavedSnapshots()
+                                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Could not delete snapshot.")
+                                    }
+                                }
                             }
                             .setNegativeButton("Cancel", null)
                             .show()
