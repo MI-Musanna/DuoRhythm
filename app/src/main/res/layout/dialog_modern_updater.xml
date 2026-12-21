@@ -65,7 +65,7 @@
                     android:layout_marginTop="2dp"
                     android:fontFeatureSettings="tnum"
                     android:gravity="center"
-                    android:text="Installed: v1.8.6-beta"
+                    android:text="Installed: v2.0.0"
                     android:textColor="#94A3B8"
                     android:textSize="11.5sp" />
             </LinearLayout>
@@ -81,12 +81,54 @@
                 app:tint="#64748B" />
         </LinearLayout>
 
+        <!-- Dual-Channel Segmented Toggle: Stable | Beta Preview -->
+        <LinearLayout
+            android:id="@+id/layoutChannelToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_inset_changelog_card"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <TextView
+                android:id="@+id/btnChannelStable"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_version_pill_outline"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="8dp"
+                android:text="Stable"
+                android:textColor="#7DD3FC"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnChannelBeta"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="8dp"
+                android:text="Beta Preview"
+                android:textColor="#94A3B8"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <!-- Compact Single Info Strip with Inline Unified Status Pill -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardBetaTrack"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="10dp"
             app:cardBackgroundColor="#111A2E"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
@@ -112,7 +154,7 @@
                         android:id="@+id/tvBetaLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Official Release"
+                        android:text="Official Stable"
                         android:textColor="#F8FAFC"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
@@ -124,7 +166,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFeatureSettings="tnum"
                         android:singleLine="true"
-                        android:text="v1.8.6-beta • Installed"
+                        android:text="v2.0.0 • Installed"
                         android:textColor="#94A3B8"
                         android:textSize="12sp" />
                 </LinearLayout>

@@ -1406,23 +1406,24 @@ class DuoRhythmFullAppAuditTest {
             <?xml version="1.0" encoding="UTF-8"?>
             <feed xmlns="http://www.w3.org/2005/Atom">
               <entry>
-                <id>tag:github.com,2008:Repository/12345/v1.7.3.3-beta</id>
-                <link rel="alternate" type="text/html" href="https://github.com/MI-Musanna/DuoRhythm/releases/tag/v1.7.3.3-beta"/>
-                <title>DuoRhythm v1.7.3.3-beta</title>
-                <content type="html">&lt;p&gt;Release 1.7.3.3-beta highlights&lt;/p&gt;</content>
+                <id>tag:github.com,2008:Repository/12345/v2.0.0</id>
+                <link rel="alternate" type="text/html" href="https://github.com/MI-Musanna/DuoRhythm/releases/tag/v2.0.0"/>
+                <title>DuoRhythm v2.0.0</title>
+                <content type="html">&lt;p&gt;Release 2.0.0 highlights&lt;/p&gt;</content>
               </entry>
             </feed>
         """.trimIndent()
         val (stable, beta) = UpdateManager.parseReleasesAtom(atomNoBeta, activity.getSharedPreferences("app_version_meta", Context.MODE_PRIVATE))
         assertNotNull("Stable release must be parsed", stable)
-        assertEquals("v1.7.3.3-beta", stable?.tagName)
+        assertEquals("v2.0.0", stable?.tagName)
         assertEquals(
-            "https://github.com/MI-Musanna/DuoRhythm/releases/download/v1.7.3.3-beta/DuoRhythm-v1.7.3.3-beta.apk",
+            "https://github.com/MI-Musanna/DuoRhythm/releases/download/v2.0.0/DuoRhythm-v2.0.0.apk",
             stable?.downloadUrl
         )
         assertNull("Beta release must be null when 0 prereleases exist", beta)
 
         // Render unified single release dialog when beta == null
+        UpdateManager.setUpdateChannel(activity, UpdateManager.CHANNEL_STABLE)
         UpdateManager.showModernDualChannelDialog(activity, stable, null)
         val latestDialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
         assertNotNull("Unified update dialog must be shown when beta == null", latestDialog)
@@ -1436,8 +1437,8 @@ class DuoRhythmFullAppAuditTest {
         val tvStatusPill = latestDialog.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)
         assertEquals("Secondary channel card must stay GONE in unified single-card dialog", View.GONE, cardStable?.visibility)
         assertEquals("Primary release card must be VISIBLE", View.VISIBLE, cardRelease?.visibility)
-        assertEquals("Official Release", tvBetaLabel?.text?.toString())
-        assertTrue(tvBeta?.text?.toString()?.contains("v1.7.3.3-beta") == true)
+        assertEquals("Official Stable", tvBetaLabel?.text?.toString())
+        assertTrue(tvBeta?.text?.toString()?.contains("v2.0.0") == true)
         assertEquals("UP TO DATE", tvStatusPill?.text?.toString())
         assertEquals("Legacy duplicate badge must stay GONE", View.GONE, badgeBeta?.visibility)
         assertTrue("Action button must allow re-checking when already up to date", btnActionBeta?.isEnabled == true)
@@ -1506,22 +1507,22 @@ class DuoRhythmFullAppAuditTest {
                 <content type="html">&lt;ul&gt;&lt;li&gt;Preview feature X&lt;/li&gt;&lt;/ul&gt;</content>
               </entry>
               <entry>
-                <link rel="alternate" type="text/html" href="https://github.com/MI-Musanna/DuoRhythm/releases/tag/v1.7.4-beta"/>
-                <title>DuoRhythm v1.7.4-beta</title>
+                <link rel="alternate" type="text/html" href="https://github.com/MI-Musanna/DuoRhythm/releases/tag/v1.7.4"/>
+                <title>DuoRhythm v1.7.4</title>
                 <content type="html">&lt;p&gt;&lt;strong&gt;Phase 2 Highlights&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Zero-rate-limit updater &amp;amp; Flow SSOT&lt;/p&gt;</content>
               </entry>
             </feed>
         """.trimIndent()
         val (stableRel, betaRel) = UpdateManager.parseReleasesAtom(dualFeedXml, metaPrefs)
-        assertEquals("v1.7.4-beta", stableRel?.tagName)
+        assertEquals("v1.7.4", stableRel?.tagName)
         assertTrue(stableRel?.bodyText?.contains("Phase 2 Highlights") == true)
         assertTrue(stableRel?.bodyText?.contains("Zero-rate-limit updater & Flow SSOT") == true)
         assertEquals(
-            "https://github.com/MI-Musanna/DuoRhythm/releases/download/v1.7.4-beta/DuoRhythm-v1.7.4-beta.apk",
+            "https://github.com/MI-Musanna/DuoRhythm/releases/download/v1.7.4/DuoRhythm-v1.7.4.apk",
             stableRel?.downloadUrl
         )
         assertEquals("v1.7.5-rc1", betaRel?.tagName)
-        assertTrue(metaPrefs.getString("online_body_1.7.4-beta", "")?.contains("Phase 2 Highlights") == true)
+        assertTrue(metaPrefs.getString("online_body_1.7.4", "")?.contains("Phase 2 Highlights") == true)
 
         // (b) Reactive Flow SSOT for TaskRepository & TimetableRepository
         ShadowDatabaseHelper.reset()
@@ -3453,6 +3454,109 @@ class DuoRhythmFullAppAuditTest {
         )
         val snapshotItemView = inflater.inflate(R.layout.item_backup_snapshot, null)
         assertNotNull(snapshotItemView.findViewById(R.id.tvSnapshotBadge))
+    }
+
+    @Test
+    fun audit48_v200_dualChannelUpdaterAndStableClassification() {
+        val controller = org.robolectric.Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity::class.java)
+        val activity = controller.get()
+        activity.setTheme(R.style.Theme_DuoRhythm)
+        controller.setup()
+
+        // 1. Fresh prefs default to STABLE and persist BETA / STABLE switches
+        val metaPrefs = activity.getSharedPreferences("app_version_meta", Context.MODE_PRIVATE)
+        metaPrefs.edit().clear().commit()
+        assertEquals("Default channel must be STABLE", UpdateManager.CHANNEL_STABLE, UpdateManager.getUpdateChannel(activity))
+        UpdateManager.setUpdateChannel(activity, UpdateManager.CHANNEL_BETA)
+        assertEquals(UpdateManager.CHANNEL_BETA, UpdateManager.getUpdateChannel(activity))
+        UpdateManager.setUpdateChannel(activity, UpdateManager.CHANNEL_STABLE)
+        assertEquals(UpdateManager.CHANNEL_STABLE, UpdateManager.getUpdateChannel(activity))
+
+        // 2. Semantic + dotted numeric prerelease comparison
+        assertTrue(UpdateManager.compareVersions("v2.0.0", "v1.8.7-beta") > 0)
+        assertTrue(UpdateManager.compareVersions("v2.0.10-beta", "v2.0.2-beta") > 0)
+        assertTrue(UpdateManager.compareVersions("v2.1.0", "v2.0.10-beta") > 0)
+        assertTrue(UpdateManager.compareVersions("v2.0.0", "v2.0.0-beta") > 0)
+        assertTrue(UpdateManager.compareVersions("v2.0.0-beta.10", "v2.0.0-beta.2") > 0)
+        assertTrue(UpdateManager.isBetaTag("v1.8.7-beta"))
+        assertTrue(UpdateManager.isBetaTag("v2.0.1-rc1"))
+        assertTrue(UpdateManager.isBetaTag("v2.0.0-alpha.2"))
+        assertFalse(UpdateManager.isBetaTag("v2.0.0"))
+
+        // 3. parseReleasesAtom classifies v1.8.7-beta as Beta even WITHOUT <category term="prerelease"/>
+        val mixedAtom = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <entry>
+                <link rel="alternate" type="text/html" href="https://github.com/MI-Musanna/DuoRhythm/releases/tag/v1.8.7-beta"/>
+                <title>DuoRhythm v1.8.7-beta</title>
+                <content type="html">&lt;p&gt;Old beta without prerelease flag&lt;/p&gt;</content>
+              </entry>
+              <entry>
+                <link rel="alternate" type="text/html" href="https://github.com/MI-Musanna/DuoRhythm/releases/tag/v2.0.0"/>
+                <title>DuoRhythm v2.0.0</title>
+                <content type="html">&lt;p&gt;First Stable release&lt;/p&gt;</content>
+              </entry>
+            </feed>
+        """.trimIndent()
+        val (stableRel, betaRel) = UpdateManager.parseReleasesAtom(mixedAtom, metaPrefs)
+        assertEquals("v2.0.0", stableRel?.tagName)
+        assertFalse(stableRel?.isPrerelease ?: true)
+        assertEquals("v1.8.7-beta", betaRel?.tagName)
+        assertTrue(betaRel?.isPrerelease ?: false)
+
+        // 4. Dual-channel segmented toggle inside floating centered card
+        val vUpdater = android.view.LayoutInflater.from(activity).inflate(R.layout.dialog_modern_updater, null)
+        val wrapper = vUpdater.findViewById<View>(R.id.cardDialogGlowRoot)?.parent as? ViewGroup
+        assertNotNull(wrapper)
+        assertTrue(wrapper!!.paddingLeft > 0 && wrapper.paddingRight > 0)
+        assertNotNull(vUpdater.findViewById(R.id.layoutChannelToggle))
+        assertNotNull(vUpdater.findViewById(R.id.btnChannelStable))
+        assertNotNull(vUpdater.findViewById(R.id.btnChannelBeta))
+        assertEquals(View.GONE, vUpdater.findViewById<View>(R.id.cardStableTrack)?.visibility)
+        assertEquals(View.GONE, vUpdater.findViewById<View>(R.id.badgeBetaInstalled)?.visibility)
+
+        // 5. Interactive switching between Stable (UP TO DATE) & Beta Preview (UPDATE READY)
+        val newerBeta = UpdateManager.ReleaseInfo(
+            tagName = "v2.0.5-beta",
+            isPrerelease = true,
+            downloadUrl = "https://github.com/MI-Musanna/DuoRhythm/releases/download/v2.0.5-beta/DuoRhythm-v2.0.5-beta.apk",
+            bodyText = "• Upcoming beta preview feature."
+        )
+        UpdateManager.setUpdateChannel(activity, UpdateManager.CHANNEL_STABLE)
+        UpdateManager.showModernDualChannelDialog(activity, stableRel, newerBeta)
+        val dlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()!!
+        assertEquals("Official Stable", dlg.findViewById<android.widget.TextView>(R.id.tvBetaLabel)?.text?.toString())
+        assertEquals("UP TO DATE", dlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
+        assertEquals("CHECK AGAIN", dlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
+
+        dlg.findViewById<View>(R.id.btnChannelBeta)?.performClick()
+        assertEquals(UpdateManager.CHANNEL_BETA, UpdateManager.getUpdateChannel(activity))
+        assertEquals("Beta Preview", dlg.findViewById<android.widget.TextView>(R.id.tvBetaLabel)?.text?.toString())
+        assertEquals("UPDATE READY", dlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
+        assertEquals("UPDATE NOW", dlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
+
+        dlg.findViewById<View>(R.id.btnChannelStable)?.performClick()
+        assertEquals(UpdateManager.CHANNEL_STABLE, UpdateManager.getUpdateChannel(activity))
+        assertEquals("Official Stable", dlg.findViewById<android.widget.TextView>(R.id.tvBetaLabel)?.text?.toString())
+        dlg.dismiss()
+
+        // 6. Verify AHEAD OF STABLE messaging (no uninstall needed) when installed version > latest Stable
+        val olderStable = UpdateManager.ReleaseInfo(
+            tagName = "v1.9.0",
+            isPrerelease = false,
+            downloadUrl = "https://github.com/MI-Musanna/DuoRhythm/releases/download/v1.9.0/DuoRhythm-v1.9.0.apk",
+            bodyText = "Older stable release"
+        )
+        UpdateManager.showModernDualChannelDialog(activity, olderStable, betaRel)
+        val aheadDlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()!!
+        assertEquals("AHEAD OF STABLE", aheadDlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
+        assertTrue(
+            aheadDlg.findViewById<android.widget.TextView>(R.id.tvReleaseNotesPreview)?.text?.toString()
+                ?.contains("No uninstall needed") == true
+        )
+        assertEquals("CHECK AGAIN", aheadDlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
+        aheadDlg.dismiss()
     }
 
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {

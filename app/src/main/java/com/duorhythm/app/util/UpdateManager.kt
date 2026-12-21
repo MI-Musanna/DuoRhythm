@@ -50,6 +50,11 @@ object UpdateManager {
     private const val GITHUB_RELEASES_LATEST_URL = "https://github.com/MI-Musanna/DuoRhythm/releases/latest"
     private const val GITHUB_RELEASES_WEB_BASE = "https://github.com/MI-Musanna/DuoRhythm/releases"
     private const val GITHUB_DOWNLOAD_BASE = "https://github.com/MI-Musanna/DuoRhythm/releases/download"
+    private const val PREFS_VERSION_META = "app_version_meta"
+    private const val KEY_UPDATE_CHANNEL = "pref_update_channel"
+    private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
+    const val CHANNEL_STABLE = "STABLE"
+    const val CHANNEL_BETA = "BETA"
     private var downloadJob: Job? = null
 
     @Volatile
@@ -71,6 +76,30 @@ object UpdateManager {
     // Helper: Normalize version string by stripping 'v', 'V' and whitespace
     fun cleanVersion(ver: String): String {
         return ver.trim().removePrefix("v").removePrefix("V").lowercase()
+    }
+
+    fun isBetaTag(tag: String): Boolean {
+        val cleaned = cleanVersion(tag)
+        return cleaned.contains("-beta") || cleaned.contains("-alpha") || cleaned.contains("-rc")
+    }
+
+    fun getUpdateChannel(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS_VERSION_META, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_UPDATE_CHANNEL, CHANNEL_STABLE)
+        return if (raw.equals(CHANNEL_BETA, ignoreCase = true)) CHANNEL_BETA else CHANNEL_STABLE
+    }
+
+    fun setUpdateChannel(context: Context, channel: String) {
+        val normalized = if (channel.equals(CHANNEL_BETA, ignoreCase = true)) CHANNEL_BETA else CHANNEL_STABLE
+        context.getSharedPreferences(PREFS_VERSION_META, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_UPDATE_CHANNEL, normalized)
+            .apply()
+    }
+
+    fun getLastUpdateCheckMs(context: Context): Long {
+        return context.getSharedPreferences(PREFS_VERSION_META, Context.MODE_PRIVATE)
+            .getLong(KEY_LAST_UPDATE_CHECK_MS, 0L)
     }
 
     // Helper: Semantic version comparison (returns > 0 if v1 > v2, 0 if equal, < 0 if v1 < v2)
@@ -100,7 +129,19 @@ object UpdateManager {
         if (suffix1 == suffix2) return 0
         if (suffix1.isEmpty()) return 1 // Stable > Beta
         if (suffix2.isEmpty()) return -1 // Beta < Stable
-        return suffix1.compareTo(suffix2)
+
+        val tokens1 = suffix1.split(Regex("[.\\-_]"))
+        val tokens2 = suffix2.split(Regex("[.\\-_]"))
+        val tokMax = maxOf(tokens1.size, tokens2.size)
+        for (i in 0 until tokMax) {
+            val t1 = tokens1.getOrNull(i) ?: return -1
+            val t2 = tokens2.getOrNull(i) ?: return 1
+            val n1 = t1.toIntOrNull()
+            val n2 = t2.toIntOrNull()
+            val cmp = if (n1 != null && n2 != null) n1.compareTo(n2) else t1.compareTo(t2, ignoreCase = true)
+            if (cmp != 0) return cmp
+        }
+        return 0
     }
 
     // 1. AUTOMATIC CLEANUP: Purges leftover .apk files from downloads directory
@@ -200,10 +241,11 @@ object UpdateManager {
                                 entryTitle.trim().ifBlank { "Bug fixes and performance improvements." }
                             }
 
+                            val effectiveIsPrerelease = entryIsPrerelease || isBetaTag(resolvedTag)
                             val cleanedRawText = condenseUserChangelog(rawText)
                             val release = ReleaseInfo(
                                 tagName = resolvedTag,
-                                isPrerelease = entryIsPrerelease,
+                                isPrerelease = effectiveIsPrerelease,
                                 downloadUrl = buildCdnApkUrl(resolvedTag),
                                 bodyText = cleanedRawText
                             )
@@ -211,10 +253,10 @@ object UpdateManager {
                             editor?.putString("online_body_${cleanVersion(resolvedTag)}", cleanedRawText)
                             editor?.putString("online_body_$resolvedTag", cleanedRawText)
 
-                            if (!entryIsPrerelease && (latestStable == null || compareVersions(release.tagName, latestStable.tagName) > 0)) {
+                            if (!effectiveIsPrerelease && (latestStable == null || compareVersions(release.tagName, latestStable.tagName) > 0)) {
                                 latestStable = release
                             }
-                            if (entryIsPrerelease && (latestBeta == null || compareVersions(release.tagName, latestBeta.tagName) > 0)) {
+                            if (effectiveIsPrerelease && (latestBeta == null || compareVersions(release.tagName, latestBeta.tagName) > 0)) {
                                 latestBeta = release
                             }
                         }
@@ -243,6 +285,9 @@ object UpdateManager {
             if (code in 300..399 && location.contains("/releases/tag/")) {
                 val tag = location.substringAfter("/releases/tag/").substringBefore("?").substringBefore("#").trim()
                 if (tag.isNotEmpty()) {
+                    if (isBetaTag(tag)) {
+                        return null
+                    }
                     val cachedBody = prefs?.getString("online_body_${cleanVersion(tag)}", null)
                         ?: prefs?.getString("online_body_$tag", null)
                         ?: "Latest release $tag available on GitHub."
@@ -312,13 +357,22 @@ object UpdateManager {
                     throw primaryError!!
                 }
 
+                prefs.edit().putLong(KEY_LAST_UPDATE_CHECK_MS, System.currentTimeMillis()).apply()
+
                 withContext(mainDispatcher) {
                     if (onResult != null) {
                         onResult(latestStable, latestBeta)
                     } else if (isManualCheck) {
                         showModernDualChannelDialog(context, latestStable, latestBeta)
                     } else {
-                        handleAutoStablePrompt(context, latestStable)
+                        val channel = getUpdateChannel(context)
+                        val autoCandidate = if (channel == CHANNEL_BETA) {
+                            listOfNotNull(latestBeta, latestStable)
+                                .maxWithOrNull { a, b -> compareVersions(a.tagName, b.tagName) }
+                        } else {
+                            latestStable?.takeIf { !isBetaTag(it.tagName) }
+                        }
+                        handleAutoStablePrompt(context, autoCandidate)
                     }
                 }
             } catch (e: Exception) {
@@ -337,22 +391,31 @@ object UpdateManager {
         }
     }
 
-    private fun handleAutoStablePrompt(context: Context, stable: ReleaseInfo?) {
-        if (stable == null) return
+    private fun handleAutoStablePrompt(context: Context, candidate: ReleaseInfo?) {
+        if (candidate == null) return
         if (context is android.app.Activity && (context.isFinishing || context.isDestroyed)) return
         val currentVer = BuildConfig.VERSION_NAME
-        val prefs = context.getSharedPreferences("app_version_meta", Context.MODE_PRIVATE)
-        val cleanTarget = cleanVersion(stable.tagName)
+        val prefs = context.getSharedPreferences(PREFS_VERSION_META, Context.MODE_PRIVATE)
+        val cleanTarget = cleanVersion(candidate.tagName)
         if (prefs.getBoolean("suppress_update_$cleanTarget", false)) return
 
-        if (compareVersions(currentVer, stable.tagName) < 0 && !currentVer.contains("dev", ignoreCase = true)) {
+        if (compareVersions(currentVer, candidate.tagName) < 0 && !currentVer.contains("dev", ignoreCase = true)) {
             val (dialog, view, _) = createCenteredGlowDialog(context, R.layout.dialog_auto_stable_update, cancelable = true)
 
+            val isBeta = candidate.isPrerelease || isBetaTag(candidate.tagName)
             val displayFrom = if (currentVer.startsWith("v", ignoreCase = true)) currentVer else "v$currentVer"
-            val displayTo = if (stable.tagName.startsWith("v", ignoreCase = true)) stable.tagName else "v${stable.tagName}"
-            view.findViewById<TextView>(R.id.tvAutoUpdateTitle)?.text = "Update Available!"
-            view.findViewById<TextView>(R.id.tvAutoUpdateVersionPill)?.text = "$displayFrom → $displayTo"
-            view.findViewById<TextView>(R.id.tvAutoUpdateBody)?.text = condenseUserChangelog(stable.bodyText)
+            val displayTo = if (candidate.tagName.startsWith("v", ignoreCase = true)) candidate.tagName else "v${candidate.tagName}"
+            view.findViewById<TextView>(R.id.tvAutoUpdateTitle)?.text = if (isBeta) "New Beta Preview" else "New Stable Update"
+            val tvPill = view.findViewById<TextView>(R.id.tvAutoUpdateVersionPill)
+            tvPill?.text = "$displayFrom → $displayTo"
+            if (isBeta) {
+                tvPill?.setTextColor(Color.parseColor("#FCD34D"))
+                tvPill?.setBackgroundResource(R.drawable.bg_status_pill_amber)
+            } else {
+                tvPill?.setTextColor(Color.parseColor("#38BDF8"))
+                tvPill?.setBackgroundResource(R.drawable.bg_version_pill_outline)
+            }
+            view.findViewById<TextView>(R.id.tvAutoUpdateBody)?.text = condenseUserChangelog(candidate.bodyText)
             clampScrollViewMaxHeight(view.findViewById(R.id.svAutoUpdateNotes), 220)
 
             val cbDontShow = view.findViewById<CheckBox>(R.id.cbDontShowAutoUpdate)
@@ -363,15 +426,23 @@ object UpdateManager {
             }
 
             view.findViewById<View>(R.id.tvAutoUpdateGitHub)?.setOnClickListener {
-                openReleasePage(context, stable.tagName)
+                openReleasePage(context, candidate.tagName)
             }
             view.findViewById<View>(R.id.btnCloseAutoUpdateIcon)?.setOnClickListener {
                 saveSuppressionIfChecked()
                 dialog.dismiss()
             }
-            view.findViewById<MaterialButton>(R.id.btnUpdateNow)?.setOnClickListener {
-                dialog.dismiss()
-                showInAppDownloadDialog(context, stable.downloadUrl, "${stable.tagName}.apk")
+            val btnNow = view.findViewById<MaterialButton>(R.id.btnUpdateNow)
+            btnNow?.setOnClickListener {
+                btnNow.isEnabled = false
+                try {
+                    dialog.dismiss()
+                    showInAppDownloadDialog(context, candidate.downloadUrl, "${candidate.tagName}.apk")
+                } catch (e: Exception) {
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.error(context, "Unable to start download: ${e.localizedMessage ?: "Error"}")
+                } finally {
+                    btnNow.isEnabled = true
+                }
             }
             view.findViewById<MaterialButton>(R.id.btnUpdateLater)?.setOnClickListener {
                 saveSuppressionIfChecked()
@@ -876,7 +947,7 @@ object UpdateManager {
 
     private fun formatReleaseNotes(rawMarkdown: String): String = condenseUserChangelog(rawMarkdown)
 
-    // 5. MANUAL RELEASE CHANNEL DIALOG (Settings Hub) - Centered Floating Glow Card
+    // 5. MANUAL RELEASE CHANNEL DIALOG (Settings Hub) - Dual-Channel Centered Floating Glow Card
     fun showModernDualChannelDialog(context: Context, stable: ReleaseInfo?, beta: ReleaseInfo?) {
         if (context is android.app.Activity && (context.isFinishing || context.isDestroyed)) {
             return
@@ -893,15 +964,7 @@ object UpdateManager {
         val tvInstalledVersion = view.findViewById<TextView>(R.id.tvCurrentInstalledVersion)
         tvInstalledVersion?.text = "Installed: v$currentVersion"
 
-        val latestRelease = listOfNotNull(stable, beta)
-            .maxWithOrNull { a, b -> compareVersions(a.tagName, b.tagName) }
-
         val tvReleaseNotes = view.findViewById<TextView>(R.id.tvReleaseNotesPreview)
-        val notes = latestRelease?.bodyText?.takeIf { it.isNotBlank() }
-            ?: "You are running the latest DuoRhythm release."
-        tvReleaseNotes?.text = condenseUserChangelog(notes)
-
-        // Permanently hide secondary channel views & legacy redundant badge
         val cardStable = view.findViewById<View>(R.id.cardStableTrack)
         val tvNoStable = view.findViewById<View>(R.id.tvNoStableBanner)
         val badgeReleaseStatus = view.findViewById<TextView>(R.id.badgeBetaInstalled)
@@ -909,52 +972,141 @@ object UpdateManager {
         tvNoStable?.visibility = View.GONE
         badgeReleaseStatus?.visibility = View.GONE
 
-        // --- UNIFIED SINGLE RELEASE STRIP ---
         val cardRelease = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardBetaTrack)
         val tvReleaseLabel = view.findViewById<TextView>(R.id.tvBetaLabel)
         val tvReleaseVersion = view.findViewById<TextView>(R.id.tvBetaVersion)
         val btnActionRelease = view.findViewById<MaterialButton>(R.id.btnActionBeta)
-
-        tvReleaseLabel?.text = if (latestRelease?.isPrerelease == true) "Preview Release" else "Official Release"
+        val btnTabStable = view.findViewById<TextView>(R.id.btnChannelStable)
+        val btnTabBeta = view.findViewById<TextView>(R.id.btnChannelBeta)
         cardRelease?.visibility = View.VISIBLE
 
-        val hasUpdate = latestRelease != null && compareVersions(currentVersion, latestRelease.tagName) < 0
-        if (hasUpdate && latestRelease != null) {
-            tvStatusPill?.text = "UPDATE READY"
-            tvStatusPill?.setTextColor(Color.parseColor("#38BDF8"))
-            tvStatusPill?.setBackgroundResource(R.drawable.bg_version_pill_outline)
+        fun bindChannel(channel: String) {
+            val isBetaChannel = channel == CHANNEL_BETA
 
-            tvReleaseVersion?.text = "${latestRelease.tagName} • Ready to install"
-            tvReleaseVersion?.setTextColor(Color.parseColor("#38BDF8"))
-
-            btnActionRelease?.text = "UPDATE NOW"
-            btnActionRelease?.isEnabled = true
-            btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
-            btnActionRelease?.setTextColor(Color.parseColor("#0A0B0E"))
-            btnActionRelease?.setOnClickListener {
-                dialog.dismiss()
-                showInAppDownloadDialog(context, latestRelease.downloadUrl, "${latestRelease.tagName}.apk")
-            }
-        } else {
-            tvStatusPill?.text = "UP TO DATE"
-            tvStatusPill?.setTextColor(Color.parseColor("#10B981"))
-            tvStatusPill?.setBackgroundResource(R.drawable.bg_status_pill_emerald)
-
-            tvReleaseVersion?.text = if (latestRelease != null) {
-                "${latestRelease.tagName} • Installed"
+            // Update segmented toggle pill states
+            if (isBetaChannel) {
+                btnTabStable?.setBackgroundColor(Color.TRANSPARENT)
+                btnTabStable?.setTextColor(Color.parseColor("#94A3B8"))
+                btnTabBeta?.setBackgroundResource(R.drawable.bg_status_pill_amber)
+                btnTabBeta?.setTextColor(Color.parseColor("#FCD34D"))
             } else {
-                "v$currentVersion • Installed"
+                btnTabStable?.setBackgroundResource(R.drawable.bg_version_pill_outline)
+                btnTabStable?.setTextColor(Color.parseColor("#7DD3FC"))
+                btnTabBeta?.setBackgroundColor(Color.TRANSPARENT)
+                btnTabBeta?.setTextColor(Color.parseColor("#94A3B8"))
             }
-            tvReleaseVersion?.setTextColor(Color.parseColor("#94A3B8"))
 
-            btnActionRelease?.text = "CHECK AGAIN"
-            btnActionRelease?.isEnabled = true
-            btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
-            btnActionRelease?.setTextColor(Color.parseColor("#E2E8F0"))
-            btnActionRelease?.setOnClickListener {
-                dialog.dismiss()
-                checkForUpdates(context, isManualCheck = true)
+            tvReleaseLabel?.text = if (isBetaChannel) "Beta Preview" else "Official Stable"
+            val targetRelease = if (isBetaChannel) beta else stable
+
+            fun configureCheckAgain() {
+                btnActionRelease?.text = "CHECK AGAIN"
+                btnActionRelease?.isEnabled = true
+                btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
+                btnActionRelease?.setTextColor(Color.parseColor("#E2E8F0"))
+                btnActionRelease?.setOnClickListener {
+                    btnActionRelease.isEnabled = false
+                    try {
+                        dialog.dismiss()
+                        checkForUpdates(context, isManualCheck = true)
+                    } finally {
+                        btnActionRelease.isEnabled = true
+                    }
+                }
             }
+
+            if (targetRelease == null) {
+                tvStatusPill?.text = "PENDING"
+                tvStatusPill?.setTextColor(Color.parseColor("#94A3B8"))
+                tvStatusPill?.setBackgroundResource(R.drawable.bg_pill_dark)
+
+                tvReleaseVersion?.text = if (isBetaChannel) "No beta preview available" else "No stable release found"
+                tvReleaseVersion?.setTextColor(Color.parseColor("#94A3B8"))
+
+                tvReleaseNotes?.text = if (isBetaChannel) {
+                    "• No newer Beta Preview builds are currently published.\n• You will be notified automatically when a new preview ships."
+                } else {
+                    "• No Official Stable release is currently listed on GitHub.\n• Tap Check Again later or switch to Beta Preview."
+                }
+                configureCheckAgain()
+                return
+            }
+
+            val cmp = compareVersions(currentVersion, targetRelease.tagName)
+            when {
+                cmp < 0 -> {
+                    tvStatusPill?.text = "UPDATE READY"
+                    tvStatusPill?.setTextColor(Color.parseColor("#38BDF8"))
+                    tvStatusPill?.setBackgroundResource(R.drawable.bg_version_pill_outline)
+
+                    tvReleaseVersion?.text = "${targetRelease.tagName} • Ready to install"
+                    tvReleaseVersion?.setTextColor(Color.parseColor("#38BDF8"))
+
+                    tvReleaseNotes?.text = condenseUserChangelog(
+                        targetRelease.bodyText.ifBlank { "New ${if (isBetaChannel) "Beta Preview" else "Stable"} update available." }
+                    )
+
+                    btnActionRelease?.text = "UPDATE NOW"
+                    btnActionRelease?.isEnabled = true
+                    btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    btnActionRelease?.setTextColor(Color.parseColor("#0A0B0E"))
+                    btnActionRelease?.setOnClickListener {
+                        btnActionRelease.isEnabled = false
+                        try {
+                            dialog.dismiss()
+                            showInAppDownloadDialog(context, targetRelease.downloadUrl, "${targetRelease.tagName}.apk")
+                        } catch (e: Exception) {
+                            com.duorhythm.app.ui.custom.DuoAlertBanner.error(context, "Unable to start download: ${e.localizedMessage ?: "Error"}")
+                        } finally {
+                            btnActionRelease.isEnabled = true
+                        }
+                    }
+                }
+                cmp == 0 -> {
+                    tvStatusPill?.text = "UP TO DATE"
+                    tvStatusPill?.setTextColor(Color.parseColor("#10B981"))
+                    tvStatusPill?.setBackgroundResource(R.drawable.bg_status_pill_emerald)
+
+                    tvReleaseVersion?.text = "${targetRelease.tagName} • Installed"
+                    tvReleaseVersion?.setTextColor(Color.parseColor("#94A3B8"))
+
+                    tvReleaseNotes?.text = condenseUserChangelog(
+                        targetRelease.bodyText.ifBlank { "You are running the latest DuoRhythm release." }
+                    )
+                    configureCheckAgain()
+                }
+                else -> {
+                    tvStatusPill?.text = if (isBetaChannel) "ON STABLE" else "AHEAD OF STABLE"
+                    tvStatusPill?.setTextColor(Color.parseColor("#FCD34D"))
+                    tvStatusPill?.setBackgroundResource(R.drawable.bg_status_pill_amber)
+
+                    tvReleaseVersion?.text = if (isBetaChannel) {
+                        "Beta: ${targetRelease.tagName}"
+                    } else {
+                        "Stable: ${targetRelease.tagName}"
+                    }
+                    tvReleaseVersion?.setTextColor(Color.parseColor("#94A3B8"))
+
+                    tvReleaseNotes?.text = if (isBetaChannel) {
+                        "• You're on a newer Stable release (v$currentVersion).\n• No uninstall needed — future Beta Preview builds will appear here automatically."
+                    } else {
+                        "• You're currently on a newer Beta build. No uninstall needed — your next Stable release will install automatically when it arrives."
+                    }
+                    configureCheckAgain()
+                }
+            }
+        }
+
+        val initialChannel = getUpdateChannel(context)
+        bindChannel(initialChannel)
+
+        btnTabStable?.setOnClickListener {
+            setUpdateChannel(context, CHANNEL_STABLE)
+            bindChannel(CHANNEL_STABLE)
+        }
+        btnTabBeta?.setOnClickListener {
+            setUpdateChannel(context, CHANNEL_BETA)
+            bindChannel(CHANNEL_BETA)
         }
 
         dialog.show()
