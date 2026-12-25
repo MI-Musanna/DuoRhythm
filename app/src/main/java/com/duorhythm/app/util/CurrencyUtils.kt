@@ -1,9 +1,41 @@
 package com.duorhythm.app.util
 
+import android.content.Context
+import com.duorhythm.app.data.local.db.DatabaseHelper
 import java.text.NumberFormat
 import java.util.Locale
 
 object CurrencyUtils {
+
+    /**
+     * Resolves the user's selected currency symbol from preferences/rates,
+     * falling back to "৳" only if unset or unavailable.
+     */
+    fun getActiveCurrencySymbol(context: Context): String {
+        return try {
+            val prefs = context.getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
+            val savedCode = prefs.getString("selected_currency", null)
+            if (savedCode.isNullOrBlank()) return "৳"
+            val symbol = DatabaseHelper.getInstance(context)
+                .getAllCurrencyRates()
+                .firstOrNull { it.code.equals(savedCode, ignoreCase = true) }
+                ?.symbol
+            if (!symbol.isNullOrBlank()) {
+                symbol
+            } else {
+                when (savedCode.uppercase(Locale.US)) {
+                    "USD" -> "$"
+                    "EUR" -> "€"
+                    "GBP" -> "£"
+                    "INR" -> "₹"
+                    "BDT" -> "৳"
+                    else -> "৳"
+                }
+            }
+        } catch (_: Exception) {
+            "৳"
+        }
+    }
 
     /**
      * Reusable NumberFormat ensuring 2 decimal places with comma separation (e.g. 22,460.00).

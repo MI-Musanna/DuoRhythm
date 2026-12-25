@@ -6,10 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import com.duorhythm.app.data.local.db.DatabaseHelper
-import com.duorhythm.app.data.model.TransactionItem
+import com.duorhythm.app.data.local.pref.ProfileManager
+import com.duorhythm.app.data.model.TransactionEntity
 import com.duorhythm.app.ui.wallet.WalletDataSyncManager
+import com.duorhythm.app.util.DateRollValidator
+import com.duorhythm.app.widget.WidgetSyncHelper
 import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 class SubscriptionActionReceiver : BroadcastReceiver() {
@@ -27,34 +30,52 @@ class SubscriptionActionReceiver : BroadcastReceiver() {
         val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
 
         if (notifId > 0) {
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            nm?.cancel(notifId)
+            try {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                nm?.cancel(notifId)
+            } catch (_: Exception) {}
         }
 
         if (subId <= 0L) return
 
         val db = DatabaseHelper.getInstance(context)
+        val activeProfileId = ProfileManager.getActiveProfileId(context).let { if (it > 0L) it else 1L }
+        if (!db.doesSubscriptionExistForActiveProfile(subId, activeProfileId)) return
+
         val sub = db.subscriptionDao.getSubscriptionById(subId) ?: return
+        val cycleMonthYear = DateRollValidator.getBillingCycleMonthYear(sub, Calendar.getInstance())
+        if (sub.isPaidForMonth(cycleMonthYear)) return
 
-        val currentMonthYear = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
-        db.subscriptionDao.updatePaidMonth(subId, currentMonthYear)
-
-        if (sub.linkedAccountId != null && sub.linkedAccountId > 0) {
-            val tx = TransactionItem(
+        val linkedId = sub.linkedAccountId
+        val tx = if (linkedId != null && linkedId > 0L && db.getWalletBucketById(linkedId) != null) {
+            TransactionEntity(
                 profileId = sub.profileId,
+                accountId = linkedId,
+                bucketId = linkedId,
                 title = "Subscription: ${sub.name}",
                 amount = sub.amount,
                 type = "EXPENSE",
                 category = "Subscription",
-                date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()),
-                currency = "BDT",
-                bucketId = sub.linkedAccountId,
-                notes = "Auto-logged from reminder notification for ${sub.name}"
+                date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time),
+                note = "Auto-logged from reminder notification for ${sub.name}",
+                currency = "BDT"
             )
-            db.insertTransaction(tx)
-            WalletDataSyncManager.notifyChanged()
+        } else {
+            null
         }
 
-        Toast.makeText(context, "Marked '${sub.name}' as paid", Toast.LENGTH_SHORT).show()
+        val ok = db.markSubscriptionPaidWithTransaction(
+            subId = sub.id,
+            profileId = activeProfileId,
+            monthYear = cycleMonthYear,
+            tx = tx
+        )
+        if (ok) {
+            WalletDataSyncManager.notifyChanged()
+            WidgetSyncHelper.refreshAllWidgets(context)
+            try {
+                Toast.makeText(context, "Marked '${sub.name}' as paid", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {}
+        }
     }
 }

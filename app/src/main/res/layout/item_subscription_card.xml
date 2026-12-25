@@ -63,6 +63,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
+                    android:fontFeatureSettings="tnum"
                     android:maxLines="1"
                     android:text="Window: 1st - 8th • Source: External"
                     android:textColor="@color/text_secondary"
@@ -75,6 +76,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
+                android:fontFeatureSettings="tnum"
                 android:gravity="end"
                 android:text="৳1050/mo"
                 android:textColor="#38BDF8"
@@ -82,25 +84,30 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Bottom Row -->
+        <!-- Bottom Row: Non-clickable Status Pill (left) vs Explicit Action Cluster (right) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Left: Status Badge -->
+            <!-- Non-clickable Status Pill -->
             <TextView
                 android:id="@+id/tvStatusBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_chip_unselected"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:text="UNPAID"
-                android:textColor="#EF4444"
-                android:textSize="10sp"
+                android:clickable="false"
+                android:ellipsize="end"
+                android:focusable="false"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="Upcoming"
+                android:textColor="#CBD5E1"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <View
@@ -108,42 +115,51 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <!-- Right: Action Controls -->
+            <!-- Explicit Action Button: Mark Paid (filled cyan) vs Undo (muted outlined) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMarkPaid"
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="28dp"
+                android:layout_height="wrap_content"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:paddingHorizontal="10dp"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="38dp"
+                android:paddingHorizontal="12dp"
                 android:paddingVertical="0dp"
-                android:text="MARK PAID"
+                android:text="Mark Paid"
+                android:textAllCaps="false"
                 android:textColor="#0F172A"
-                android:textSize="10sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="#38BDF8"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="19dp"
+                app:strokeWidth="0dp" />
 
             <ImageButton
                 android:id="@+id/btnEditSub"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Edit Subscription"
+                android:padding="8dp"
+                android:scaleType="centerInside"
                 android:src="@drawable/ic_edit"
                 app:tint="@color/water_cyan_bright" />
 
             <ImageButton
                 android:id="@+id/btnDeleteSub"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_marginStart="4dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="2dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Delete Subscription"
+                android:padding="8dp"
+                android:scaleType="centerInside"
                 android:src="@drawable/ic_delete"
-                app:tint="#EF4444" />
+                app:tint="#F87171" />
         </LinearLayout>
 
     </LinearLayout>

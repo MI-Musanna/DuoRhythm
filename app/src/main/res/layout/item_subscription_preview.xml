@@ -49,6 +49,7 @@
             android:id="@+id/tvSubCost"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
             android:text="৳239 / mo"
             android:textColor="@color/text_primary"
             android:textSize="13sp"

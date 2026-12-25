@@ -56,10 +56,11 @@
                 android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
                 android:text="+ Add"
-                android:textColor="@color/white"
+                android:textAllCaps="false"
+                android:textColor="#0F172A"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#0284C7"
+                app:backgroundTint="#38BDF8"
                 app:cornerRadius="14dp" />
         </LinearLayout>
 

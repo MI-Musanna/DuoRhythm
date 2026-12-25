@@ -124,7 +124,8 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 category TEXT DEFAULT 'Entertainment',
                 icon TEXT DEFAULT 'subscription',
                 is_active INTEGER DEFAULT 1,
-                auto_log INTEGER DEFAULT 1
+                auto_log INTEGER DEFAULT 1,
+                last_paid_tx_id INTEGER
             )"""
         )
 
@@ -2066,11 +2067,15 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         return rows
     }
 
-    fun deleteSubscription(subId: Long): Int {
+    private fun cancelSubscriptionNotification(subId: Long) {
         try {
             val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
             nm?.cancel((92000 + subId).toInt())
         } catch (_: Exception) {}
+    }
+
+    fun deleteSubscription(subId: Long): Int {
+        cancelSubscriptionNotification(subId)
         val db = writableDatabase
         val rows = db.delete("subscriptions", "id = ?", arrayOf(subId.toString()))
         subscriptionUpdateFlow.tryEmit(Unit)
@@ -4385,7 +4390,8 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 linkedAccountId INTEGER,
                 linked_account_id INTEGER,
                 lastPaidMonthYear TEXT,
-                last_paid_month_year TEXT
+                last_paid_month_year TEXT,
+                last_paid_tx_id INTEGER
             )"""
         )
         ensureColumnExists(db, "subscriptions", "profileId", "INTEGER DEFAULT 1")
@@ -4406,6 +4412,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
         ensureColumnExists(db, "subscriptions", "linked_account_id", "INTEGER")
         ensureColumnExists(db, "subscriptions", "lastPaidMonthYear", "TEXT")
         ensureColumnExists(db, "subscriptions", "last_paid_month_year", "TEXT DEFAULT ''")
+        ensureColumnExists(db, "subscriptions", "last_paid_tx_id", "INTEGER")
         ensureColumnExists(db, "subscriptions", "billing_cycle", "TEXT DEFAULT 'MONTHLY'")
         ensureColumnExists(db, "subscriptions", "next_renewal_date", "TEXT DEFAULT ''")
         ensureColumnExists(db, "subscriptions", "renewal_date", "TEXT DEFAULT ''")
@@ -4449,8 +4456,12 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             if (v > 0) v else null
         } else null
 
-        val paidCol = it.getColumnIndex("lastPaidMonthYear").takeIf { it >= 0 } ?: it.getColumnIndex("last_paid_month_year")
-        val lastPaidMonthYear = if (paidCol >= 0 && !it.isNull(paidCol)) it.getString(paidCol) else null
+        val paidCol = it.getColumnIndex("last_paid_month_year").takeIf { c -> c >= 0 } ?: it.getColumnIndex("lastPaidMonthYear")
+        val rawPaid = if (paidCol >= 0 && !it.isNull(paidCol)) it.getString(paidCol)?.trim() else null
+        val lastPaidMonthYear = rawPaid?.takeIf { s -> s.isNotEmpty() }
+
+        val paidTxCol = it.getColumnIndex("last_paid_tx_id")
+        val lastPaidTransactionId = if (paidTxCol >= 0 && !it.isNull(paidTxCol)) it.getLong(paidTxCol) else null
 
         val entity = database.entities.SubscriptionEntity(
             id = id,
@@ -4462,7 +4473,8 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             endDay = endDay,
             dueDay = dueDay,
             linkedAccountId = linkedAccountId,
-            lastPaidMonthYear = lastPaidMonthYear
+            lastPaidMonthYear = lastPaidMonthYear,
+            lastPaidTransactionId = lastPaidTransactionId
         )
 
         if (linkedAccountId != null) {
@@ -4508,8 +4520,19 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 put("bucket_id", 0)
                 put("bucket_name", "")
             }
-            put("last_paid_month_year", sub.lastPaidMonthYear ?: "")
-            put("lastPaidMonthYear", sub.lastPaidMonthYear ?: "")
+            val cleanPaidMonth = sub.lastPaidMonthYear?.trim()?.takeIf { it.isNotEmpty() }
+            if (cleanPaidMonth != null) {
+                put("last_paid_month_year", cleanPaidMonth)
+                put("lastPaidMonthYear", cleanPaidMonth)
+            } else {
+                putNull("last_paid_month_year")
+                putNull("lastPaidMonthYear")
+            }
+            if (sub.lastPaidTransactionId != null && sub.lastPaidTransactionId > 0L && cleanPaidMonth != null) {
+                put("last_paid_tx_id", sub.lastPaidTransactionId)
+            } else {
+                putNull("last_paid_tx_id")
+            }
             put("billing_cycle", "MONTHLY")
             put("next_renewal_date", "")
             put("renewal_date", "")
@@ -4553,9 +4576,13 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 ?: cursor.getColumnIndexSafe("linkedAccountId").takeIf { it != -1 }
                 ?: cursor.getColumnIndexSafe("bucket_id")
             val lastPaidIdx = cursor.getColumnIndexSafe("last_paid_month_year").takeIf { it != -1 } ?: cursor.getColumnIndexSafe("lastPaidMonthYear")
+            val lastPaidTxIdx = cursor.getColumnIndexSafe("last_paid_tx_id")
             val profileIdIdx = cursor.getColumnIndexSafe("profile_id").takeIf { it != -1 } ?: cursor.getColumnIndexSafe("profileId")
 
             while (cursor.moveToNext()) {
+                val rawPaid = if (lastPaidIdx != -1 && !cursor.isNull(lastPaidIdx)) cursor.getString(lastPaidIdx)?.trim() else null
+                val cleanPaid = rawPaid?.takeIf { it.isNotEmpty() }
+                val paidTxId = if (lastPaidTxIdx != -1 && !cursor.isNull(lastPaidTxIdx)) cursor.getLong(lastPaidTxIdx) else null
                 val entity = database.entities.SubscriptionEntity(
                     id = if (idIdx != -1) cursor.getLong(idIdx) else 0L,
                     profileId = if (profileIdIdx != -1 && !cursor.isNull(profileIdIdx)) cursor.getLong(profileIdIdx) else profileId,
@@ -4569,7 +4596,8 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                         val v = cursor.getLong(linkedAccIdx)
                         if (v > 0) v else null
                     } else null,
-                    lastPaidMonthYear = if (lastPaidIdx != -1 && !cursor.isNull(lastPaidIdx)) cursor.getString(lastPaidIdx) else null
+                    lastPaidMonthYear = cleanPaid,
+                    lastPaidTransactionId = paidTxId
                 )
                 if (entity.linkedAccountId != null) {
                     val bucket = getWalletBucketById(entity.linkedAccountId)
@@ -4585,6 +4613,239 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             cursor?.close()
         }
         return list
+    }
+
+    /**
+     * Atomically marks a subscription paid for [monthYear] and optionally records its
+     * wallet expense transaction + balance deduction inside a single SQLite transaction.
+     *
+     * Aborts returning false (with zero mutations) if:
+     * - the subscription does not exist for [profileId],
+     * - it is already marked paid for [monthYear], or
+     * - [tx] is non-null but the target wallet/account row does not exist.
+     */
+    fun markSubscriptionPaidWithTransaction(
+        subId: Long,
+        profileId: Long,
+        monthYear: String,
+        tx: com.duorhythm.app.data.model.TransactionEntity?
+    ): Boolean {
+        val cleanMonth = monthYear.trim()
+        if (subId <= 0L || cleanMonth.isEmpty()) return false
+        ensureSubscriptionsTable()
+        val db = writableDatabase
+        ensureColumnExists(db, "transactions", "account_id", "INTEGER DEFAULT 0")
+        val targetProfileId = if (profileId > 0L) profileId else getActiveProfileId()
+
+        var committed = false
+        var insertedTxId: Long? = null
+        db.beginTransaction()
+        try {
+            val subCursor = db.rawQuery(
+                "SELECT last_paid_month_year, lastPaidMonthYear FROM subscriptions WHERE id = ? AND (profile_id = ? OR profileId = ?) LIMIT 1",
+                arrayOf(subId.toString(), targetProfileId.toString(), targetProfileId.toString())
+            )
+            var foundSub = false
+            var currentPaid: String? = null
+            subCursor.use { c ->
+                if (c.moveToFirst()) {
+                    foundSub = true
+                    val snake = if (!c.isNull(0)) c.getString(0)?.trim() else null
+                    val camel = if (!c.isNull(1)) c.getString(1)?.trim() else null
+                    currentPaid = snake?.takeIf { it.isNotEmpty() } ?: camel?.takeIf { it.isNotEmpty() }
+                }
+            }
+            if (!foundSub || currentPaid == cleanMonth) {
+                return false
+            }
+
+            if (tx != null) {
+                val targetAccountId = if (tx.accountId > 0L) tx.accountId else tx.bucketId
+                if (targetAccountId <= 0L) {
+                    return false
+                }
+                val accCursor = db.rawQuery(
+                    "SELECT id FROM wallet_buckets WHERE id = ? LIMIT 1",
+                    arrayOf(targetAccountId.toString())
+                )
+                val accountExists = accCursor.use { it.moveToFirst() }
+                if (!accountExists) {
+                    return false
+                }
+
+                val txValues = ContentValues().apply {
+                    put("profile_id", targetProfileId)
+                    put("title", tx.title)
+                    put("amount", tx.amount)
+                    put("type", tx.type)
+                    put("category", tx.category)
+                    put("date", tx.date)
+                    put("card_id", tx.cardId ?: 0L)
+                    put("currency", tx.currency)
+                    put("notes", if (tx.note.isNotBlank()) tx.note else tx.notes)
+                    put("bucket_id", targetAccountId)
+                    put("account_id", targetAccountId)
+                }
+                val rowId = db.insertOrThrow("transactions", null, txValues)
+                if (rowId <= 0L) return false
+                insertedTxId = rowId
+
+                val delta = if (tx.type.equals("INCOME", ignoreCase = true)) tx.amount else -tx.amount
+                db.execSQL(
+                    "UPDATE wallet_buckets SET balance = balance + ? WHERE id = ?",
+                    arrayOf(delta, targetAccountId)
+                )
+            }
+
+            val subValues = ContentValues().apply {
+                put("last_paid_month_year", cleanMonth)
+                put("lastPaidMonthYear", cleanMonth)
+                if (insertedTxId != null) {
+                    put("last_paid_tx_id", insertedTxId)
+                } else {
+                    putNull("last_paid_tx_id")
+                }
+            }
+            val updatedRows = db.update(
+                "subscriptions",
+                subValues,
+                "id = ? AND (profile_id = ? OR profileId = ?)",
+                arrayOf(subId.toString(), targetProfileId.toString(), targetProfileId.toString())
+            )
+            if (updatedRows != 1) {
+                return false
+            }
+
+            db.setTransactionSuccessful()
+            committed = true
+        } catch (e: Exception) {
+            Log.e("DUO_SUB_TX", "Failed atomic markSubscriptionPaidWithTransaction for sub=$subId", e)
+            committed = false
+        } finally {
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
+        }
+
+        if (committed) {
+            subscriptionUpdateFlow.tryEmit(Unit)
+            if (insertedTxId != null) {
+                transactionUpdateFlow.tryEmit(Unit)
+                walletUpdateFlow.tryEmit(Unit)
+            }
+            cancelSubscriptionNotification(subId)
+        }
+        return committed
+    }
+
+    /**
+     * Atomically clears a subscription's paid state and optionally deletes & refunds
+     * the exact logged transaction row referenced by last_paid_tx_id.
+     *
+     * Never refunds sub.amount or sub.linkedAccountId (which may have been edited),
+     * and never double-refunds if the transaction row was already manually deleted.
+     */
+    fun unmarkSubscriptionPaid(
+        subId: Long,
+        profileId: Long,
+        reverseTransaction: Boolean
+    ): Boolean {
+        if (subId <= 0L) return false
+        ensureSubscriptionsTable()
+        val db = writableDatabase
+        ensureColumnExists(db, "transactions", "account_id", "INTEGER DEFAULT 0")
+        val targetProfileId = if (profileId > 0L) profileId else getActiveProfileId()
+
+        var committed = false
+        var deletedTx = false
+        db.beginTransaction()
+        try {
+            val subCursor = db.rawQuery(
+                "SELECT last_paid_tx_id FROM subscriptions WHERE id = ? AND (profile_id = ? OR profileId = ?) LIMIT 1",
+                arrayOf(subId.toString(), targetProfileId.toString(), targetProfileId.toString())
+            )
+            var foundSub = false
+            var txId: Long? = null
+            subCursor.use { c ->
+                if (c.moveToFirst()) {
+                    foundSub = true
+                    if (!c.isNull(0)) {
+                        txId = c.getLong(0)
+                    }
+                }
+            }
+            if (!foundSub) {
+                return false
+            }
+
+            val clearValues = ContentValues().apply {
+                putNull("last_paid_month_year")
+                putNull("lastPaidMonthYear")
+                putNull("last_paid_tx_id")
+            }
+            val updatedRows = db.update(
+                "subscriptions",
+                clearValues,
+                "id = ? AND (profile_id = ? OR profileId = ?)",
+                arrayOf(subId.toString(), targetProfileId.toString(), targetProfileId.toString())
+            )
+            if (updatedRows != 1) {
+                return false
+            }
+
+            if (reverseTransaction && txId != null) {
+                val txCursor = db.rawQuery(
+                    "SELECT amount, type, bucket_id, account_id FROM transactions WHERE id = ? LIMIT 1",
+                    arrayOf(txId.toString())
+                )
+                var txFound = false
+                var txAmount = 0.0
+                var txType = "EXPENSE"
+                var txBucketId = 0L
+                txCursor.use { tc ->
+                    if (tc.moveToFirst()) {
+                        txFound = true
+                        txAmount = if (!tc.isNull(0)) tc.getDouble(0) else 0.0
+                        txType = if (!tc.isNull(1)) tc.getString(1) ?: "EXPENSE" else "EXPENSE"
+                        val bId = if (!tc.isNull(2)) tc.getLong(2) else 0L
+                        val aId = if (!tc.isNull(3)) tc.getLong(3) else 0L
+                        txBucketId = if (bId > 0L) bId else aId
+                    }
+                }
+                if (txFound) {
+                    val deletedRows = db.delete("transactions", "id = ?", arrayOf(txId.toString()))
+                    if (deletedRows == 1) {
+                        deletedTx = true
+                        if (txBucketId > 0L) {
+                            val reverseDelta = if (txType.equals("INCOME", ignoreCase = true)) -txAmount else txAmount
+                            db.execSQL(
+                                "UPDATE wallet_buckets SET balance = balance + ? WHERE id = ?",
+                                arrayOf(reverseDelta, txBucketId)
+                            )
+                        }
+                    }
+                }
+            }
+
+            db.setTransactionSuccessful()
+            committed = true
+        } catch (e: Exception) {
+            Log.e("DUO_SUB_TX", "Failed atomic unmarkSubscriptionPaid for sub=$subId", e)
+            committed = false
+        } finally {
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
+        }
+
+        if (committed) {
+            subscriptionUpdateFlow.tryEmit(Unit)
+            if (deletedTx) {
+                transactionUpdateFlow.tryEmit(Unit)
+                walletUpdateFlow.tryEmit(Unit)
+            }
+        }
+        return committed
     }
 
     val subscriptionDao: database.dao.SubscriptionDao by lazy {
@@ -4604,7 +4865,19 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             }
 
             override fun getActiveSubscriptions(profileId: Long): List<database.entities.SubscriptionEntity> {
-                return this@DatabaseHelper.getSubscriptions(profileId)
+                ensureSubscriptionsTable()
+                val list = mutableListOf<database.entities.SubscriptionEntity>()
+                val db = readableDatabase
+                val cursor = db.rawQuery(
+                    "SELECT * FROM subscriptions WHERE (profile_id = ? OR profileId = ?) AND COALESCE(is_active, 1) = 1 ORDER BY id DESC",
+                    arrayOf(profileId.toString(), profileId.toString())
+                )
+                cursor.use {
+                    while (it.moveToNext()) {
+                        list.add(mapCursorToSubscriptionEntity(it))
+                    }
+                }
+                return list
             }
 
             override fun getSubscriptionById(id: Long): database.entities.SubscriptionEntity? {
@@ -4623,6 +4896,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             override fun updateSubscription(subscription: database.entities.SubscriptionEntity): Int {
                 ensureSubscriptionsTable()
                 val db = writableDatabase
+                val cleanPaidMonth = subscription.lastPaidMonthYear?.trim()?.takeIf { it.isNotEmpty() }
                 val cv = ContentValues().apply {
                     put("profileId", subscription.profileId)
                     put("profile_id", subscription.profileId)
@@ -4638,7 +4912,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                     put("end_day", subscription.endDay)
                     put("dueDay", subscription.dueDay)
                     put("due_day", subscription.dueDay)
-                    if (subscription.linkedAccountId != null) {
+                    if (subscription.linkedAccountId != null && subscription.linkedAccountId > 0L) {
                         put("linkedAccountId", subscription.linkedAccountId)
                         put("linked_account_id", subscription.linkedAccountId)
                         put("bucket_id", subscription.linkedAccountId)
@@ -4650,12 +4924,17 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                         put("bucket_id", 0)
                         put("bucket_name", "")
                     }
-                    if (subscription.lastPaidMonthYear != null) {
-                        put("lastPaidMonthYear", subscription.lastPaidMonthYear)
-                        put("last_paid_month_year", subscription.lastPaidMonthYear)
+                    if (cleanPaidMonth != null) {
+                        put("lastPaidMonthYear", cleanPaidMonth)
+                        put("last_paid_month_year", cleanPaidMonth)
                     } else {
                         putNull("lastPaidMonthYear")
                         putNull("last_paid_month_year")
+                    }
+                    if (subscription.lastPaidTransactionId != null && subscription.lastPaidTransactionId > 0L && cleanPaidMonth != null) {
+                        put("last_paid_tx_id", subscription.lastPaidTransactionId)
+                    } else {
+                        putNull("last_paid_tx_id")
                     }
                 }
                 val updatedCount = db.update("subscriptions", cv, "id = ?", arrayOf(subscription.id.toString()))
@@ -4666,13 +4945,29 @@ class DatabaseHelper private constructor(private val appContext: Context) :
             override fun updatePaidMonth(id: Long, monthYear: String?): Int {
                 ensureSubscriptionsTable()
                 val db = writableDatabase
+                val cleanMonth = monthYear?.trim()?.takeIf { it.isNotEmpty() }
+                var currentPaid: String? = null
+                val cursor = db.rawQuery(
+                    "SELECT last_paid_month_year, lastPaidMonthYear FROM subscriptions WHERE id = ? LIMIT 1",
+                    arrayOf(id.toString())
+                )
+                cursor.use { c ->
+                    if (c.moveToFirst()) {
+                        val snake = if (!c.isNull(0)) c.getString(0)?.trim() else null
+                        val camel = if (!c.isNull(1)) c.getString(1)?.trim() else null
+                        currentPaid = snake?.takeIf { it.isNotEmpty() } ?: camel?.takeIf { it.isNotEmpty() }
+                    }
+                }
                 val cv = ContentValues().apply {
-                    if (monthYear != null) {
-                        put("lastPaidMonthYear", monthYear)
-                        put("last_paid_month_year", monthYear)
+                    if (cleanMonth != null) {
+                        put("lastPaidMonthYear", cleanMonth)
+                        put("last_paid_month_year", cleanMonth)
                     } else {
                         putNull("lastPaidMonthYear")
                         putNull("last_paid_month_year")
+                    }
+                    if (cleanMonth == null || cleanMonth != currentPaid) {
+                        putNull("last_paid_tx_id")
                     }
                 }
                 val updatedCount = db.update("subscriptions", cv, "id = ?", arrayOf(id.toString()))
@@ -4682,6 +4977,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
 
             override fun deleteSubscription(id: Long): Int {
                 ensureSubscriptionsTable()
+                cancelSubscriptionNotification(id)
                 val db = writableDatabase
                 val deletedCount = db.delete("subscriptions", "id = ?", arrayOf(id.toString()))
                 subscriptionUpdateFlow.tryEmit(Unit)

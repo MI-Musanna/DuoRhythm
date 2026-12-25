@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.duorhythm.app.R
+import com.duorhythm.app.automation.SmartAutomationManager
 import com.duorhythm.app.data.local.db.DatabaseHelper
 import com.duorhythm.app.data.local.pref.ProfileManager
 import com.duorhythm.app.scheduler.SubscriptionAlarmScheduler
@@ -24,6 +25,7 @@ class SubscriptionAlarmReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (!SmartAutomationManager.isSubscriptionAlertsEnabled(context)) return
         SubscriptionAlarmScheduler.ensureChannel(context)
 
         // Reschedule next cycle

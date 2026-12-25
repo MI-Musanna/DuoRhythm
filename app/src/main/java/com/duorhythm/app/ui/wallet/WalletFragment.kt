@@ -166,7 +166,7 @@ class WalletFragment : Fragment() {
             loadData()
 
             val profileId = ProfileManager.getActiveProfileId()
-            val subs = DatabaseHelper.getInstance(requireContext()).getSubscriptions(profileId)
+            val subs = dbHelper.subscriptionDao.getActiveSubscriptions(profileId)
             binding.tvActiveSubscriptionsCount.text = "${subs.size} Active"
             binding.tvActiveSubscriptionsSubtitle.text = "Active Subscriptions: ৳${subs.sumOf { it.amount }.toInt()}/mo"
         }
@@ -602,20 +602,29 @@ class WalletFragment : Fragment() {
             binding.rvWalletBuckets.visibility = View.VISIBLE
             binding.layoutEmptyBuckets.visibility = View.GONE
 
-            // 2. Load Dedicated Recurring Subscriptions
+            // 2. Load Dedicated Recurring Subscriptions (Active SubscriptionEntity SSOT)
             val activeProfileId = ProfileManager.getActiveProfileId(ctx)
-            val subs = dbHelper.getSubscriptions(activeProfileId)
-            val subscriptions = dbHelper.getAllSubscriptions(activeProfileId)
-            val activeSubs = subscriptions.filter { it.isActive }
-            subscriptionsPreviewAdapter.updateData(subscriptions, currentSymbol, 1.0)
+            val subs = dbHelper.subscriptionDao.getActiveSubscriptions(activeProfileId)
+            val accountsById = dbHelper.accountDao.getAccounts(activeProfileId).associateBy { it.id }
+            for (sub in subs) {
+                if (sub.linkedAccountId != null && sub.linkedAccountId > 0L) {
+                    sub.accountName = accountsById[sub.linkedAccountId]?.name ?: "Account"
+                }
+            }
+            subscriptionsPreviewAdapter.updateData(subs, currentSymbol, 1.0)
 
             binding.tvActiveSubscriptionsCount.text = "${subs.size} Active"
 
             val totalMonthlyCost = subs.sumOf { it.amount }
             binding.tvSubTotalCost.text = String.format(Locale.US, "%s%.0f / month", currentSymbol, totalMonthlyCost)
-            binding.tvActiveSubscriptionsSubtitle.text = "Active Subscriptions: ৳${totalMonthlyCost.toInt()}/mo"
+            binding.tvActiveSubscriptionsSubtitle.text = String.format(
+                Locale.US,
+                "Active Subscriptions: %s%.0f/mo",
+                currentSymbol,
+                totalMonthlyCost
+            )
 
-            if (subscriptions.isEmpty()) {
+            if (subs.isEmpty()) {
                 binding.rvSubscriptionsPreview.visibility = View.GONE
                 binding.tvEmptySubscriptions.visibility = View.VISIBLE
                 binding.btnManageSubscriptions.text = "+ Add Recurring Subscription"
@@ -625,19 +634,29 @@ class WalletFragment : Fragment() {
                 binding.btnManageSubscriptions.text = "Manage Subscriptions ↗"
             }
 
-            val upcomingSub = activeSubs.minByOrNull { it.getDaysUntilRenewal().coerceAtLeast(0) }
-            if (upcomingSub != null) {
-                binding.layoutUpcomingAlert.visibility = View.VISIBLE
-                val days = upcomingSub.getDaysUntilRenewal()
-                val countdownStr = when {
-                    days < 0 -> "Overdue"
-                    days == 0L -> "Renews today"
-                    days == 1L -> "Renews tomorrow"
-                    else -> "Renews in $days days"
+            val nowCal = java.util.Calendar.getInstance()
+            val upcomingSub = subs
+                .map { sub -> sub to com.duorhythm.app.util.DateRollValidator.evaluateStatus(sub, nowCal) }
+                .filter { (_, eval) -> eval.first != com.duorhythm.app.util.SubscriptionStatus.PAID }
+                .sortedBy { (_, eval) ->
+                    when (eval.first) {
+                        com.duorhythm.app.util.SubscriptionStatus.OVERDUE -> 0
+                        com.duorhythm.app.util.SubscriptionStatus.DUE_NOW -> 1
+                        com.duorhythm.app.util.SubscriptionStatus.UPCOMING -> 2
+                        com.duorhythm.app.util.SubscriptionStatus.PAID -> 3
+                    }
                 }
-                val convertedCost = upcomingSub.cost
-                binding.tvUpcomingSubAlert.text = "Next: ${upcomingSub.renewalDate} • ${upcomingSub.serviceName} ${currentSymbol}${String.format(Locale.US, "%.0f", convertedCost)} ($countdownStr)"
-                binding.tvUpcomingSubBucket.text = if (upcomingSub.bucketName.isNotBlank()) "Deducts from ${upcomingSub.bucketName}" else "No bucket linked"
+                .firstOrNull()
+            if (upcomingSub != null) {
+                val (sub, eval) = upcomingSub
+                binding.layoutUpcomingAlert.visibility = View.VISIBLE
+                val dueLabel = if (sub.isRange) "Day ${sub.startDay}-${sub.endDay}" else "Day ${sub.dueDay}"
+                binding.tvUpcomingSubAlert.text = "Next: $dueLabel • ${sub.name} ${currentSymbol}${String.format(Locale.US, "%.0f", sub.amount)} (${eval.second})"
+                binding.tvUpcomingSubBucket.text = if (sub.linkedAccountId != null && sub.linkedAccountId > 0L) {
+                    "Deducts from ${sub.accountName.ifBlank { "Account" }}"
+                } else {
+                    "External / No Deduction"
+                }
             } else {
                 binding.layoutUpcomingAlert.visibility = View.GONE
             }
@@ -896,6 +915,28 @@ class WalletFragment : Fragment() {
     private fun showSubscriptionManager() {
         RecurringSubscriptionsBottomSheet.newInstance(currentSymbol, currentRate).apply {
             onDataChangedListener = { loadData() }
+            onPendingUndoOnDismiss = { subId, profileId, subName ->
+                if (isAdded && view != null && _binding != null) {
+                    val appCtx = requireContext().applicationContext
+                    val dbRef = DatabaseHelper.getInstance(appCtx)
+                    com.google.android.material.snackbar.Snackbar.make(
+                        binding.root,
+                        "Marked '$subName' as paid (External)",
+                        com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+                    )
+                        .setBackgroundTint(Color.parseColor("#1C2230"))
+                        .setTextColor(Color.WHITE)
+                        .setActionTextColor(Color.parseColor("#38BDF8"))
+                        .setAction("UNDO") {
+                            val ok = dbRef.unmarkSubscriptionPaid(subId, profileId, reverseTransaction = false)
+                            if (ok) {
+                                WalletDataSyncManager.notifyChanged()
+                                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(appCtx)
+                            }
+                        }
+                        .show()
+                }
+            }
         }.show(childFragmentManager, "RecurringSubscriptionsBottomSheet")
     }
 

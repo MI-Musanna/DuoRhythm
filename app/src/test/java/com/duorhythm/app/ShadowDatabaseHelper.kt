@@ -43,6 +43,7 @@ class ShadowDatabaseHelper {
         private val workOrders = mutableListOf<WorkOrder>()
         private val transactionsList = mutableListOf<TransactionItem>()
         private val subscriptionsList = mutableListOf<SubscriptionEntity>()
+        private val subscriptionActiveMap = mutableMapOf<Long, Int?>()
         private val duesDebtsList = mutableListOf<DueDebtItem>()
         private val genericTables = mutableMapOf<String, MutableList<Map<String, Any?>>>()
         private var nextBucketId = 1L
@@ -70,6 +71,7 @@ class ShadowDatabaseHelper {
             workOrders.clear()
             transactionsList.clear()
             subscriptionsList.clear()
+            subscriptionActiveMap.clear()
             duesDebtsList.clear()
             genericTables.clear()
             nextBucketId = 1L
@@ -83,6 +85,10 @@ class ShadowDatabaseHelper {
             nextWorkOrderId = 1L
             nextSubId = 1L
             nextDueId = 1L
+        }
+
+        fun setSubscriptionActiveForTest(subId: Long, isActive: Int?) {
+            subscriptionActiveMap[subId] = isActive
         }
     }
 
@@ -231,6 +237,165 @@ class ShadowDatabaseHelper {
     @Implementation
     fun getSubscriptions(profileId: Long): List<SubscriptionEntity> {
         return subscriptionsList.filter { it.profileId == profileId }.sortedByDescending { it.id }
+    }
+
+    @Implementation
+    fun markSubscriptionPaidWithTransaction(
+        subId: Long,
+        profileId: Long,
+        monthYear: String,
+        tx: com.duorhythm.app.data.model.TransactionEntity?
+    ): Boolean {
+        val cleanMonth = monthYear.trim()
+        if (subId <= 0L || cleanMonth.isEmpty()) return false
+        val idx = subscriptionsList.indexOfFirst { it.id == subId && it.profileId == profileId }
+        if (idx < 0) return false
+        val existing = subscriptionsList[idx]
+        if (existing.lastPaidMonthYear?.trim() == cleanMonth) return false
+
+        var insertedTxId: Long? = null
+        if (tx != null) {
+            val targetAccountId = if (tx.accountId > 0L) tx.accountId else tx.bucketId
+            val bucket = buckets[targetAccountId] ?: return false
+            val txId = nextTxId++
+            transactionsList.add(
+                TransactionItem(
+                    id = txId,
+                    profileId = profileId,
+                    title = tx.title,
+                    amount = tx.amount,
+                    type = tx.type,
+                    category = tx.category,
+                    date = tx.date,
+                    cardId = tx.cardId ?: 0L,
+                    currency = tx.currency,
+                    notes = if (tx.note.isNotBlank()) tx.note else tx.notes,
+                    bucketId = targetAccountId
+                )
+            )
+            val delta = if (tx.type.equals("INCOME", ignoreCase = true)) tx.amount else -tx.amount
+            buckets[targetAccountId] = bucket.copy(balance = bucket.balance + delta)
+            insertedTxId = txId
+        }
+        subscriptionsList[idx] = existing.copy(
+            lastPaidMonthYear = cleanMonth,
+            lastPaidTransactionId = insertedTxId
+        )
+        if (::realDbHelper.isInitialized) {
+            realDbHelper.subscriptionUpdateFlow.tryEmit(Unit)
+            if (insertedTxId != null) {
+                realDbHelper.transactionUpdateFlow.tryEmit(Unit)
+                realDbHelper.walletUpdateFlow.tryEmit(Unit)
+            }
+        }
+        return true
+    }
+
+    @Implementation
+    fun unmarkSubscriptionPaid(
+        subId: Long,
+        profileId: Long,
+        reverseTransaction: Boolean
+    ): Boolean {
+        if (subId <= 0L) return false
+        val idx = subscriptionsList.indexOfFirst { it.id == subId && it.profileId == profileId }
+        if (idx < 0) return false
+        val existing = subscriptionsList[idx]
+        val txId = existing.lastPaidTransactionId
+        subscriptionsList[idx] = existing.copy(
+            lastPaidMonthYear = null,
+            lastPaidTransactionId = null
+        )
+        var deletedTx = false
+        if (reverseTransaction && txId != null) {
+            val txIdx = transactionsList.indexOfFirst { it.id == txId }
+            if (txIdx >= 0) {
+                val old = transactionsList.removeAt(txIdx)
+                deletedTx = true
+                val bucket = buckets[old.bucketId]
+                if (bucket != null) {
+                    val delta = if (old.type.equals("INCOME", ignoreCase = true)) -old.amount else old.amount
+                    buckets[old.bucketId] = bucket.copy(balance = bucket.balance + delta)
+                }
+            }
+        }
+        if (::realDbHelper.isInitialized) {
+            realDbHelper.subscriptionUpdateFlow.tryEmit(Unit)
+            if (deletedTx) {
+                realDbHelper.transactionUpdateFlow.tryEmit(Unit)
+                realDbHelper.walletUpdateFlow.tryEmit(Unit)
+            }
+        }
+        return true
+    }
+
+    @Implementation
+    fun getSubscriptionDao(): database.dao.SubscriptionDao {
+        return object : database.dao.SubscriptionDao {
+            override fun getSubscriptions(profileId: Long): List<SubscriptionEntity> =
+                this@ShadowDatabaseHelper.getSubscriptions(profileId)
+
+            override fun getSubscriptionsSync(profileId: Long): List<SubscriptionEntity> =
+                this@ShadowDatabaseHelper.getSubscriptions(profileId)
+
+            override fun getSubscriptionsFlow(profileId: Long): kotlinx.coroutines.flow.Flow<List<SubscriptionEntity>> =
+                kotlinx.coroutines.flow.flow {
+                    emit(this@ShadowDatabaseHelper.getSubscriptions(profileId))
+                    if (::realDbHelper.isInitialized) {
+                        realDbHelper.subscriptionUpdateFlow.collect {
+                            emit(this@ShadowDatabaseHelper.getSubscriptions(profileId))
+                        }
+                    }
+                }
+
+            override fun getActiveSubscriptions(profileId: Long): List<SubscriptionEntity> =
+                subscriptionsList.filter { sub ->
+                    sub.profileId == profileId && (subscriptionActiveMap[sub.id] ?: 1) == 1
+                }.sortedByDescending { it.id }
+
+            override fun getSubscriptionById(id: Long): SubscriptionEntity? =
+                subscriptionsList.firstOrNull { it.id == id }
+
+            override fun insertSubscription(subscription: SubscriptionEntity): Long =
+                this@ShadowDatabaseHelper.insertSubscription(subscription)
+
+            override fun updateSubscription(subscription: SubscriptionEntity): Int {
+                val idx = subscriptionsList.indexOfFirst { it.id == subscription.id }
+                if (idx < 0) return 0
+                val cleanPaid = subscription.lastPaidMonthYear?.trim()?.takeIf { it.isNotEmpty() }
+                subscriptionsList[idx] = subscription.copy(
+                    lastPaidMonthYear = cleanPaid,
+                    lastPaidTransactionId = if (cleanPaid != null) subscription.lastPaidTransactionId else null
+                )
+                if (::realDbHelper.isInitialized) realDbHelper.subscriptionUpdateFlow.tryEmit(Unit)
+                return 1
+            }
+
+            override fun updatePaidMonth(id: Long, monthYear: String?): Int {
+                val idx = subscriptionsList.indexOfFirst { it.id == id }
+                if (idx < 0) return 0
+                val existing = subscriptionsList[idx]
+                val clean = monthYear?.trim()?.takeIf { it.isNotEmpty() }
+                val keepTxId = if (clean != null && clean == existing.lastPaidMonthYear) existing.lastPaidTransactionId else null
+                subscriptionsList[idx] = existing.copy(lastPaidMonthYear = clean, lastPaidTransactionId = keepTxId)
+                if (::realDbHelper.isInitialized) realDbHelper.subscriptionUpdateFlow.tryEmit(Unit)
+                return 1
+            }
+
+            override fun deleteSubscription(id: Long): Int {
+                val removed = subscriptionsList.removeAll { it.id == id }
+                subscriptionActiveMap.remove(id)
+                if (removed && ::realDbHelper.isInitialized) realDbHelper.subscriptionUpdateFlow.tryEmit(Unit)
+                return if (removed) 1 else 0
+            }
+
+            override fun deleteByProfileId(profileId: Long): Int {
+                val before = subscriptionsList.size
+                subscriptionsList.removeAll { it.profileId == profileId }
+                if (::realDbHelper.isInitialized) realDbHelper.subscriptionUpdateFlow.tryEmit(Unit)
+                return before - subscriptionsList.size
+            }
+        }
     }
 
     @Implementation

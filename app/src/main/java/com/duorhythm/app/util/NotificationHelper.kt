@@ -203,17 +203,17 @@ object NotificationHelper {
         // 5. Bills & Dues (Recurring Subscriptions + Unpaid Dues/Debts)
         val billsAndDuesList = mutableListOf<String>()
         if (SmartAutomationManager.isSubscriptionAlertsEnabled(context)) {
+            val currencySymbol = CurrencyUtils.getActiveCurrencySymbol(context)
             try {
-                val subs = db.getSubscriptions(profileId)
-                val currentDay = cal.get(Calendar.DAY_OF_MONTH)
-                val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-                val dueSubs = subs.filter { sub ->
-                    val sStart = sub.startDay.coerceIn(1, maxDays)
-                    val sEnd = sub.endDay.coerceIn(sStart, maxDays)
-                    if (sub.isRange) currentDay in sStart..sEnd else currentDay == sub.dueDay.coerceIn(1, maxDays)
-                }
+                val activeSubs = db.subscriptionDao.getActiveSubscriptions(profileId)
+                val dueSubs = activeSubs.filter { DateRollValidator.isDueToday(it, cal) }
                 for (sub in dueSubs) {
-                    billsAndDuesList.add("Sub: ${sub.title} • ৳${sub.amount.toInt()}")
+                    val amountStr = if (sub.amount % 1.0 == 0.0) {
+                        sub.amount.toLong().toString()
+                    } else {
+                        String.format(Locale.US, "%.2f", sub.amount)
+                    }
+                    billsAndDuesList.add("Sub: ${sub.title} • $currencySymbol$amountStr")
                 }
             } catch (_: Exception) {}
 
@@ -228,7 +228,7 @@ object NotificationHelper {
                     } else {
                         "Due from ${due.personName}"
                     }
-                    billsAndDuesList.add("$label • ৳${due.amount.toInt()} (Due: ${due.dueDate})")
+                    billsAndDuesList.add("$label • $currencySymbol${due.amount.toInt()} (Due: ${due.dueDate})")
                 }
             } catch (_: Exception) {}
         }

@@ -1,28 +1,34 @@
 package com.duorhythm.app.ui.wallet
 
 import android.app.AlertDialog
+import android.content.DialogInterface
+import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
-import android.util.Log
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.duorhythm.app.data.local.db.DatabaseHelper
 import com.duorhythm.app.data.local.pref.ProfileManager
-import com.duorhythm.app.data.model.TransactionItem
+import com.duorhythm.app.data.model.TransactionEntity
 import com.duorhythm.app.data.repository.SubscriptionRepository
 import com.duorhythm.app.databinding.DialogRecurringSubscriptionsBinding
+import com.duorhythm.app.ui.custom.DuoAlertBanner
+import com.duorhythm.app.util.CurrencyUtils
+import com.duorhythm.app.util.DateRollValidator
+import com.duorhythm.app.widget.WidgetSyncHelper
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.snackbar.BaseTransientBottomBar
+import com.google.android.material.snackbar.Snackbar
 import database.entities.SubscriptionEntity
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 val DialogRecurringSubscriptionsBinding.btnAddSubscription: View get() = btnAddNewSubscription
@@ -39,7 +45,13 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
     private var currencyRate: Double = 1.0
     private var activeProfileId: Long = 1L
     private var flowJob: Job? = null
+    private val inFlightSubIds = mutableSetOf<Long>()
+    private var pendingExternalUndo: Triple<Long, Long, String>? = null
+    private var activeUndoSnackbar: Snackbar? = null
+    private var isHandingOffUndo = false
+
     var onDataChangedListener: (() -> Unit)? = null
+    var onPendingUndoOnDismiss: ((subId: Long, profileId: Long, subName: String) -> Unit)? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -52,21 +64,26 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
 
     fun loadSubscriptions() {
         if (_binding == null || !isAdded) return
-        val profileId = ProfileManager.getActiveProfileId()
-        val items = DatabaseHelper.getInstance(requireContext()).getSubscriptions(profileId)
+        val ctx = context ?: return
+        val profileId = ProfileManager.getActiveProfileId(ctx).let { if (it > 0L) it else 1L }
+        activeProfileId = profileId
+        val items = dbHelper.subscriptionDao.getActiveSubscriptions(profileId)
         val accounts = dbHelper.accountDao.getAccounts(profileId).associateBy { it.id }
         for (sub in items) {
             if (sub.linkedAccountId != null && sub.linkedAccountId > 0) {
-                sub.accountName = accounts[sub.linkedAccountId]?.name ?: "Account"
+                sub.accountName = accounts[sub.linkedAccountId]?.name ?: "Missing Account"
             }
         }
-        subscriptionsAdapter.submitList(ArrayList(items)) {
-            if (_binding != null) {
-                binding.rvSubscriptions.scrollToPosition(0)
-            }
-        }
+        val resolvedSymbol = currencySymbol.ifBlank { CurrencyUtils.getActiveCurrencySymbol(ctx) }
+        subscriptionsAdapter.submitList(ArrayList(items))
         val totalProjected = items.sumOf { it.amount }
-        binding.tvHeaderSubtitle.text = "Total Projected: ৳${totalProjected.toInt()} / mo • ${items.size} Tracked"
+        binding.tvHeaderSubtitle.text = String.format(
+            Locale.US,
+            "Total Projected: %s%.0f / mo • %d Tracked",
+            resolvedSymbol,
+            totalProjected,
+            items.size
+        )
         if (items.isEmpty()) {
             binding.tvEmptyState.visibility = View.VISIBLE
             binding.rvSubscriptions.visibility = View.GONE
@@ -78,7 +95,7 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
             ) {
                 binding.btnAddSubscription.performClick()
             }
-            binding.tvEmptyState.setAccentColor(android.graphics.Color.parseColor("#38BDF8"))
+            binding.tvEmptyState.setAccentColor(Color.parseColor("#38BDF8"))
         } else {
             binding.tvEmptyState.visibility = View.GONE
             binding.rvSubscriptions.visibility = View.VISIBLE
@@ -92,7 +109,8 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
         dbHelper = DatabaseHelper.getInstance(context)
         repository = SubscriptionRepository(context)
 
-        currencySymbol = arguments?.getString(ARG_SYMBOL) ?: "৳"
+        currencySymbol = arguments?.getString(ARG_SYMBOL)?.takeIf { it.isNotBlank() }
+            ?: CurrencyUtils.getActiveCurrencySymbol(context)
         currencyRate = arguments?.getDouble(ARG_RATE) ?: 1.0
 
         activeProfileId = ProfileManager.getActiveProfileId(context).let { if (it > 0) it else 1L }
@@ -145,67 +163,236 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
-    private fun handleMarkPaid(sub: SubscriptionEntity) {
-        val currentMonthYear = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
-        val isSettledThisMonth = (sub.lastPaidMonthYear == currentMonthYear)
-
-        if (isSettledThisMonth) {
-            repository.updatePaidMonth(sub.id, null)
-            loadSubscriptions()
-            onDataChangedListener?.invoke()
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Unmarked '${sub.name}' as paid")
+    private fun formatAmount(amount: Double): String {
+        return if (amount % 1.0 == 0.0) {
+            String.format(Locale.US, "%.0f", amount)
         } else {
-            if (sub.linkedAccountId != null && sub.linkedAccountId > 0L) {
-                AlertDialog.Builder(requireContext())
-                    .setTitle("Record Wallet Expense?")
-                    .setMessage("Do you want to deduct ${currencySymbol}${sub.amount.toInt()} from '${sub.accountName}' and log a transaction, or just mark this subscription as paid?")
-                    .setPositiveButton("DEDUCT & MARK PAID") { _, _ ->
-                        val tx = TransactionItem(
-                            profileId = sub.profileId,
-                            title = "Subscription: ${sub.name}",
-                            amount = sub.amount,
-                            type = "EXPENSE",
-                            category = "Subscription",
-                            date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()),
-                            currency = "BDT",
-                            bucketId = sub.linkedAccountId,
-                            notes = "Auto-logged subscription deduction"
-                        )
-                        dbHelper.insertTransaction(tx)
-                        repository.updatePaidMonth(sub.id, currentMonthYear)
-                        loadSubscriptions()
-                        onDataChangedListener?.invoke()
-                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Deducted and marked '${sub.name}' as paid!")
-                    }
-                    .setNeutralButton("JUST MARK PAID") { _, _ ->
-                        repository.updatePaidMonth(sub.id, currentMonthYear)
-                        loadSubscriptions()
-                        onDataChangedListener?.invoke()
-                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Marked '${sub.name}' as paid!")
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-            } else {
-                repository.updatePaidMonth(sub.id, currentMonthYear)
-                loadSubscriptions()
-                onDataChangedListener?.invoke()
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Marked '${sub.name}' as paid (External payer)")
-            }
+            String.format(Locale.US, "%.2f", amount)
         }
     }
 
+    private fun handleMarkPaid(sub: SubscriptionEntity) {
+        if (!isAdded || _binding == null) return
+        if (!inFlightSubIds.add(sub.id)) return
+
+        try {
+            val ctx = requireContext()
+            val appCtx = ctx.applicationContext
+            val dbRef = DatabaseHelper.getInstance(appCtx)
+            val profileId = if (sub.profileId > 0L) sub.profileId else activeProfileId
+            val nowCal = Calendar.getInstance()
+            val cycleMonthYear = DateRollValidator.getBillingCycleMonthYear(sub, nowCal)
+            val isSettledThisCycle = sub.isPaidForMonth(cycleMonthYear)
+            val symbol = currencySymbol.ifBlank { CurrencyUtils.getActiveCurrencySymbol(ctx) }
+
+            if (isSettledThisCycle) {
+                showUndoConfirmationDialog(ctx, appCtx, dbRef, sub, profileId)
+            } else {
+                val linkedId = sub.linkedAccountId
+                if (linkedId != null && linkedId > 0L) {
+                    val bucket = dbRef.getWalletBucketById(linkedId)
+                    val amountLabel = "$symbol${formatAmount(sub.amount)}"
+                    val msg = when {
+                        bucket == null ->
+                            "The linked wallet account for '${sub.name}' no longer exists. You can use 'Just Mark Paid' instead."
+                        bucket.balance < sub.amount ->
+                            "Deduct $amountLabel from '${bucket.name}' (Balance: $symbol${formatAmount(bucket.balance)} — lower than bill amount), or just mark this subscription as paid?"
+                        else ->
+                            "Deduct $amountLabel from '${bucket.name}' (Balance: $symbol${formatAmount(bucket.balance)}) and log a transaction, or just mark this subscription as paid?"
+                    }
+
+                    val builder = AlertDialog.Builder(ctx)
+                        .setTitle("Record Wallet Expense?")
+                        .setMessage(msg)
+                        .setNeutralButton("Just Mark Paid") { _, _ ->
+                            val ok = dbRef.markSubscriptionPaidWithTransaction(
+                                subId = sub.id,
+                                profileId = profileId,
+                                monthYear = cycleMonthYear,
+                                tx = null
+                            )
+                            if (ok) {
+                                WalletDataSyncManager.notifyChanged()
+                                WidgetSyncHelper.refreshAllWidgets(appCtx)
+                                if (isAdded) {
+                                    DuoAlertBanner.show(ctx, "Marked '${sub.name}' as paid!")
+                                }
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+
+                    if (bucket != null) {
+                        builder.setPositiveButton("Deduct & Mark Paid") { _, _ ->
+                            val tx = TransactionEntity(
+                                profileId = profileId,
+                                accountId = linkedId,
+                                bucketId = linkedId,
+                                title = "Subscription: ${sub.name}",
+                                amount = sub.amount,
+                                type = "EXPENSE",
+                                category = "Subscription",
+                                date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(nowCal.time),
+                                note = "Auto-logged subscription deduction",
+                                currency = "BDT"
+                            )
+                            val ok = dbRef.markSubscriptionPaidWithTransaction(
+                                subId = sub.id,
+                                profileId = profileId,
+                                monthYear = cycleMonthYear,
+                                tx = tx
+                            )
+                            if (ok) {
+                                WalletDataSyncManager.notifyChanged()
+                                WidgetSyncHelper.refreshAllWidgets(appCtx)
+                                if (isAdded) {
+                                    DuoAlertBanner.show(ctx, "Deducted and marked '${sub.name}' as paid!")
+                                }
+                            } else if (isAdded) {
+                                DuoAlertBanner.show(ctx, "Linked wallet account unavailable. Use 'Just Mark Paid'.")
+                            }
+                        }
+                    }
+
+                    builder.show()
+                } else {
+                    val ok = dbRef.markSubscriptionPaidWithTransaction(
+                        subId = sub.id,
+                        profileId = profileId,
+                        monthYear = cycleMonthYear,
+                        tx = null
+                    )
+                    if (ok) {
+                        WalletDataSyncManager.notifyChanged()
+                        WidgetSyncHelper.refreshAllWidgets(appCtx)
+                        showExternalPaidUndoSnackbar(sub.id, profileId, sub.name)
+                    }
+                }
+            }
+        } finally {
+            inFlightSubIds.remove(sub.id)
+        }
+    }
+
+    private fun showUndoConfirmationDialog(
+        ctx: android.content.Context,
+        appCtx: android.content.Context,
+        dbRef: DatabaseHelper,
+        sub: SubscriptionEntity,
+        profileId: Long
+    ) {
+        val builder = AlertDialog.Builder(ctx)
+            .setTitle("Undo Payment?")
+            .setNegativeButton("Cancel", null)
+
+        if (sub.lastPaidTransactionId != null) {
+            builder
+                .setMessage("Mark '${sub.name}' unpaid for this billing cycle? You can also remove and refund the exact logged wallet transaction.")
+                .setPositiveButton("Undo & Refund Wallet") { _, _ ->
+                    val ok = dbRef.unmarkSubscriptionPaid(sub.id, profileId, reverseTransaction = true)
+                    if (ok) {
+                        WalletDataSyncManager.notifyChanged()
+                        WidgetSyncHelper.refreshAllWidgets(appCtx)
+                        if (isAdded) {
+                            DuoAlertBanner.show(ctx, "Unmarked '${sub.name}' and refunded wallet")
+                        }
+                    }
+                }
+                .setNeutralButton("Mark Unpaid Only") { _, _ ->
+                    val ok = dbRef.unmarkSubscriptionPaid(sub.id, profileId, reverseTransaction = false)
+                    if (ok) {
+                        WalletDataSyncManager.notifyChanged()
+                        WidgetSyncHelper.refreshAllWidgets(appCtx)
+                        if (isAdded) {
+                            DuoAlertBanner.show(ctx, "Unmarked '${sub.name}' as paid")
+                        }
+                    }
+                }
+        } else {
+            builder
+                .setMessage("Mark '${sub.name}' unpaid for this billing cycle?")
+                .setPositiveButton("Mark Unpaid") { _, _ ->
+                    val ok = dbRef.unmarkSubscriptionPaid(sub.id, profileId, reverseTransaction = false)
+                    if (ok) {
+                        WalletDataSyncManager.notifyChanged()
+                        WidgetSyncHelper.refreshAllWidgets(appCtx)
+                        if (isAdded) {
+                            DuoAlertBanner.show(ctx, "Unmarked '${sub.name}' as paid")
+                        }
+                    }
+                }
+        }
+        builder.show()
+    }
+
+    private fun showExternalPaidUndoSnackbar(subId: Long, profileId: Long, subName: String) {
+        if (!isAdded || _binding == null) return
+        val appCtx = requireContext().applicationContext
+        val dbRef = DatabaseHelper.getInstance(appCtx)
+
+        activeUndoSnackbar?.dismiss()
+        pendingExternalUndo = Triple(subId, profileId, subName)
+
+        val anchor: View = dialog?.findViewById(com.google.android.material.R.id.design_bottom_sheet)
+            ?: binding.root
+        val snackbar = Snackbar.make(
+            anchor,
+            "Marked '$subName' as paid (External)",
+            Snackbar.LENGTH_LONG
+        )
+            .setBackgroundTint(Color.parseColor("#1C2230"))
+            .setTextColor(Color.WHITE)
+            .setActionTextColor(Color.parseColor("#38BDF8"))
+            .setAction("UNDO") {
+                pendingExternalUndo = null
+                val ok = dbRef.unmarkSubscriptionPaid(subId, profileId, reverseTransaction = false)
+                if (ok) {
+                    WalletDataSyncManager.notifyChanged()
+                    WidgetSyncHelper.refreshAllWidgets(appCtx)
+                }
+            }
+        snackbar.addCallback(object : BaseTransientBottomBar.BaseCallback<Snackbar>() {
+            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                if (activeUndoSnackbar === transientBottomBar) {
+                    activeUndoSnackbar = null
+                }
+                if (!isHandingOffUndo) {
+                    pendingExternalUndo = null
+                }
+            }
+        })
+        activeUndoSnackbar = snackbar
+        snackbar.show()
+    }
+
     private fun confirmDelete(sub: SubscriptionEntity) {
-        AlertDialog.Builder(requireContext())
+        val ctx = context ?: return
+        AlertDialog.Builder(ctx)
             .setTitle("Delete Subscription")
             .setMessage("Delete '${sub.name}'? This will remove it from tracked recurring expenses.")
             .setPositiveButton("Delete") { _, _ ->
                 repository.deleteSubscription(sub.id)
                 loadSubscriptions()
                 onDataChangedListener?.invoke()
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Deleted '${sub.name}'")
+                DuoAlertBanner.show(ctx, "Deleted '${sub.name}'")
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    override fun onDismiss(dialog: DialogInterface) {
+        val pending = pendingExternalUndo
+        if (pending != null) {
+            isHandingOffUndo = true
+            try {
+                activeUndoSnackbar?.dismiss()
+                activeUndoSnackbar = null
+                pendingExternalUndo = null
+                onPendingUndoOnDismiss?.invoke(pending.first, pending.second, pending.third)
+            } finally {
+                isHandingOffUndo = false
+            }
+        }
+        super.onDismiss(dialog)
     }
 
     override fun onDestroyView() {

@@ -1439,7 +1439,12 @@ class DuoRhythmFullAppAuditTest {
         assertEquals("Primary release card must be VISIBLE", View.VISIBLE, cardRelease?.visibility)
         assertEquals("Official Stable", tvBetaLabel?.text?.toString())
         assertTrue(tvBeta?.text?.toString()?.contains("v2.0.0") == true)
-        assertEquals("UP TO DATE", tvStatusPill?.text?.toString())
+        val expectedStatusPill = if (UpdateManager.compareVersions(BuildConfig.VERSION_NAME, "2.0.0") > 0) {
+            "AHEAD OF STABLE"
+        } else {
+            "UP TO DATE"
+        }
+        assertEquals(expectedStatusPill, tvStatusPill?.text?.toString())
         assertEquals("Legacy duplicate badge must stay GONE", View.GONE, badgeBeta?.visibility)
         assertTrue("Action button must allow re-checking when already up to date", btnActionBeta?.isEnabled == true)
         assertEquals("CHECK AGAIN", btnActionBeta?.text?.toString())
@@ -3524,7 +3529,8 @@ class DuoRhythmFullAppAuditTest {
             bodyText = "• Upcoming beta preview feature."
         )
         UpdateManager.setUpdateChannel(activity, UpdateManager.CHANNEL_STABLE)
-        UpdateManager.showModernDualChannelDialog(activity, stableRel, newerBeta)
+        val sameStable = stableRel!!.copy(tagName = "v${BuildConfig.VERSION_NAME}")
+        UpdateManager.showModernDualChannelDialog(activity, sameStable, newerBeta)
         val dlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()!!
         assertEquals("Official Stable", dlg.findViewById<android.widget.TextView>(R.id.tvBetaLabel)?.text?.toString())
         assertEquals("UP TO DATE", dlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
@@ -3557,6 +3563,189 @@ class DuoRhythmFullAppAuditTest {
         )
         assertEquals("CHECK AGAIN", aheadDlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
         aheadDlg.dismiss()
+    }
+
+    @Test
+    fun audit49_v201_subscriptionBillingCycleAtomicReversalAndUi() {
+        // 1. DateRollValidator: paid "Data Money" (25th-30th) excluded on Dec 25 & Dec 26
+        val dataMoneyPaid = database.entities.SubscriptionEntity(
+            id = 10L,
+            profileId = 1L,
+            name = "Data Money",
+            amount = 400.0,
+            isRange = true,
+            startDay = 25,
+            endDay = 30,
+            dueDay = 25,
+            linkedAccountId = null,
+            lastPaidMonthYear = "2026-12"
+        )
+        fun calOf(year: Int, month1Based: Int, day: Int): java.util.Calendar =
+            java.util.Calendar.getInstance(java.util.Locale.US).apply {
+                clear()
+                set(year, month1Based - 1, day, 8, 0, 0)
+            }
+        assertFalse(com.duorhythm.app.util.DateRollValidator.isDueToday(dataMoneyPaid, calOf(2026, 12, 25)))
+        assertFalse(com.duorhythm.app.util.DateRollValidator.isDueToday(dataMoneyPaid, calOf(2026, 12, 26)))
+        assertEquals(
+            com.duorhythm.app.util.SubscriptionStatus.PAID to "Paid · Dec",
+            com.duorhythm.app.util.DateRollValidator.evaluateStatus(dataMoneyPaid, calOf(2026, 12, 25))
+        )
+
+        // Dec 31 evening lookahead -> Jan 1 ("2027-01" rollover) surfaces unpaid 1st-5th bills
+        val janBill = database.entities.SubscriptionEntity(
+            id = 11L,
+            profileId = 1L,
+            name = "Fiber Net",
+            amount = 1000.0,
+            isRange = true,
+            startDay = 1,
+            endDay = 5,
+            dueDay = 1,
+            linkedAccountId = null,
+            lastPaidMonthYear = "2026-12"
+        )
+        assertTrue(com.duorhythm.app.util.DateRollValidator.isDueToday(janBill, calOf(2027, 1, 1)))
+        assertEquals("2027-01", com.duorhythm.app.util.DateRollValidator.getBillingCycleMonthYear(janBill, calOf(2027, 1, 1)))
+
+        // 2. Cross-month window 28th - 3rd + 7-day grace period
+        val crossUnpaid = database.entities.SubscriptionEntity(
+            id = 12L,
+            profileId = 1L,
+            name = "Cloud Plan",
+            amount = 500.0,
+            isRange = true,
+            startDay = 28,
+            endDay = 3,
+            dueDay = 28,
+            linkedAccountId = null,
+            lastPaidMonthYear = null
+        )
+        val crossPaidDec = crossUnpaid.copy(lastPaidMonthYear = "2026-12")
+        // Jan 2, 2027 -> cycle 2026-12
+        assertEquals("2026-12", com.duorhythm.app.util.DateRollValidator.getBillingCycleMonthYear(crossUnpaid, calOf(2027, 1, 2)))
+        assertEquals(com.duorhythm.app.util.SubscriptionStatus.PAID to "Paid · Dec", com.duorhythm.app.util.DateRollValidator.evaluateStatus(crossPaidDec, calOf(2027, 1, 2)))
+        assertEquals(com.duorhythm.app.util.SubscriptionStatus.DUE_NOW to "Due Now", com.duorhythm.app.util.DateRollValidator.evaluateStatus(crossUnpaid, calOf(2027, 1, 2)))
+        // Jan 5, 2027 (grace period) -> cycle 2026-12, not due notification
+        assertEquals("2026-12", com.duorhythm.app.util.DateRollValidator.getBillingCycleMonthYear(crossUnpaid, calOf(2027, 1, 5)))
+        assertFalse(com.duorhythm.app.util.DateRollValidator.isDueToday(crossUnpaid, calOf(2027, 1, 5)))
+        assertEquals(com.duorhythm.app.util.SubscriptionStatus.PAID to "Paid · Dec", com.duorhythm.app.util.DateRollValidator.evaluateStatus(crossPaidDec, calOf(2027, 1, 5)))
+        assertEquals(com.duorhythm.app.util.SubscriptionStatus.OVERDUE to "Overdue", com.duorhythm.app.util.DateRollValidator.evaluateStatus(crossUnpaid, calOf(2027, 1, 5)))
+        // Jan 15, 2027 -> cycle 2027-01, Upcoming
+        assertEquals("2027-01", com.duorhythm.app.util.DateRollValidator.getBillingCycleMonthYear(crossPaidDec, calOf(2027, 1, 15)))
+        assertEquals(com.duorhythm.app.util.SubscriptionStatus.UPCOMING to "Upcoming", com.duorhythm.app.util.DateRollValidator.evaluateStatus(crossPaidDec, calOf(2027, 1, 15)))
+        // Jan 28, 2027 -> cycle 2027-01, Due Now
+        assertEquals("2027-01", com.duorhythm.app.util.DateRollValidator.getBillingCycleMonthYear(crossPaidDec, calOf(2027, 1, 28)))
+        assertEquals(com.duorhythm.app.util.SubscriptionStatus.DUE_NOW to "Due Now", com.duorhythm.app.util.DateRollValidator.evaluateStatus(crossPaidDec, calOf(2027, 1, 28)))
+        // Corrupt/unclamped startDay=5, endDay=0 must NOT trigger cross-month wrap-around
+        val corruptRange = crossUnpaid.copy(startDay = 5, endDay = 0)
+        assertEquals("2027-01", com.duorhythm.app.util.DateRollValidator.getBillingCycleMonthYear(corruptRange, calOf(2027, 1, 2)))
+        assertFalse(com.duorhythm.app.util.DateRollValidator.isDueToday(corruptRange, calOf(2027, 1, 2)))
+
+        // 3. Active filter via SQLite is_active column (legacy NULL stays included)
+        val activeId = db.insertSubscription(
+            database.entities.SubscriptionEntity(profileId = 1L, name = "ActiveSub", amount = 200.0, dueDay = 10)
+        )
+        val inactiveId = db.insertSubscription(
+            database.entities.SubscriptionEntity(profileId = 1L, name = "ArchivedSub", amount = 300.0, dueDay = 10)
+        )
+        val legacyNullId = db.insertSubscription(
+            database.entities.SubscriptionEntity(profileId = 1L, name = "LegacyNullSub", amount = 150.0, dueDay = 10)
+        )
+        ShadowDatabaseHelper.setSubscriptionActiveForTest(inactiveId, 0)
+        ShadowDatabaseHelper.setSubscriptionActiveForTest(legacyNullId, null)
+        val activeNames = db.subscriptionDao.getActiveSubscriptions(1L).map { it.name }
+        assertTrue(activeNames.contains("ActiveSub"))
+        assertTrue(activeNames.contains("LegacyNullSub"))
+        assertFalse(activeNames.contains("ArchivedSub"))
+
+        // 4. Atomic deduction, double-deduction guard, missing-account abort, exact-tx refund & no double-refund
+        val bucketId = db.insertWalletBucket(
+            WalletBucketItem(profileId = 1L, name = "SubWallet", balance = 1000.0)
+        )
+        val linkedSubId = db.insertSubscription(
+            database.entities.SubscriptionEntity(
+                profileId = 1L,
+                name = "MusicBox",
+                amount = 400.0,
+                dueDay = 15,
+                linkedAccountId = bucketId
+            )
+        )
+        val subTx = com.duorhythm.app.data.model.TransactionEntity(
+            profileId = 1L,
+            accountId = bucketId,
+            bucketId = bucketId,
+            title = "Subscription: MusicBox",
+            amount = 400.0,
+            type = "EXPENSE",
+            category = "Subscription",
+            date = "2026-12-25",
+            currency = "BDT"
+        )
+        // Missing account must abort cleanly
+        assertFalse(
+            db.markSubscriptionPaidWithTransaction(
+                subId = linkedSubId,
+                profileId = 1L,
+                monthYear = "2026-12",
+                tx = subTx.copy(accountId = 99999L, bucketId = 99999L)
+            )
+        )
+        assertEquals(1000.0, db.getWalletBucketById(bucketId)!!.balance, 0.001)
+        // Valid atomic deduction
+        assertTrue(db.markSubscriptionPaidWithTransaction(linkedSubId, 1L, "2026-12", subTx))
+        assertEquals(600.0, db.getWalletBucketById(bucketId)!!.balance, 0.001)
+        // Double-deduction for same month token must be rejected
+        assertFalse(db.markSubscriptionPaidWithTransaction(linkedSubId, 1L, "2026-12", subTx))
+        assertEquals(600.0, db.getWalletBucketById(bucketId)!!.balance, 0.001)
+
+        // Edit subscription amount 400 -> 500; refund MUST restore exact stored tx amount (400), NOT 500!
+        val loadedPaid = db.subscriptionDao.getSubscriptionById(linkedSubId)!!
+        assertNotNull(loadedPaid.lastPaidTransactionId)
+        db.subscriptionDao.updateSubscription(loadedPaid.copy(amount = 500.0))
+        val afterEdit = db.subscriptionDao.getSubscriptionById(linkedSubId)!!
+        assertEquals(loadedPaid.lastPaidTransactionId, afterEdit.lastPaidTransactionId)
+        assertTrue(db.unmarkSubscriptionPaid(linkedSubId, 1L, reverseTransaction = true))
+        assertEquals(1000.0, db.getWalletBucketById(bucketId)!!.balance, 0.001)
+        assertNull(db.subscriptionDao.getSubscriptionById(linkedSubId)!!.lastPaidMonthYear)
+        assertNull(db.subscriptionDao.getSubscriptionById(linkedSubId)!!.lastPaidTransactionId)
+
+        // Manual tx deletion before undo must NOT phantom double-refund
+        assertTrue(db.markSubscriptionPaidWithTransaction(linkedSubId, 1L, "2027-01", subTx.copy(amount = 500.0, date = "2027-01-15")))
+        assertEquals(500.0, db.getWalletBucketById(bucketId)!!.balance, 0.001)
+        val janPaidTxId = db.subscriptionDao.getSubscriptionById(linkedSubId)!!.lastPaidTransactionId!!
+        db.deleteTransaction(janPaidTxId)
+        assertEquals(1000.0, db.getWalletBucketById(bucketId)!!.balance, 0.001)
+        assertTrue(db.unmarkSubscriptionPaid(linkedSubId, 1L, reverseTransaction = true))
+        assertEquals(1000.0, db.getWalletBucketById(bucketId)!!.balance, 0.001)
+
+        // 5. UI layout & ViewHolder recycling check on item_subscription_card.xml
+        val themedCtx = android.view.ContextThemeWrapper(context, R.style.Theme_DuoRhythm)
+        val parent = android.widget.FrameLayout(themedCtx)
+        val adapter = com.duorhythm.app.ui.wallet.SubscriptionsAdapter(
+            listOf(crossPaidDec, crossUnpaid),
+            "৳",
+            1.0,
+            onEditClick = {},
+            onDeleteClick = {},
+            onMarkPaidClick = {}
+        )
+        val vh = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(vh, 0) // PAID -> Undo (strokeWidth > 0)
+        val badge = vh.itemView.findViewById<android.widget.TextView>(R.id.tvStatusBadge)
+        val btn = vh.itemView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnMarkPaid)
+        val amountTv = vh.itemView.findViewById<android.widget.TextView>(R.id.tvSubscriptionAmount)
+        assertFalse("Status pill must be non-clickable", badge.isClickable)
+        assertEquals("tnum", amountTv.fontFeatureSettings)
+        assertEquals("Undo", btn.text.toString())
+        assertTrue("Paid Undo button should have outline stroke", btn.strokeWidth > 0)
+        // Recycle into UNPAID -> Mark Paid (strokeWidth must reset to 0)
+        adapter.onBindViewHolder(vh, 1)
+        assertEquals("Mark Paid", btn.text.toString())
+        assertEquals("Unpaid Mark Paid button must reset strokeWidth to 0", 0, btn.strokeWidth)
+        assertFalse(btn.isAllCaps)
+        assertTrue(activeId > 0L)
     }
 
     private class FakeMediaStoreProvider(private val rootDir: File) : android.content.ContentProvider() {

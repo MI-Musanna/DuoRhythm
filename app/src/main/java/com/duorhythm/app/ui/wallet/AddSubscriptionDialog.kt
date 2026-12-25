@@ -17,7 +17,6 @@ import com.duorhythm.app.R
 import com.duorhythm.app.data.local.db.DatabaseHelper
 import com.duorhythm.app.data.local.pref.ProfileManager
 import com.duorhythm.app.databinding.DialogAddSubscriptionBinding
-import com.duorhythm.app.scheduler.SubscriptionAlarmScheduler
 import database.entities.SubscriptionEntity
 
 val DialogAddSubscriptionBinding.etCostAmount: com.google.android.material.textfield.TextInputEditText get() = etSubCost
@@ -98,9 +97,8 @@ class AddSubscriptionDialog : DialogFragment {
                 null
             }
 
-            val currentProfileId = ProfileManager.getActiveProfileId()
             val sub = SubscriptionEntity(
-                profileId = currentProfileId,
+                profileId = activeProfileId,
                 name = binding.etServiceName.text.toString().trim(),
                 amount = binding.etCostAmount.text.toString().toDoubleOrNull() ?: 0.0,
                 isRange = isRangeMode,
@@ -116,7 +114,6 @@ class AddSubscriptionDialog : DialogFragment {
                 com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Added '${sub.name}' subscription")
                 onSubscriptionAddedListener?.invoke()
-                SubscriptionAlarmScheduler.scheduleDailyAlarms(requireContext())
                 dismiss()
             } else {
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Failed to save subscription. Check logcat.")

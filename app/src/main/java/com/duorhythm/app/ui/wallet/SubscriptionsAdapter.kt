@@ -7,10 +7,13 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.duorhythm.app.databinding.ItemSubscriptionCardBinding
 import com.duorhythm.app.util.AnimationUtils
+import com.duorhythm.app.util.CurrencyUtils
+import com.duorhythm.app.util.DateRollValidator
+import com.duorhythm.app.util.SubscriptionStatus
 import database.entities.SubscriptionEntity
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class SubscriptionsAdapter(
     private var subscriptions: List<SubscriptionEntity>,
@@ -56,8 +59,7 @@ class SubscriptionsAdapter(
         fun bind(sub: SubscriptionEntity) {
             binding.tvSubscriptionName.text = sub.name
 
-            // Day suffix helper (e.g. 1st, 2nd, 3rd, 4th)
-            val getDaySuffix = { day: Int ->
+            val daySuffix = { day: Int ->
                 if (day in 11..13) "th" else when (day % 10) {
                     1 -> "st"
                     2 -> "nd"
@@ -67,9 +69,9 @@ class SubscriptionsAdapter(
             }
 
             val windowText = if (sub.isRange) {
-                "Window: ${sub.startDay}${getDaySuffix(sub.startDay)} - ${sub.endDay}${getDaySuffix(sub.endDay)}"
+                "Window: ${sub.startDay}${daySuffix(sub.startDay)} - ${sub.endDay}${daySuffix(sub.endDay)}"
             } else {
-                "Due: ${sub.dueDay}${getDaySuffix(sub.dueDay)}"
+                "Due: ${sub.dueDay}${daySuffix(sub.dueDay)}"
             }
 
             val sourceText = if (sub.linkedAccountId == null || sub.linkedAccountId <= 0L) {
@@ -80,7 +82,7 @@ class SubscriptionsAdapter(
 
             binding.tvSubscriptionMeta.text = "$windowText • $sourceText"
 
-            val symbol = if (currencySymbol.isNotBlank()) currencySymbol else "৳"
+            val symbol = currencySymbol.ifBlank { CurrencyUtils.getActiveCurrencySymbol(binding.root.context) }
             val costVal = sub.amount
             val amountStr = if (costVal % 1.0 == 0.0) {
                 String.format(Locale.US, "%.0f", costVal)
@@ -89,24 +91,66 @@ class SubscriptionsAdapter(
             }
             binding.tvSubscriptionAmount.text = "$symbol$amountStr/mo"
 
-            val currentMonthYear = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
-            val isSettledThisMonth = (sub.lastPaidMonthYear == currentMonthYear)
-            val currentMonthShort = SimpleDateFormat("MMM", Locale.US).format(Date())
+            // Strictly derive pill state via canonical DateRollValidator SSOT
+            val (status, label) = DateRollValidator.evaluateStatus(sub, Calendar.getInstance())
+            val strokePx = (1f * binding.root.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
 
-            if (isSettledThisMonth) {
-                binding.tvStatusBadge.text = "PAID for $currentMonthShort"
-                binding.tvStatusBadge.setTextColor(Color.parseColor("#34D399")) // Emerald
-                binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2210B981"))
-                binding.btnMarkPaid.text = "Paid"
-                binding.btnMarkPaid.setTextColor(Color.WHITE)
-                binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#10B981"))
-            } else {
-                binding.tvStatusBadge.text = "UNPAID"
-                binding.tvStatusBadge.setTextColor(Color.parseColor("#EF4444")) // Red/Amber
-                binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#22EF4444"))
-                binding.btnMarkPaid.text = "MARK PAID"
-                binding.btnMarkPaid.setTextColor(Color.parseColor("#0F172A"))
-                binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+            // Explicitly reset every stateful property on both badge & action button so recycling never leaks tint/stroke
+            binding.tvStatusBadge.isClickable = false
+            binding.tvStatusBadge.isFocusable = false
+            binding.tvStatusBadge.isEnabled = true
+            binding.tvStatusBadge.alpha = 1f
+            binding.tvStatusBadge.text = label
+
+            when (status) {
+                SubscriptionStatus.PAID -> {
+                    binding.tvStatusBadge.setTextColor(Color.parseColor("#34D399"))
+                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#132D2C"))
+
+                    binding.btnMarkPaid.text = "Undo"
+                    binding.btnMarkPaid.setTextColor(Color.parseColor("#CBD5E1"))
+                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#14171F"))
+                    binding.btnMarkPaid.strokeWidth = strokePx
+                    binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(Color.parseColor("#64748B"))
+                    binding.btnMarkPaid.isEnabled = true
+                    binding.btnMarkPaid.alpha = 1f
+                }
+                SubscriptionStatus.DUE_NOW -> {
+                    binding.tvStatusBadge.setTextColor(Color.parseColor("#FBBF24"))
+                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2D2414"))
+
+                    binding.btnMarkPaid.text = "Mark Paid"
+                    binding.btnMarkPaid.setTextColor(Color.parseColor("#0F172A"))
+                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    binding.btnMarkPaid.strokeWidth = 0
+                    binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
+                    binding.btnMarkPaid.isEnabled = true
+                    binding.btnMarkPaid.alpha = 1f
+                }
+                SubscriptionStatus.OVERDUE -> {
+                    binding.tvStatusBadge.setTextColor(Color.parseColor("#F87171"))
+                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#311D24"))
+
+                    binding.btnMarkPaid.text = "Mark Paid"
+                    binding.btnMarkPaid.setTextColor(Color.parseColor("#0F172A"))
+                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    binding.btnMarkPaid.strokeWidth = 0
+                    binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
+                    binding.btnMarkPaid.isEnabled = true
+                    binding.btnMarkPaid.alpha = 1f
+                }
+                SubscriptionStatus.UPCOMING -> {
+                    binding.tvStatusBadge.setTextColor(Color.parseColor("#CBD5E1"))
+                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1C2230"))
+
+                    binding.btnMarkPaid.text = "Mark Paid"
+                    binding.btnMarkPaid.setTextColor(Color.parseColor("#0F172A"))
+                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    binding.btnMarkPaid.strokeWidth = 0
+                    binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
+                    binding.btnMarkPaid.isEnabled = true
+                    binding.btnMarkPaid.alpha = 1f
+                }
             }
 
             binding.root.setOnClickListener {

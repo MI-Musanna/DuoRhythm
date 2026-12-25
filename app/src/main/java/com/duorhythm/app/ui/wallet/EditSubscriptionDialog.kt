@@ -13,7 +13,6 @@ import com.duorhythm.app.R
 import com.duorhythm.app.data.local.db.DatabaseHelper
 import com.duorhythm.app.data.local.pref.ProfileManager
 import com.duorhythm.app.databinding.DialogAddSubscriptionBinding
-import com.duorhythm.app.scheduler.SubscriptionAlarmScheduler
 import database.dao.SubscriptionDao
 import database.entities.SubscriptionEntity
 import java.util.Locale
@@ -118,7 +117,6 @@ class EditSubscriptionDialog(
             subscriptionDao.updateSubscription(updated)
             onSubscriptionUpdatedListener?.invoke()
 
-            SubscriptionAlarmScheduler.scheduleDailyAlarms(context)
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Updated '$name'")
             dialog.dismiss()
         }

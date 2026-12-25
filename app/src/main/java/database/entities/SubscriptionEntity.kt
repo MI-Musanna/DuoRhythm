@@ -16,7 +16,8 @@ data class SubscriptionEntity(
     @ColumnInfo(name = "endDay", defaultValue = "8") val endDay: Int = 8,          // e.g. 8th
     @ColumnInfo(name = "dueDay", defaultValue = "5") val dueDay: Int = 5,          // used if isRange == false
     @ColumnInfo(name = "linkedAccountId") val linkedAccountId: Long? = null, // NULL = "None / External (Father / Third-Party - No Wallet Deduction)"
-    @ColumnInfo(name = "lastPaidMonthYear") val lastPaidMonthYear: String? = null // e.g. "2026-10"
+    @ColumnInfo(name = "lastPaidMonthYear") val lastPaidMonthYear: String? = null, // e.g. "2026-10"
+    @ColumnInfo(name = "last_paid_tx_id") val lastPaidTransactionId: Long? = null
 ) {
     val title: String get() = name
 
