@@ -452,6 +452,33 @@ object UpdateManager {
         }
     }
 
+    private val TRUSTED_DOWNLOAD_HOSTS = setOf(
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+    )
+
+    internal fun isTrustedHttpsDownloadUrl(rawUrl: String): Boolean {
+        return try {
+            val url = URL(rawUrl.trim())
+            url.protocol.equals("https", ignoreCase = true) &&
+                TRUSTED_DOWNLOAD_HOSTS.contains(url.host.lowercase(Locale.US))
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    internal fun resolveAndValidateRedirectUrl(currentUrl: String, location: String): String? {
+        return try {
+            val resolved = URL(URL(currentUrl), location.trim())
+            if (!resolved.protocol.equals("https", ignoreCase = true)) return null
+            if (!TRUSTED_DOWNLOAD_HOSTS.contains(resolved.host.lowercase(Locale.US))) return null
+            resolved.toString()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     // 3. FLOATING CENTERED IN-APP STREAMING DOWNLOAD PROGRESS MODAL
     fun showInAppDownloadDialog(context: Context, apkUrl: String, fileName: String) {
         if (context is android.app.Activity && (context.isFinishing || context.isDestroyed)) return
@@ -463,7 +490,21 @@ object UpdateManager {
         val btnCancel = view.findViewById<MaterialButton>(R.id.btnCancelDownload)
         val btnInstall = view.findViewById<MaterialButton>(R.id.btnInstallDownloadedApk)
 
-        val destinationFile = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), fileName)
+        val downloadDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        val safeFileName = File(fileName).name
+            .replace(Regex("[\\\\/:*?\"<>|]+"), "_")
+            .trimStart('.')
+            .ifBlank { "DuoRhythm-update.apk" }
+        if (downloadDir == null || !isTrustedHttpsDownloadUrl(apkUrl)) {
+            com.duorhythm.app.ui.custom.DuoAlertBanner.error(context, "Blocked unsafe update download link.")
+            return
+        }
+        downloadDir.mkdirs()
+        val destinationFile = File(downloadDir, safeFileName)
+        if (!destinationFile.canonicalPath.startsWith(downloadDir.canonicalPath + File.separator)) {
+            com.duorhythm.app.ui.custom.DuoAlertBanner.error(context, "Blocked unsafe update file destination.")
+            return
+        }
         if (destinationFile.exists()) destinationFile.delete()
 
         btnCancel.setOnClickListener {
@@ -474,7 +515,7 @@ object UpdateManager {
 
         downloadJob = CoroutineScope(Dispatchers.IO).launch {
             // Check if installed version already matches or exceeds the release tag
-            val versionTag = fileName.removeSuffix(".apk")
+            val versionTag = safeFileName.removeSuffix(".apk")
             if (compareVersions(BuildConfig.VERSION_NAME, versionTag) >= 0) {
                 withContext(Dispatchers.Main) {
                     tvTitle?.text = "Already Up to Date 🎉"
@@ -493,6 +534,9 @@ object UpdateManager {
                 var currentUrl = apkUrl
                 var redirects = 0
                 while (redirects < 5) {
+                    if (!isTrustedHttpsDownloadUrl(currentUrl)) {
+                        throw SecurityException("Untrusted update download host")
+                    }
                     val url = URL(currentUrl)
                     connection = url.openConnection() as HttpURLConnection
                     connection.instanceFollowRedirects = false
@@ -508,7 +552,8 @@ object UpdateManager {
                         responseCode == 307 || responseCode == 308) {
                         val newUrl = connection.getHeaderField("Location") ?: break
                         connection.disconnect()
-                        currentUrl = newUrl
+                        currentUrl = resolveAndValidateRedirectUrl(currentUrl, newUrl)
+                            ?: throw SecurityException("Blocked unsafe redirect during update download")
                         redirects++
                     } else {
                         break

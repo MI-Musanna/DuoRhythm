@@ -10,14 +10,13 @@ import java.util.TimeZone
 class TimezoneChangeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
-        Log.d("DUO_TIMEZONE", "System clock/timezone event captured: $action | Current Timezone: ${TimeZone.getDefault().id}")
-
-        when (action) {
-            Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_DATE_CHANGED -> {
-                WidgetSyncHelper.refreshAllWidgets(context)
-            }
+        if (action != Intent.ACTION_TIMEZONE_CHANGED &&
+            action != Intent.ACTION_TIME_CHANGED &&
+            action != Intent.ACTION_DATE_CHANGED
+        ) {
+            return
         }
+        Log.d("DUO_TIMEZONE", "System clock/timezone event captured: $action | Current Timezone: ${TimeZone.getDefault().id}")
+        WidgetSyncHelper.refreshAllWidgets(context)
     }
 }

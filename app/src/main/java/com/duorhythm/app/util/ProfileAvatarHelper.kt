@@ -112,6 +112,24 @@ object ProfileAvatarHelper {
      * checking workspace_avatars/, custom paths, and avatar_profile_${profileId}.jpg fallback.
      */
     fun resolveAvatarFile(context: Context, profileId: Long, avatarUriString: String?): File? {
+        val filesCanonical = try { context.filesDir.canonicalPath } catch (_: Exception) { return null }
+        val wsDir = File(context.filesDir, "workspace_avatars")
+        val wsCanonicalPrefix = try { wsDir.canonicalPath + File.separator } catch (_: Exception) { return null }
+
+        fun isAllowedAvatarFile(candidate: File): Boolean {
+            return try {
+                val cPath = candidate.canonicalPath
+                when {
+                    cPath.startsWith(wsCanonicalPrefix) -> true
+                    candidate.canonicalFile.parentFile?.canonicalPath == filesCanonical &&
+                        candidate.name.matches(Regex("^avatar_profile_\\d+\\.jpg$")) -> true
+                    else -> false
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
+
         if (!avatarUriString.isNullOrBlank()) {
             val cleanPath = when {
                 avatarUriString.startsWith("file://") -> Uri.parse(avatarUriString).path ?: avatarUriString.removePrefix("file://")
@@ -119,27 +137,31 @@ object ProfileAvatarHelper {
                 else -> avatarUriString
             }
             val cleanNoQuery = if (cleanPath.contains("?")) cleanPath.substringBefore("?") else cleanPath
+
             val f = File(cleanNoQuery)
-            if (f.exists() && f.isFile) return f
+            if (isAllowedAvatarFile(f) && f.exists() && f.isFile) return f
 
             val relFile = File(context.filesDir, cleanNoQuery.removePrefix("/"))
-            if (relFile.exists() && relFile.isFile) return relFile
+            if (isAllowedAvatarFile(relFile) && relFile.exists() && relFile.isFile) return relFile
 
-            val wsFile = File(context.filesDir, "workspace_avatars/${File(cleanNoQuery).name}")
-            if (wsFile.exists() && wsFile.isFile) return wsFile
+            val baseName = cleanNoQuery.replace('\\', '/').substringAfterLast('/')
+            if (baseName.isNotBlank() && !baseName.contains("..")) {
+                val wsFile = File(wsDir, baseName)
+                if (isAllowedAvatarFile(wsFile) && wsFile.exists() && wsFile.isFile) return wsFile
+            }
+            return null
         }
 
         // Check fallback standard file
         val fallback = File(context.filesDir, "avatar_profile_${profileId}.jpg")
-        if (fallback.exists() && fallback.isFile) return fallback
+        if (isAllowedAvatarFile(fallback) && fallback.exists() && fallback.isFile) return fallback
 
         // Check latest file in workspace_avatars for this profileId
-        val wsDir = File(context.filesDir, "workspace_avatars")
         if (wsDir.exists()) {
             val match = wsDir.listFiles { _, name -> name.startsWith("avatar_slot_${profileId}_") }?.maxByOrNull { it.lastModified() }
-            if (match != null && match.exists() && match.isFile) return match
+            if (match != null && isAllowedAvatarFile(match) && match.exists() && match.isFile) return match
         }
 
-        return fallback
+        return null
     }
 }

@@ -40,6 +40,15 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_SUBJECT_ID = "extra_subject_id"
+
+        internal fun sanitizeDisplayFileName(rawName: String): String {
+            val base = rawName.replace('\\', '/').substringAfterLast('/')
+            val cleaned = base
+                .replace(Regex("[\\\\/:*?\"<>|]+"), "_")
+                .trim()
+                .trimStart('.')
+            return cleaned.ifBlank { "material" }
+        }
     }
 
     private lateinit var binding: ActivityStudentSubjectDetailBinding
@@ -414,14 +423,16 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
     private fun saveMaterialsFromUris(uris: List<Uri>) {
         try {
             val materialsDir = File(filesDir, "materials").apply { mkdirs() }
+            val materialsCanonical = materialsDir.canonicalPath + File.separator
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             var savedCount = 0
 
             for (uri in uris) {
                 try {
-                    val originalName = getFileNameFromUri(uri)
+                    val originalName = sanitizeDisplayFileName(getFileNameFromUri(uri))
                     val uniquePrefix = "${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
                     val destFile = File(materialsDir, "${uniquePrefix}_$originalName")
+                    if (!destFile.canonicalPath.startsWith(materialsCanonical)) continue
 
                     contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(destFile).use { output ->
@@ -470,9 +481,13 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
 
     private fun saveSyllabusFromUri(uri: Uri) {
         try {
-            val originalName = getFileNameFromUri(uri)
+            val originalName = sanitizeDisplayFileName(getFileNameFromUri(uri))
             val syllabusDir = File(filesDir, "syllabus").apply { mkdirs() }
             val destFile = File(syllabusDir, "${System.currentTimeMillis()}_$originalName")
+            if (!destFile.canonicalPath.startsWith(syllabusDir.canonicalPath + File.separator)) {
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Invalid syllabus file name")
+                return
+            }
 
             contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(destFile).use { output ->

@@ -54,3 +54,6 @@ attachments/
 *.enc
 *.tgz
 *.tar.gz
+
+# R8 / ProGuard obfuscation mappings
+mapping.txt

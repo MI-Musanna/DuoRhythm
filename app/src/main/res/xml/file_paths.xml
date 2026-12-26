@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Scoped cache paths -->
     <cache-path name="export_images" path="exports/" />
-    <external-path name="external_files" path="." />
-    <files-path name="internal_files" path="." />
-    <external-files-path name="external_files_dir" path="." />
-    <external-files-path name="updates" path="Download/" />
     <cache-path name="apk_cache" path="updates/" />
-    <cache-path name="cache_files" path="." />
-    <root-path name="root" path="." />
+
+    <!-- Scoped internal app files -->
+    <files-path name="materials" path="materials/" />
+    <files-path name="syllabus" path="syllabus/" />
+    <files-path name="attachments" path="attachments/" />
+    <files-path name="internal_snapshots" path="DuoRhythm_Snapshots/" />
+    <files-path name="internal_auto_backups" path="AutoBackups/" />
+
+    <!-- Scoped app-specific external files -->
+    <external-files-path name="updates" path="Download/" />
+    <external-files-path name="snapshots" path="DuoRhythm_Snapshots/" />
+    <external-files-path name="legacy_auto_backups" path="AutoBackups/" />
+
+    <!-- Scoped public media/backup directories actually shared by the app -->
+    <external-path name="exported_pictures" path="Pictures/DuoRhythm/" />
+    <external-path name="public_backups" path="Download/DuoRhythm_Backups/" />
 </paths>

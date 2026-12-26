@@ -5020,7 +5020,7 @@ class DatabaseHelper private constructor(private val appContext: Context) :
                 slotNumber = 1,
                 name = userName.ifBlank { "Scholar" },
                 email = "student@duorhythm.app",
-                passwordHash = com.duorhythm.app.data.local.pref.ProfileManager.hashPassword("1234"),
+                passwordHash = "",
                 institution = institution,
                 department = faculty,
                 semester = "1st",

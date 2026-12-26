@@ -2,8 +2,12 @@ package com.duorhythm.app.data.local.pref
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import database.entities.ProfileEntity
 import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 object ProfileManager {
 
@@ -93,14 +97,111 @@ object ProfileManager {
         return finalId
     }
 
-    fun hashPassword(password: String): String {
+    private const val PBKDF2_ITERATIONS = 100_000
+    private const val PBKDF2_KEY_BITS = 256
+    private const val PBKDF2_SALT_BYTES = 16
+    private const val PREFIX_PBKDF2_SHA256 = "pbkdf2_sha256"
+    private const val PREFIX_PBKDF2_SHA1 = "pbkdf2_sha1"
+    private val LEGACY_SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
+
+    private fun ByteArray.toLowerHex(): String = joinToString("") { "%02x".format(it) }
+
+    private fun String.hexToBytesOrNull(): ByteArray? {
+        if (length % 2 != 0 || isEmpty()) return null
         return try {
-            val digest = MessageDigest.getInstance("SHA-256")
-            val hash = digest.digest(password.toByteArray(Charsets.UTF_8))
-            hash.joinToString("") { "%02x".format(it) }
-        } catch (_: Exception) {
-            password
+            ByteArray(length / 2) { i ->
+                substring(i * 2, i * 2 + 2).toInt(16).toByte()
+            }
+        } catch (_: NumberFormatException) {
+            null
         }
+    }
+
+    private fun pbkdf2Derive(password: String, salt: ByteArray, iterations: Int, algorithm: String): ByteArray {
+        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, PBKDF2_KEY_BITS)
+        return try {
+            val factory = SecretKeyFactory.getInstance(algorithm)
+            factory.generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    private fun legacySha256Hex(password: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        return digest.digest(password.toByteArray(Charsets.UTF_8)).toLowerHex()
+    }
+
+    /**
+     * Produces a salted PBKDF2 hash string: `pbkdf2_sha256$<iter>$<saltHex>$<hashHex>`
+     * on API 26+ (or `pbkdf2_sha1$...` on API 24-25). Fails closed on crypto error;
+     * never returns plaintext.
+     */
+    fun hashPassword(password: String): String {
+        val salt = ByteArray(PBKDF2_SALT_BYTES)
+        SecureRandom().nextBytes(salt)
+        val (prefix, algorithm) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PREFIX_PBKDF2_SHA256 to "PBKDF2WithHmacSHA256"
+        } else {
+            PREFIX_PBKDF2_SHA1 to "PBKDF2WithHmacSHA1"
+        }
+        val derived = try {
+            pbkdf2Derive(password, salt, PBKDF2_ITERATIONS, algorithm)
+        } catch (e: Exception) {
+            throw IllegalStateException("Password hashing unavailable", e)
+        }
+        return "$prefix$$PBKDF2_ITERATIONS$${salt.toLowerHex()}$${derived.toLowerHex()}"
+    }
+
+    /**
+     * Verifies [enteredPassword] against [storedHash] using constant-time comparison.
+     *
+     * Returns `(isValid, upgradedHashIfLegacy)`:
+     * - Rejects blank inputs and rejects raw-hash self-equality.
+     * - Supports `pbkdf2_sha256$...` and `pbkdf2_sha1$...`.
+     * - Supports legacy 64-char SHA-256 hex digests for zero-lockout login, returning
+     *   a newly generated salted PBKDF2 hash to persist immediately.
+     */
+    fun verifyPassword(enteredPassword: String, storedHash: String): Pair<Boolean, String?> {
+        if (enteredPassword.isBlank() || storedHash.isBlank()) return false to null
+        // Close raw-hash bypass: never treat entering the stored hash string itself as valid
+        if (enteredPassword == storedHash) return false to null
+
+        if (storedHash.startsWith("$PREFIX_PBKDF2_SHA256$") || storedHash.startsWith("$PREFIX_PBKDF2_SHA1$")) {
+            val parts = storedHash.split("$")
+            if (parts.size != 4) return false to null
+            val algorithm = when (parts[0]) {
+                PREFIX_PBKDF2_SHA256 -> "PBKDF2WithHmacSHA256"
+                PREFIX_PBKDF2_SHA1 -> "PBKDF2WithHmacSHA1"
+                else -> return false to null
+            }
+            val iterations = parts[1].toIntOrNull()?.takeIf { it > 0 } ?: return false to null
+            val salt = parts[2].hexToBytesOrNull() ?: return false to null
+            val expected = parts[3].hexToBytesOrNull() ?: return false to null
+            return try {
+                val actual = pbkdf2Derive(enteredPassword, salt, iterations, algorithm)
+                val match = MessageDigest.isEqual(actual, expected)
+                match to null
+            } catch (_: Exception) {
+                false to null
+            }
+        }
+
+        if (LEGACY_SHA256_REGEX.matches(storedHash)) {
+            return try {
+                val expected = storedHash.lowercase(java.util.Locale.US).hexToBytesOrNull() ?: return false to null
+                val actual = MessageDigest.getInstance("SHA-256").digest(enteredPassword.toByteArray(Charsets.UTF_8))
+                if (MessageDigest.isEqual(actual, expected)) {
+                    true to hashPassword(enteredPassword)
+                } else {
+                    false to null
+                }
+            } catch (_: Exception) {
+                false to null
+            }
+        }
+
+        return false to null
     }
 
     fun syncUserProfile(context: Context) {

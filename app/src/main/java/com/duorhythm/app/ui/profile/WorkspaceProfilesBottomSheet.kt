@@ -198,12 +198,16 @@ class WorkspaceProfilesBottomSheet : BottomSheetDialogFragment() {
                     return@setOnClickListener
                 }
 
-                val enteredHash = ProfileManager.hashPassword(enteredPassword)
-                if (enteredPassword != profile.password && enteredHash != profile.passwordHash) {
+                val (isValid, upgradedHash) = ProfileManager.verifyPassword(enteredPassword, profile.passwordHash)
+                if (!isValid) {
                     com.duorhythm.app.util.ViewAnimationExtensions.shakeError(dialogBinding.layoutLoginPassword)
                     com.duorhythm.app.util.ViewAnimationExtensions.shakeError(dialogBinding.etLoginPassword)
                     DuoAlertBanner.error(act, "Incorrect password")
                     return@setOnClickListener
+                }
+                if (upgradedHash != null) {
+                    dbHelper.profileDao.updateProfile(profile.copy(passwordHash = upgradedHash))
+                    ProfileRepository.refreshProfiles(act)
                 }
             }
 

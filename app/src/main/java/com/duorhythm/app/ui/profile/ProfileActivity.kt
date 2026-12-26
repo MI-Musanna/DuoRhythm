@@ -261,8 +261,8 @@ class ProfileActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val currentHash = ProfileManager.hashPassword(currentPass)
-            if (currentHash != profile.passwordHash) {
+            val (isCurrentValid, _) = ProfileManager.verifyPassword(currentPass, profile.passwordHash)
+            if (!isCurrentValid) {
                 DuoAlertBanner.error(this, "Current password is incorrect")
                 return@setOnClickListener
             }
