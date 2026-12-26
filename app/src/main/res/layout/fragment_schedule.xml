@@ -203,7 +203,7 @@
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="84dp" />
+        android:paddingBottom="92dp" />
 
     <com.duorhythm.app.ui.custom.DuoEmptyStateView
         android:id="@+id/emptyScheduleView"

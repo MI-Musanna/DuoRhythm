@@ -12,7 +12,7 @@
     android:layout_height="match_parent"
     android:fillViewport="true"
     android:clipToPadding="false"
-    android:paddingBottom="96dp"
+    android:paddingBottom="92dp"
     android:background="#0A0B0E">
 
     <LinearLayout

@@ -563,12 +563,12 @@ class DuoRhythmFullAppAuditTest {
         fab.measure(wSpec, hSpec)
         fab.layout(0, 0, (412 * density).toInt(), (900 * density).toInt())
 
-        // Navigation dock height (60dp) + bottom margin (16dp) = 76dp from screen bottom.
-        // FAB default bottom margin must be >= 88dp so it sits at least 12dp above the dock with zero overlap.
+        // v2.0.3+: mainViewPager is bounded cleanly above the opaque bottomNavContainer,
+        // so SpeedDialFabView uses a clean 16dp offset above the dock with zero overlap or double-inset jump.
         val mainButton = fab.getChildAt(1)
         val lp = mainButton.layoutParams as android.widget.FrameLayout.LayoutParams
         val bottomMarginDp = lp.bottomMargin / density
-        assertTrue("FAB bottom margin ($bottomMarginDp dp) must clear the 76dp navigation dock", bottomMarginDp >= 88f)
+        assertTrue("FAB bottom margin ($bottomMarginDp dp) must sit cleanly above bounded pager edge", bottomMarginDp >= 16f && bottomMarginDp <= 32f)
 
         // Verify distinct 3-tier luminance separation: bg_canvas < bg_surface < bg_surface_elevated
         val canvasLum = relativeLuminance(androidx.core.content.ContextCompat.getColor(context, R.color.bg_canvas))
@@ -2822,7 +2822,7 @@ class DuoRhythmFullAppAuditTest {
         com.duorhythm.app.widget.TimetableGlanceWidget.updateAppWidget(context, awm, glanceId)
         val glanceView = shadowAwm.getViewFor(glanceId)
         val tvDayTag = glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag)
-        assertEquals("CLASSES PAUSED", tvDayTag.text.toString())
+        assertEquals("EXAM DAY (MIDTERM)", tvDayTag.text.toString())
         assertEquals(android.graphics.Color.parseColor("#F59E0B"), tvDayTag.currentTextColor)
         assertEquals("Exam Day (Midterm)", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetSubjectTitle).text.toString())
         assertTrue(glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetClassDetails).text.toString().contains("CS301 Midterm"))
@@ -3067,7 +3067,7 @@ class DuoRhythmFullAppAuditTest {
         val glanceId = shadowAwm.createWidget(com.duorhythm.app.widget.TimetableGlanceWidget::class.java, R.layout.widget_timetable_glance)
         com.duorhythm.app.widget.TimetableGlanceWidget.updateAppWidget(context, awm, glanceId)
         val glanceView = shadowAwm.getViewFor(glanceId)
-        assertEquals("CLASSES PAUSED", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag).text.toString())
+        assertEquals("VACATION / BREAK", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag).text.toString())
         assertEquals("Vacation / Break", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetSubjectTitle).text.toString())
         assertEquals("Classes paused through $plus5Str", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetClassDetails).text.toString())
 
@@ -3162,7 +3162,7 @@ class DuoRhythmFullAppAuditTest {
         val glanceId = shadowAwm.createWidget(com.duorhythm.app.widget.TimetableGlanceWidget::class.java, R.layout.widget_timetable_glance)
         com.duorhythm.app.widget.TimetableGlanceWidget.updateAppWidget(context, awm, glanceId)
         val glanceView = shadowAwm.getViewFor(glanceId)
-        assertEquals("CLASSES PAUSED", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag).text.toString())
+        assertEquals("VACATION / BREAK", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetDayTag).text.toString())
         assertEquals("Vacation / Break", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetSubjectTitle).text.toString())
         assertEquals("Classes paused through $endStr", glanceView.findViewById<android.widget.TextView>(R.id.tvWidgetClassDetails).text.toString())
 

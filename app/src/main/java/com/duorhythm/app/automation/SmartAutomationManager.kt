@@ -32,17 +32,23 @@ object SmartAutomationManager {
     const val KEY_BREAK_START_PREFIX = "pref_break_start_date_"
     const val KEY_BREAK_END_PREFIX = "pref_break_end_date_"
     const val KEY_BREAK_REASON_PREFIX = "pref_break_reason_"
+    const val KEY_BREAK_CUSTOM_LABEL_PREFIX = "pref_break_custom_label_"
+    const val KEY_BREAK_SAVED_CUSTOM_REASONS_PREFIX = "pref_break_saved_custom_reasons_"
     const val KEY_SKIPPED_DATES_PREFIX = "pref_skipped_dates_"
 
     const val BREAK_REASON_VACATION = "VACATION"
     const val BREAK_REASON_EXAM_PREP = "EXAM_PREP"
     const val BREAK_REASON_PERSONAL_LEAVE = "PERSONAL_LEAVE"
+    const val BREAK_REASON_CUSTOM = "CUSTOM"
+    const val MAX_CUSTOM_BREAK_LABEL_LEN = 32
+    const val MAX_SAVED_CUSTOM_REASONS = 5
 
     data class BreakPauseConfig(
         val isActive: Boolean,
         val startDate: String = "",
         val endDate: String = "",
-        val reason: String = BREAK_REASON_VACATION
+        val reason: String = BREAK_REASON_VACATION,
+        val customLabel: String? = null
     )
 
     enum class OverrideTier {
@@ -377,6 +383,76 @@ object SmartAutomationManager {
         return prefs.getString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")?.trim().orEmpty()
     }
 
+    fun getBreakDisplayLabel(reason: String, customLabel: String?): String {
+        val cleanCustom = customLabel?.trim()?.take(MAX_CUSTOM_BREAK_LABEL_LEN)?.takeIf { it.isNotEmpty() }
+        return when (reason.trim().uppercase(Locale.US)) {
+            BREAK_REASON_CUSTOM -> cleanCustom ?: "Break"
+            BREAK_REASON_VACATION -> "Vacation / Break"
+            BREAK_REASON_PERSONAL_LEAVE -> "Personal Leave"
+            BREAK_REASON_EXAM_PREP -> "Exam Week Mode"
+            else -> "Break"
+        }
+    }
+
+    fun formatCompactBreakPillLabel(reason: String, customLabel: String?): String {
+        val cleanCustom = customLabel?.trim()?.take(MAX_CUSTOM_BREAK_LABEL_LEN)?.takeIf { it.isNotEmpty() }
+        return when (reason.trim().uppercase(Locale.US)) {
+            BREAK_REASON_VACATION -> "Vacation • Edit"
+            BREAK_REASON_PERSONAL_LEAVE -> "Leave • Edit"
+            BREAK_REASON_EXAM_PREP -> "Exam Prep • Edit"
+            BREAK_REASON_CUSTOM -> if (cleanCustom != null && cleanCustom.length <= 12) "$cleanCustom • Edit" else "Paused • Edit"
+            else -> "Paused • Edit"
+        }
+    }
+
+    fun getSavedCustomBreakReasons(context: Context, profileId: Long): List<String> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString("$KEY_BREAK_SAVED_CUSTOM_REASONS_PREFIX$profileId", null)
+            ?.trim()
+            .orEmpty()
+        if (raw.isEmpty()) return emptyList()
+        return try {
+            val arr = org.json.JSONArray(raw)
+            val result = mutableListOf<String>()
+            for (i in 0 until arr.length()) {
+                val item = arr.optString(i).trim().take(MAX_CUSTOM_BREAK_LABEL_LEN)
+                if (item.isNotEmpty() && result.none { it.equals(item, ignoreCase = true) }) {
+                    result.add(item)
+                }
+            }
+            result.take(MAX_SAVED_CUSTOM_REASONS)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun deleteSavedCustomBreakReason(context: Context, profileId: Long, label: String) {
+        val target = label.trim()
+        if (target.isEmpty()) return
+        val remaining = getSavedCustomBreakReasons(context, profileId)
+            .filterNot { it.equals(target, ignoreCase = true) }
+        val arr = org.json.JSONArray()
+        remaining.forEach { arr.put(it) }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("$KEY_BREAK_SAVED_CUSTOM_REASONS_PREFIX$profileId", arr.toString())
+            .apply()
+    }
+
+    private fun saveCustomReasonPreset(context: Context, profileId: Long, label: String) {
+        val clean = label.trim().take(MAX_CUSTOM_BREAK_LABEL_LEN)
+        if (clean.isEmpty()) return
+        val existing = getSavedCustomBreakReasons(context, profileId)
+            .filterNot { it.equals(clean, ignoreCase = true) }
+        val updated = (listOf(clean) + existing).take(MAX_SAVED_CUSTOM_REASONS)
+        val arr = org.json.JSONArray()
+        updated.forEach { arr.put(it) }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("$KEY_BREAK_SAVED_CUSTOM_REASONS_PREFIX$profileId", arr.toString())
+            .apply()
+    }
+
     fun getMultiDayBreakConfig(
         context: Context,
         profileId: Long,
@@ -386,6 +462,10 @@ object SmartAutomationManager {
         val breakStart = prefs.getString("$KEY_BREAK_START_PREFIX$profileId", "")?.trim().orEmpty()
         val breakEnd = prefs.getString("$KEY_BREAK_END_PREFIX$profileId", "")?.trim().orEmpty()
         val breakReason = prefs.getString("$KEY_BREAK_REASON_PREFIX$profileId", "")?.trim().orEmpty()
+        val customLabel = prefs.getString("$KEY_BREAK_CUSTOM_LABEL_PREFIX$profileId", null)
+            ?.trim()
+            ?.take(MAX_CUSTOM_BREAK_LABEL_LEN)
+            ?.takeIf { it.isNotEmpty() }
         val legacyEnabled = prefs.getBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
         val legacyEnd = prefs.getString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")?.trim().orEmpty()
 
@@ -403,6 +483,7 @@ object SmartAutomationManager {
                 .remove("$KEY_BREAK_START_PREFIX$profileId")
                 .remove("$KEY_BREAK_END_PREFIX$profileId")
                 .remove("$KEY_BREAK_REASON_PREFIX$profileId")
+                .remove("$KEY_BREAK_CUSTOM_LABEL_PREFIX$profileId")
                 .apply()
             return BreakPauseConfig(isActive = false)
         }
@@ -410,6 +491,7 @@ object SmartAutomationManager {
         val resolvedReason = when (breakReason.uppercase(Locale.US)) {
             BREAK_REASON_VACATION -> BREAK_REASON_VACATION
             BREAK_REASON_PERSONAL_LEAVE -> BREAK_REASON_PERSONAL_LEAVE
+            BREAK_REASON_CUSTOM -> BREAK_REASON_CUSTOM
             BREAK_REASON_EXAM_PREP -> BREAK_REASON_EXAM_PREP
             else -> BREAK_REASON_EXAM_PREP
         }
@@ -417,7 +499,8 @@ object SmartAutomationManager {
             isActive = true,
             startDate = breakStart,
             endDate = effectiveEnd,
-            reason = resolvedReason
+            reason = resolvedReason,
+            customLabel = if (resolvedReason == BREAK_REASON_CUSTOM) customLabel else null
         )
     }
 
@@ -444,16 +527,29 @@ object SmartAutomationManager {
         enabled: Boolean,
         startDate: String = "",
         endDate: String = "",
-        reason: String = BREAK_REASON_VACATION
-    ) {
-        val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        reason: String = BREAK_REASON_VACATION,
+        customLabel: String? = null
+    ): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val editor = prefs.edit()
         if (enabled) {
             val cleanEnd = endDate.trim()
             val cleanStart = startDate.trim()
             val cleanReason = when (reason.trim().uppercase(Locale.US)) {
                 BREAK_REASON_EXAM_PREP -> BREAK_REASON_EXAM_PREP
                 BREAK_REASON_PERSONAL_LEAVE -> BREAK_REASON_PERSONAL_LEAVE
+                BREAK_REASON_CUSTOM -> BREAK_REASON_CUSTOM
                 else -> BREAK_REASON_VACATION
+            }
+            if (cleanReason == BREAK_REASON_CUSTOM) {
+                val trimmedCustom = customLabel?.trim()?.take(MAX_CUSTOM_BREAK_LABEL_LEN).orEmpty()
+                if (trimmedCustom.isEmpty()) {
+                    return false
+                }
+                editor.putString("$KEY_BREAK_CUSTOM_LABEL_PREFIX$profileId", trimmedCustom)
+                saveCustomReasonPreset(context, profileId, trimmedCustom)
+            } else {
+                editor.remove("$KEY_BREAK_CUSTOM_LABEL_PREFIX$profileId")
             }
             editor
                 .putString("$KEY_BREAK_START_PREFIX$profileId", cleanStart)
@@ -466,10 +562,12 @@ object SmartAutomationManager {
                 .remove("$KEY_BREAK_START_PREFIX$profileId")
                 .remove("$KEY_BREAK_END_PREFIX$profileId")
                 .remove("$KEY_BREAK_REASON_PREFIX$profileId")
+                .remove("$KEY_BREAK_CUSTOM_LABEL_PREFIX$profileId")
                 .putBoolean("$KEY_EXAM_WEEK_PAUSE_PREFIX$profileId", false)
                 .putString("$KEY_EXAM_WEEK_PAUSE_END_PREFIX$profileId", "")
         }
         editor.apply()
+        return true
     }
 
     fun isExamWeekPauseEnabled(

@@ -9,24 +9,26 @@
     android:clipToPadding="false"
     android:background="@drawable/bg_ambient_canvas">
 
-    <!-- Seamless, Tab-Blended & Scroll-Reactive Top Header -->
+    <!-- Solid Opaque Scroll-Safe Top Header -->
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#0A0B0E"
-        app:elevation="0dp">
+        android:background="#FF0A0B0E"
+        android:elevation="4dp"
+        android:stateListAnimator="@null"
+        app:elevation="4dp">
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- Fades in smoothly ONLY when page content scrolls underneath -->
+            <!-- Opaque header surface & bottom divider when scrolled -->
             <View
                 android:id="@+id/viewHeaderScrollFrost"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:alpha="0"
+                android:alpha="1"
                 android:background="@drawable/bg_header_scroll_frost" />
 
             <LinearLayout
@@ -167,11 +169,13 @@
         </FrameLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Full-screen Main ViewPager2 for swipe gesture tab navigation -->
+    <!-- Bounded Main ViewPager2 (dynamically constrained above bottomNavContainer) -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/mainViewPager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipChildren="true"
+        android:clipToPadding="true"
         android:overScrollMode="never"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
@@ -183,23 +187,36 @@
         android:visibility="gone"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
+    <!-- Solid Opaque Bottom Dock Container (blocks card peek behind pill & system bar) -->
+    <FrameLayout
+        android:id="@+id/bottomNavContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/surface_dock"
+        android:clickable="true"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:elevation="12dp"
+        android:focusable="false"
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp">
+
     <!-- Modern Floating Pill Navigation Dock (Bottom Navigation Bar) -->
     <LinearLayout
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="60dp"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="16dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
         android:background="@drawable/bg_floating_glass_dock"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:elevation="12dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
 
         <!-- Tab 1: Wallet -->
         <LinearLayout
@@ -327,9 +344,9 @@
             android:focusable="true"
             android:gravity="center"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
+            android:paddingStart="12dp"
             android:paddingTop="10dp"
-            android:paddingEnd="16dp"
+            android:paddingEnd="12dp"
             android:paddingBottom="10dp">
 
             <ImageView
@@ -468,5 +485,7 @@
         </LinearLayout>
 
     </LinearLayout>
+
+    </FrameLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

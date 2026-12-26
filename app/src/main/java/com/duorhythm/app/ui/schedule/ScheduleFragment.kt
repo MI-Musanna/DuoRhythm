@@ -75,19 +75,15 @@ class ScheduleFragment : Fragment() {
             observeScheduleState()
 
             ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-                try {
-                    val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                    val density = resources.displayMetrics.density
-                    val basePaddingBottom = (80 * density).toInt()
-                    binding.rvClasses.setPadding(
-                        binding.rvClasses.paddingLeft,
-                        binding.rvClasses.paddingTop,
-                        binding.rvClasses.paddingRight,
-                        basePaddingBottom + systemBars.bottom
-                    )
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+                // mainViewPager is already bounded above bottomNavContainer; keep clean FAB clearance only
+                val density = resources.displayMetrics.density
+                val basePaddingBottom = (92 * density).toInt()
+                binding.rvClasses.setPadding(
+                    binding.rvClasses.paddingLeft,
+                    binding.rvClasses.paddingTop,
+                    binding.rvClasses.paddingRight,
+                    basePaddingBottom
+                )
                 insets
             }
         } catch (e: Throwable) {
@@ -325,11 +321,12 @@ class ScheduleFragment : Fragment() {
                 binding.btnToggleSkipDay.strokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#F43F5E"))
             }
             breakCfg.isActive -> {
-                val label = when (breakCfg.reason) {
-                    com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_VACATION -> "Vacation • Edit"
-                    com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE -> "Leave • Edit"
-                    else -> "Exam Prep • Edit"
-                }
+                val label = com.duorhythm.app.automation.SmartAutomationManager.formatCompactBreakPillLabel(
+                    breakCfg.reason,
+                    breakCfg.customLabel
+                )
+                binding.btnToggleSkipDay.maxLines = 1
+                binding.btnToggleSkipDay.ellipsize = android.text.TextUtils.TruncateAt.END
                 binding.btnToggleSkipDay.text = label
                 binding.btnToggleSkipDay.setTextColor(android.graphics.Color.parseColor("#FBBF24"))
                 binding.btnToggleSkipDay.strokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#F59E0B"))
@@ -381,6 +378,9 @@ class ScheduleFragment : Fragment() {
         val sheetDialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
         val sheetView = LayoutInflater.from(ctx).inflate(R.layout.dialog_pause_classes, null)
         sheetDialog.setContentView(sheetView)
+        sheetDialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        sheetDialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheetDialog.behavior.skipCollapsed = true
 
         val tvTitle = sheetView.findViewById<android.widget.TextView>(R.id.tvPauseSheetTitle)
         val tvSubtitle = sheetView.findViewById<android.widget.TextView>(R.id.tvPauseSheetSubtitle)
@@ -398,7 +398,72 @@ class ScheduleFragment : Fragment() {
         val chipVacation = sheetView.findViewById<com.google.android.material.chip.Chip>(R.id.chipReasonVacation)
         val chipExamPrep = sheetView.findViewById<com.google.android.material.chip.Chip>(R.id.chipReasonExamPrep)
         val chipPersonal = sheetView.findViewById<com.google.android.material.chip.Chip>(R.id.chipReasonPersonalLeave)
+        val chipCustomReason = sheetView.findViewById<com.google.android.material.chip.Chip>(R.id.chipReasonCustom)
+        val tilCustomReason = sheetView.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilCustomBreakReason)
+        val etCustomReason = sheetView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etCustomBreakReason)
         val btnConfirm = sheetView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnConfirmPauseClasses)
+
+        val dynamicCustomChips = mutableMapOf<Int, String>()
+        var isSubmitting = false
+
+        fun populateSavedCustomChips(selectedCustomLabel: String? = null) {
+            // Remove any previously added dynamic preset chips while preserving the 3 defaults + "+ Custom"
+            dynamicCustomChips.keys.toList().forEach { id ->
+                cgReason.findViewById<View>(id)?.let { cgReason.removeView(it) }
+            }
+            dynamicCustomChips.clear()
+
+            val presets = com.duorhythm.app.automation.SmartAutomationManager.getSavedCustomBreakReasons(ctx, pid)
+            val insertBeforeIndex = cgReason.indexOfChild(chipCustomReason).coerceAtLeast(0)
+            var matchedPresetId: Int? = null
+
+            presets.forEachIndexed { idx, preset ->
+                val chipId = View.generateViewId()
+                val chip = com.google.android.material.chip.Chip(ctx).apply {
+                    id = chipId
+                    text = preset
+                    isCheckable = true
+                    isCloseIconVisible = true
+                    setTextColor(android.graphics.Color.WHITE)
+                    chipBackgroundColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#1C2230"))
+                    chipCornerRadius = 12f * resources.displayMetrics.density
+                    chipStrokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#2B303E"))
+                    chipStrokeWidth = 1f * resources.displayMetrics.density
+                    closeIconTint = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#94A3B8"))
+                    setOnCloseIconClickListener {
+                        com.duorhythm.app.automation.SmartAutomationManager.deleteSavedCustomBreakReason(ctx, pid, preset)
+                        val wasChecked = isChecked
+                        cgReason.removeView(this)
+                        dynamicCustomChips.remove(chipId)
+                        if (wasChecked) {
+                            chipVacation.isChecked = true
+                        }
+                    }
+                }
+                dynamicCustomChips[chipId] = preset
+                cgReason.addView(chip, insertBeforeIndex + idx)
+                if (selectedCustomLabel != null && preset.equals(selectedCustomLabel, ignoreCase = true)) {
+                    matchedPresetId = chipId
+                }
+            }
+
+            if (matchedPresetId != null) {
+                cgReason.check(matchedPresetId!!)
+                tilCustomReason.visibility = View.GONE
+            } else if (!selectedCustomLabel.isNullOrBlank()) {
+                cgReason.check(R.id.chipReasonCustom)
+                tilCustomReason.visibility = View.VISIBLE
+                etCustomReason.setText(selectedCustomLabel)
+            }
+        }
+
+        etCustomReason.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                tilCustomReason.error = null
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
 
         chipSingle.text = "Only This Day ($anchorDateStr)"
         chipFiveDays.text = "Next 5 Days (through $fiveDayEndStr)"
@@ -413,20 +478,27 @@ class ScheduleFragment : Fragment() {
         }
 
         if (isSkippedToday || breakCfg.isActive) {
+            val activeLabel = com.duorhythm.app.automation.SmartAutomationManager.getBreakDisplayLabel(
+                breakCfg.reason,
+                breakCfg.customLabel
+            )
             tvTitle.text = "Classes Paused"
             tvSubtitle.text = when {
                 isSkippedToday -> "Single-day mute active for $anchorDateStr"
-                breakCfg.endDate.isNotBlank() -> "${breakCfg.reason.replace('_', ' ')} active through ${breakCfg.endDate}"
-                else -> "${breakCfg.reason.replace('_', ' ')} active until turned off"
+                breakCfg.endDate.isNotBlank() -> "$activeLabel active through ${breakCfg.endDate}"
+                else -> "$activeLabel active until turned off"
             }
             layoutActive.visibility = View.VISIBLE
             layoutPicker.visibility = View.GONE
         } else {
             layoutActive.visibility = View.GONE
             layoutPicker.visibility = View.VISIBLE
+            populateSavedCustomChips(null)
         }
 
         btnResumeNow.setOnClickListener {
+            if (isSubmitting) return@setOnClickListener
+            isSubmitting = true
             com.duorhythm.app.automation.SmartAutomationManager.setDateSkipped(ctx, pid, anchorDateStr, false)
             if (breakCfg.isActive) {
                 com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(ctx, pid, false)
@@ -445,11 +517,42 @@ class ScheduleFragment : Fragment() {
             layoutActive.visibility = View.GONE
             layoutPicker.visibility = View.VISIBLE
             chipFiveDays.isChecked = true
+            layoutReason.visibility = View.VISIBLE
+            if (breakCfg.isActive) {
+                when (breakCfg.reason) {
+                    com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_CUSTOM -> {
+                        populateSavedCustomChips(breakCfg.customLabel)
+                    }
+                    com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_EXAM_PREP -> {
+                        populateSavedCustomChips(null)
+                        chipExamPrep.isChecked = true
+                        tilCustomReason.visibility = View.GONE
+                    }
+                    com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE -> {
+                        populateSavedCustomChips(null)
+                        chipPersonal.isChecked = true
+                        tilCustomReason.visibility = View.GONE
+                    }
+                    else -> {
+                        populateSavedCustomChips(null)
+                        chipVacation.isChecked = true
+                        tilCustomReason.visibility = View.GONE
+                    }
+                }
+            } else {
+                populateSavedCustomChips(null)
+            }
         }
 
-        var userPickedReasonManually = false
-        cgReason.setOnCheckedStateChangeListener { _, _ ->
+        var userPickedReasonManually = breakCfg.isActive
+        cgReason.setOnCheckedStateChangeListener { _, checkedIds ->
             userPickedReasonManually = true
+            val selectedId = checkedIds.firstOrNull()
+            tilCustomReason.error = null
+            tilCustomReason.visibility = if (selectedId == R.id.chipReasonCustom) View.VISIBLE else View.GONE
+            if (selectedId == R.id.chipReasonCustom) {
+                etCustomReason.requestFocus()
+            }
         }
 
         cgDuration.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -487,8 +590,10 @@ class ScheduleFragment : Fragment() {
         }
 
         btnConfirm.setOnClickListener {
+            if (isSubmitting) return@setOnClickListener
             val selectedDuration = cgDuration.checkedChipId
             if (selectedDuration == R.id.chipDurationSingleDay) {
+                isSubmitting = true
                 com.duorhythm.app.automation.SmartAutomationManager.setDateSkipped(ctx, pid, anchorDateStr, true)
                 AlarmSyncManager.resyncAll(ctx)
                 com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
@@ -498,29 +603,50 @@ class ScheduleFragment : Fragment() {
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Classes muted for $anchorDateStr (routine kept)")
             } else {
                 val chosenEnd = if (selectedDuration == R.id.chipDurationFiveDays) fiveDayEndStr else customEndDateStr
-                val chosenReason = when (cgReason.checkedChipId) {
-                    R.id.chipReasonExamPrep -> com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_EXAM_PREP
-                    R.id.chipReasonPersonalLeave -> com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE
-                    else -> com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_VACATION
+                val checkedReasonId = cgReason.checkedChipId
+                val presetLabel = dynamicCustomChips[checkedReasonId]
+                val (chosenReason, chosenCustomLabel) = when {
+                    presetLabel != null ->
+                        com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_CUSTOM to presetLabel
+                    checkedReasonId == R.id.chipReasonCustom -> {
+                        val typed = etCustomReason.text?.toString()?.trim().orEmpty()
+                        if (typed.isEmpty()) {
+                            tilCustomReason.error = "Enter a short break label"
+                            etCustomReason.requestFocus()
+                            return@setOnClickListener
+                        }
+                        com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_CUSTOM to typed
+                    }
+                    checkedReasonId == R.id.chipReasonExamPrep ->
+                        com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_EXAM_PREP to null
+                    checkedReasonId == R.id.chipReasonPersonalLeave ->
+                        com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE to null
+                    else ->
+                        com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_VACATION to null
                 }
-                com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
+                val saved = com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
                     context = ctx,
                     profileId = pid,
                     enabled = true,
                     startDate = anchorDateStr,
                     endDate = chosenEnd,
-                    reason = chosenReason
+                    reason = chosenReason,
+                    customLabel = chosenCustomLabel
                 )
+                if (!saved) {
+                    tilCustomReason.error = "Enter a short break label"
+                    return@setOnClickListener
+                }
+                isSubmitting = true
                 AlarmSyncManager.resyncAll(ctx)
                 com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
                 refreshSkipDayPill()
                 updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
                 sheetDialog.dismiss()
-                val reasonLabel = when (chosenReason) {
-                    com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_EXAM_PREP -> "Exam Prep"
-                    com.duorhythm.app.automation.SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE -> "Personal Leave"
-                    else -> "Vacation / Break"
-                }
+                val reasonLabel = com.duorhythm.app.automation.SmartAutomationManager.getBreakDisplayLabel(
+                    chosenReason,
+                    chosenCustomLabel
+                )
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "$reasonLabel active through $chosenEnd")
             }
         }
@@ -575,16 +701,11 @@ class ScheduleFragment : Fragment() {
                         binding.btnToggleExamWeekPause.text = "Resume"
                     }
                     com.duorhythm.app.automation.DayOverrideState.TIER3_EXAM_WEEK -> {
-                        val endDate = com.duorhythm.app.automation.SmartAutomationManager.getExamWeekPauseEndDate(ctx, profileId)
                         binding.cardExamOverrideBanner.visibility = View.VISIBLE
                         binding.cardExamOverrideBanner.strokeColor = android.graphics.Color.parseColor("#F59E0B")
                         binding.tvExamOverrideBannerTitle.setTextColor(android.graphics.Color.parseColor("#FBBF24"))
-                        binding.tvExamOverrideBannerTitle.text = "Exam Week Class Pause Active"
-                        binding.tvExamOverrideBannerSubtitle.text = if (endDate.isNotBlank()) {
-                            "All regular class alarms paused through $endDate"
-                        } else {
-                            resolved.bannerSubtitle
-                        }
+                        binding.tvExamOverrideBannerTitle.text = resolved.bannerTitle
+                        binding.tvExamOverrideBannerSubtitle.text = resolved.bannerSubtitle
                         binding.btnToggleExamWeekPause.visibility = View.VISIBLE
                         binding.btnToggleExamWeekPause.text = "Resume"
                     }

@@ -75,27 +75,15 @@ class TasksFragment : Fragment() {
             setupSpeedDial()
 
             ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-                try {
-                    val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                    val density = resources.displayMetrics.density
-                    val baseBottomMargin = (96 * density).toInt()
-                    val sideMargin = (20 * density).toInt()
-                    val basePaddingBottom = (120 * density).toInt()
-
-                    (binding.fabAddTask.layoutParams as? CoordinatorLayout.LayoutParams)?.let { lp ->
-                        lp.bottomMargin = baseBottomMargin + systemBars.bottom
-                        lp.rightMargin = sideMargin
-                        binding.fabAddTask.layoutParams = lp
-                    }
-                    binding.rvTasks.setPadding(
-                        binding.rvTasks.paddingLeft,
-                        binding.rvTasks.paddingTop,
-                        binding.rvTasks.paddingRight,
-                        basePaddingBottom + systemBars.bottom
-                    )
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+                // mainViewPager is already bounded above bottomNavContainer; keep clean FAB clearance only
+                val density = resources.displayMetrics.density
+                val basePaddingBottom = (92 * density).toInt()
+                binding.rvTasks.setPadding(
+                    binding.rvTasks.paddingLeft,
+                    binding.rvTasks.paddingTop,
+                    binding.rvTasks.paddingRight,
+                    basePaddingBottom
+                )
                 insets
             }
         } catch (e: Throwable) {

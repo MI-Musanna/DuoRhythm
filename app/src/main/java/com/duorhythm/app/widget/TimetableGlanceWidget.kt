@@ -81,7 +81,8 @@ class TimetableGlanceWidget : AppWidgetProvider() {
 
             when {
                 isTodayPaused -> {
-                    views.setTextViewText(R.id.tvWidgetDayTag, "CLASSES PAUSED")
+                    val tag = pausedTitle.trim().take(18).uppercase(Locale.US).ifBlank { "CLASSES PAUSED" }
+                    views.setTextViewText(R.id.tvWidgetDayTag, tag)
                     views.setTextColor(R.id.tvWidgetDayTag, Color.parseColor("#F59E0B"))
                     views.setTextViewText(R.id.tvWidgetSubjectTitle, pausedTitle)
                     views.setTextViewText(R.id.tvWidgetClassDetails, pausedSubtitle)

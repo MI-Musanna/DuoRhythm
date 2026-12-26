@@ -483,34 +483,46 @@ class MainActivity : AppCompatActivity() {
         setAppWorkspaceMode(!student)
     }
 
+    private fun updateContentBottomBounds() {
+        val density = resources.displayMetrics.density
+        val dockHeight = if (binding.bottomNavContainer.visibility == View.VISIBLE) {
+            binding.bottomNavContainer.height
+        } else {
+            0
+        }
+        val pagerParams = binding.mainViewPager.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
+        if (pagerParams != null && pagerParams.bottomMargin != dockHeight) {
+            pagerParams.bottomMargin = dockHeight
+            binding.mainViewPager.layoutParams = pagerParams
+        }
+        val toolsParams = binding.toolsContainer.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
+        val targetToolsMargin = if (dockHeight > 0) dockHeight + (8 * density).toInt() else 0
+        if (toolsParams != null && toolsParams.bottomMargin != targetToolsMargin) {
+            toolsParams.bottomMargin = targetToolsMargin
+            binding.toolsContainer.layoutParams = toolsParams
+        }
+    }
+
     private fun setupWindowInsets() {
+        binding.bottomNavContainer.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if ((bottom - top) != (oldBottom - oldTop)) {
+                updateContentBottomBounds()
+            }
+        }
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             try {
                 val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
                 val density = resources.displayMetrics.density
-                val baseNavHeight = (60 * density).toInt()
-                val bottomMargin = (16 * density).toInt()
-                val sideMargin = (20 * density).toInt()
+                val baseBottomPad = (12 * density).toInt()
+                val topPad = (8 * density).toInt()
 
-                // Add status bar padding to top bar
+                // Keep solid opaque top bar padded below status bar
                 binding.appBarLayout.setPadding(0, systemBars.top, 0, 0)
 
-                // Maintain floating island dock geometry: fixed height with bottom margin above gesture bar
-                val navParams = binding.bottomNav.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-                if (navParams != null) {
-                    navParams.height = baseNavHeight
-                    navParams.bottomMargin = bottomMargin + systemBars.bottom
-                    navParams.leftMargin = sideMargin
-                    navParams.rightMargin = sideMargin
-                    binding.bottomNav.layoutParams = navParams
-                }
-
-                // Adjust tools container bottom margin to prevent overlap with floating dock
-                val toolsParams = binding.toolsContainer.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-                if (toolsParams != null) {
-                    toolsParams.bottomMargin = baseNavHeight + bottomMargin + systemBars.bottom + (8 * density).toInt()
-                    binding.toolsContainer.layoutParams = toolsParams
-                }
+                // Keep opaque bottom dock padded cleanly above gesture or 3-button nav bar
+                binding.bottomNavContainer.setPadding(0, topPad, 0, baseBottomPad + systemBars.bottom)
+                binding.bottomNavContainer.post { updateContentBottomBounds() }
+                updateContentBottomBounds()
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -532,8 +544,9 @@ class MainActivity : AppCompatActivity() {
         binding.mainViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
-                // If navigation enters a dedicated full-screen overlay or modal, hide bottom bar
+                binding.bottomNavContainer.visibility = View.VISIBLE
                 binding.bottomNav.visibility = View.VISIBLE
+                updateContentBottomBounds()
                 onTabPageSelected(position)
             }
         })
@@ -651,15 +664,17 @@ class MainActivity : AppCompatActivity() {
 
     fun updateHeaderScrollProgress(scrollY: Int) {
         if (!::binding.isInitialized) return
+        // Keep top header opaque with constant padding so cards never bleed behind it or jump on scroll
+        binding.viewHeaderScrollFrost.alpha = 1f
         val density = resources.displayMetrics.density
-        val threshold = 36f * density
-        val progress = (scrollY.coerceAtLeast(0).toFloat() / threshold).coerceIn(0f, 1f)
-
-        binding.viewHeaderScrollFrost.alpha = progress
-        val padTop = ((10f - (3f * progress)) * density).toInt()
-        val padBottom = ((8f - (2f * progress)) * density).toInt()
+        val padTop = (10f * density).toInt()
+        val padBottom = (8f * density).toInt()
         val padH = (16f * density).toInt()
-        binding.headerInnerContainer.setPadding(padH, padTop, padH, padBottom)
+        if (binding.headerInnerContainer.paddingTop != padTop ||
+            binding.headerInnerContainer.paddingBottom != padBottom
+        ) {
+            binding.headerInnerContainer.setPadding(padH, padTop, padH, padBottom)
+        }
     }
 
     private fun attachScrollReactiveHeaderToCurrentPage(position: Int) {
@@ -889,7 +904,9 @@ class MainActivity : AppCompatActivity() {
 
     fun openTools() {
         isToolsActive = true
+        binding.bottomNavContainer.visibility = View.GONE
         binding.bottomNav.visibility = View.GONE
+        updateContentBottomBounds()
         binding.toolsContainer.visibility = View.VISIBLE
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
@@ -906,7 +923,9 @@ class MainActivity : AppCompatActivity() {
     fun closeTools() {
         if (!isToolsActive) return
         isToolsActive = false
+        binding.bottomNavContainer.visibility = View.VISIBLE
         binding.bottomNav.visibility = View.VISIBLE
+        updateContentBottomBounds()
         supportFragmentManager.findFragmentByTag("tools")?.let {
             supportFragmentManager.beginTransaction()
                 .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)

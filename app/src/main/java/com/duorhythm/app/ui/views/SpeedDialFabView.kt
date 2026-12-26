@@ -49,8 +49,10 @@ class SpeedDialFabView @JvmOverloads constructor(
 
     var isExpanded = false
         private set
-    private var baseBottomOffsetDp = 88f
+    private var baseBottomOffsetDp = 16f
     private var systemBottomInsetDp = 0f
+
+    fun getBaseBottomOffsetDp(): Float = baseBottomOffsetDp
 
     private val fabSizeDp = 56f
     private val fabMarginEndDp = 20f
@@ -114,13 +116,6 @@ class SpeedDialFabView @JvmOverloads constructor(
         }
         addView(mainFabButton)
         com.duorhythm.app.util.DuoMotionHelper.attachZeroMsPressFeedback(mainFabButton)
-
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
-            val sysBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom
-            systemBottomInsetDp = sysBottom / density
-            applyEffectiveBottomOffset()
-            insets
-        }
     }
 
     private fun applyEffectiveBottomOffset() {

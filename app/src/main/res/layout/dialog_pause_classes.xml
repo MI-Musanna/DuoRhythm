@@ -1,156 +1,98 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_bottom_sheet_dark"
-    android:orientation="vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="18dp"
-    android:paddingBottom="24dp">
+    android:fillViewport="true">
 
-    <!-- Drag Handle -->
-    <View
-        android:layout_width="40dp"
-        android:layout_height="4dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="14dp"
-        android:background="#2B3345" />
-
-    <TextView
-        android:id="@+id/tvPauseSheetTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Pause Classes"
-        android:textColor="#FFFFFF"
-        android:textSize="18sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvPauseSheetSubtitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Keep your weekly routine intact while muting class alerts &amp; widgets"
-        android:textColor="#94A3B8"
-        android:textSize="12sp" />
-
-    <!-- Active Pause State Panel (shown when already paused on selected date) -->
     <LinearLayout
-        android:id="@+id/layoutActivePauseActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_bottom_sheet_dark"
         android:orientation="vertical"
-        android:visibility="gone">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="24dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnResumeClassesNow"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:text="Resume Classes Now"
-            android:textAllCaps="false"
-            android:textColor="#0B1120"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:backgroundTint="#38BDF8"
-            app:cornerRadius="12dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnEditPauseDates"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="10dp"
-            android:text="Change Pause Dates / Reason"
-            android:textAllCaps="false"
-            android:textColor="#E2E8F0"
-            android:textSize="13sp"
-            app:cornerRadius="12dp"
-            app:strokeColor="#2B3345" />
-    </LinearLayout>
-
-    <!-- Duration & Reason Picker Panel -->
-    <LinearLayout
-        android:id="@+id/layoutPausePickerOptions"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:orientation="vertical">
+        <!-- Drag Handle -->
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="14dp"
+            android:background="#2B303E" />
 
         <TextView
+            android:id="@+id/tvPauseSheetTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="DURATION"
-            android:textColor="#64748B"
-            android:textSize="11sp"
+            android:text="Pause Classes"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/cgPauseDuration"
+        <TextView
+            android:id="@+id/tvPauseSheetSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:selectionRequired="true"
-            app:singleSelection="true">
+            android:layout_marginTop="4dp"
+            android:text="Keep your weekly routine intact while muting class alerts &amp; widgets"
+            android:textColor="#94A3B8"
+            android:textSize="12sp" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipDurationSingleDay"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Only This Day"
-                android:textColor="#FFFFFF"
-                app:chipBackgroundColor="#1E293B"
-                app:chipCornerRadius="12dp"
-                app:chipStrokeColor="#38BDF8"
-                app:chipStrokeWidth="1dp" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipDurationFiveDays"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Next 5 Days"
-                android:textColor="#FFFFFF"
-                app:chipBackgroundColor="#1E293B"
-                app:chipCornerRadius="12dp"
-                app:chipStrokeColor="#334155"
-                app:chipStrokeWidth="1dp" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipDurationCustomEnd"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Custom End Date..."
-                android:textColor="#FFFFFF"
-                app:chipBackgroundColor="#1E293B"
-                app:chipCornerRadius="12dp"
-                app:chipStrokeColor="#334155"
-                app:chipStrokeWidth="1dp" />
-        </com.google.android.material.chip.ChipGroup>
-
-        <!-- Reason Chips (shown for multi-day durations) -->
+        <!-- Active Pause State Panel (shown when already paused on selected date) -->
         <LinearLayout
-            android:id="@+id/layoutPauseReasonContainer"
+            android:id="@+id/layoutActivePauseActions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:orientation="vertical"
             android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResumeClassesNow"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:text="Resume Classes Now"
+                android:textAllCaps="false"
+                android:textColor="#0B1120"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="#38BDF8"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditPauseDates"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:text="Change Pause Dates / Reason"
+                android:textAllCaps="false"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                app:cornerRadius="12dp"
+                app:strokeColor="#2B303E" />
+        </LinearLayout>
+
+        <!-- Duration & Reason Picker Panel -->
+        <LinearLayout
+            android:id="@+id/layoutPausePickerOptions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="BREAK REASON"
-                android:textColor="#64748B"
+                android:text="Duration"
+                android:textColor="#94A3B8"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
             <com.google.android.material.chip.ChipGroup
-                android:id="@+id/cgPauseReason"
+                android:id="@+id/cgPauseDuration"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -158,55 +100,162 @@
                 app:singleSelection="true">
 
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chipReasonVacation"
+                    android:id="@+id/chipDurationSingleDay"
                     style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="Vacation / Break"
+                    android:text="Only This Day"
                     android:textColor="#FFFFFF"
-                    app:chipBackgroundColor="#1E293B"
+                    app:chipBackgroundColor="#1C2230"
                     app:chipCornerRadius="12dp"
-                    app:chipStrokeColor="#F59E0B"
+                    app:chipStrokeColor="#38BDF8"
                     app:chipStrokeWidth="1dp" />
 
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chipReasonExamPrep"
+                    android:id="@+id/chipDurationFiveDays"
                     style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Exam Prep"
+                    android:text="Next 5 Days"
                     android:textColor="#FFFFFF"
-                    app:chipBackgroundColor="#1E293B"
+                    app:chipBackgroundColor="#1C2230"
                     app:chipCornerRadius="12dp"
-                    app:chipStrokeColor="#334155"
+                    app:chipStrokeColor="#2B303E"
                     app:chipStrokeWidth="1dp" />
 
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chipReasonPersonalLeave"
+                    android:id="@+id/chipDurationCustomEnd"
                     style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Personal Leave"
+                    android:text="Custom End Date..."
                     android:textColor="#FFFFFF"
-                    app:chipBackgroundColor="#1E293B"
+                    app:chipBackgroundColor="#1C2230"
                     app:chipCornerRadius="12dp"
-                    app:chipStrokeColor="#334155"
+                    app:chipStrokeColor="#2B303E"
                     app:chipStrokeWidth="1dp" />
             </com.google.android.material.chip.ChipGroup>
-        </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnConfirmPauseClasses"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginTop="18dp"
-            android:text="Confirm Pause"
-            android:textAllCaps="false"
-            android:textColor="#0B1120"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:backgroundTint="#F59E0B"
-            app:cornerRadius="12dp" />
+            <!-- Reason Chips (shown for multi-day durations) -->
+            <LinearLayout
+                android:id="@+id/layoutPauseReasonContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Break Reason"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/cgPauseReason"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:selectionRequired="true"
+                    app:singleLine="false"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReasonVacation"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Vacation / Break"
+                        android:textColor="#FFFFFF"
+                        app:chipBackgroundColor="#1C2230"
+                        app:chipCornerRadius="12dp"
+                        app:chipStrokeColor="#F59E0B"
+                        app:chipStrokeWidth="1dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReasonExamPrep"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Exam Prep"
+                        android:textColor="#FFFFFF"
+                        app:chipBackgroundColor="#1C2230"
+                        app:chipCornerRadius="12dp"
+                        app:chipStrokeColor="#2B303E"
+                        app:chipStrokeWidth="1dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReasonPersonalLeave"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Personal Leave"
+                        android:textColor="#FFFFFF"
+                        app:chipBackgroundColor="#1C2230"
+                        app:chipCornerRadius="12dp"
+                        app:chipStrokeColor="#2B303E"
+                        app:chipStrokeWidth="1dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipReasonCustom"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="+ Custom"
+                        android:textColor="#38BDF8"
+                        app:chipBackgroundColor="#14171F"
+                        app:chipCornerRadius="12dp"
+                        app:chipStrokeColor="#38BDF8"
+                        app:chipStrokeWidth="1dp" />
+                </com.google.android.material.chip.ChipGroup>
+
+                <!-- Inline Custom Break Reason Input -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilCustomBreakReason"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="e.g., Study Tour, Sick Day, Eid"
+                    android:visibility="gone"
+                    app:boxBackgroundColor="#14171F"
+                    app:boxStrokeColor="#38BDF8"
+                    app:counterEnabled="true"
+                    app:counterMaxLength="32"
+                    app:counterTextColor="@color/text_secondary"
+                    app:hintTextColor="#38BDF8">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etCustomBreakReason"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:inputType="textCapWords"
+                        android:maxLength="32"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#64748B"
+                        android:textSize="14sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnConfirmPauseClasses"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="18dp"
+                android:text="Confirm Pause"
+                android:textAllCaps="false"
+                android:textColor="#0B1120"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="#F59E0B"
+                app:cornerRadius="12dp" />
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</androidx.core.widget.NestedScrollView>

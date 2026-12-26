@@ -34,6 +34,7 @@ data class ActiveBreakSummary(
     val startDate: String = "",
     val endDate: String = "",
     val reason: String = "",
+    val customLabel: String? = null,
     val overrideState: DayOverrideState = DayOverrideState.NONE,
     val bannerTitle: String = "",
     val bannerSubtitle: String = ""
@@ -127,42 +128,31 @@ object EffectiveScheduleResolver {
             )
         }
 
-        // Priority 3: Multi-Day Break / Vacation / Exam Week Mode
+        // Priority 3: Multi-Day Break / Vacation / Custom / Exam Week Mode
         val breakCfg = SmartAutomationManager.isBreakActiveForDate(context, resolvedProfileId, cleanDate, todayStr)
         if (breakCfg.isActive) {
             val endDate = breakCfg.endDate
-            return when (breakCfg.reason) {
-                SmartAutomationManager.BREAK_REASON_VACATION -> EffectiveDaySchedule(
-                    dateStr = cleanDate,
-                    isoDayOfWeek = resolvedIsoDay,
-                    activeClasses = emptyList(),
-                    suppressedClasses = rawClasses,
-                    pendingExams = pendingExams,
-                    overrideState = DayOverrideState.MULTI_DAY_BREAK,
-                    bannerTitle = "Vacation / Break",
-                    bannerSubtitle = if (endDate.isNotBlank()) "Classes paused through $endDate" else "Classes paused for Vacation / Break"
-                )
-                SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE -> EffectiveDaySchedule(
-                    dateStr = cleanDate,
-                    isoDayOfWeek = resolvedIsoDay,
-                    activeClasses = emptyList(),
-                    suppressedClasses = rawClasses,
-                    pendingExams = pendingExams,
-                    overrideState = DayOverrideState.MULTI_DAY_BREAK,
-                    bannerTitle = "Personal Leave",
-                    bannerSubtitle = if (endDate.isNotBlank()) "Classes paused through $endDate" else "Classes paused for Personal Leave"
-                )
-                else -> EffectiveDaySchedule(
-                    dateStr = cleanDate,
-                    isoDayOfWeek = resolvedIsoDay,
-                    activeClasses = emptyList(),
-                    suppressedClasses = rawClasses,
-                    pendingExams = pendingExams,
-                    overrideState = DayOverrideState.TIER3_EXAM_WEEK,
-                    bannerTitle = "Exam Week Mode",
-                    bannerSubtitle = if (endDate.isNotBlank()) "Regular classes paused through $endDate" else "Regular classes paused for exam preparation"
-                )
+            val label = SmartAutomationManager.getBreakDisplayLabel(breakCfg.reason, breakCfg.customLabel)
+            val state = if (breakCfg.reason == SmartAutomationManager.BREAK_REASON_EXAM_PREP) {
+                DayOverrideState.TIER3_EXAM_WEEK
+            } else {
+                DayOverrideState.MULTI_DAY_BREAK
             }
+            val subtitle = if (endDate.isNotBlank()) {
+                "Classes paused through $endDate"
+            } else {
+                "Classes paused for $label"
+            }
+            return EffectiveDaySchedule(
+                dateStr = cleanDate,
+                isoDayOfWeek = resolvedIsoDay,
+                activeClasses = emptyList(),
+                suppressedClasses = rawClasses,
+                pendingExams = pendingExams,
+                overrideState = state,
+                bannerTitle = label,
+                bannerSubtitle = subtitle
+            )
         }
 
         // Priorities 4 & 5: Exam-vs-Class Override (if enabled)
@@ -243,35 +233,27 @@ object EffectiveScheduleResolver {
             return ActiveBreakSummary(isInActiveMultiDayBreak = false)
         }
         val endDate = cfg.endDate
-        return when (cfg.reason) {
-            SmartAutomationManager.BREAK_REASON_VACATION -> ActiveBreakSummary(
-                isInActiveMultiDayBreak = true,
-                startDate = cfg.startDate,
-                endDate = endDate,
-                reason = cfg.reason,
-                overrideState = DayOverrideState.MULTI_DAY_BREAK,
-                bannerTitle = "Vacation / Break",
-                bannerSubtitle = if (endDate.isNotBlank()) "Classes paused through $endDate" else "Classes paused for Vacation / Break"
-            )
-            SmartAutomationManager.BREAK_REASON_PERSONAL_LEAVE -> ActiveBreakSummary(
-                isInActiveMultiDayBreak = true,
-                startDate = cfg.startDate,
-                endDate = endDate,
-                reason = cfg.reason,
-                overrideState = DayOverrideState.MULTI_DAY_BREAK,
-                bannerTitle = "Personal Leave",
-                bannerSubtitle = if (endDate.isNotBlank()) "Classes paused through $endDate" else "Classes paused for Personal Leave"
-            )
-            else -> ActiveBreakSummary(
-                isInActiveMultiDayBreak = true,
-                startDate = cfg.startDate,
-                endDate = endDate,
-                reason = cfg.reason,
-                overrideState = DayOverrideState.TIER3_EXAM_WEEK,
-                bannerTitle = "Exam Week Mode",
-                bannerSubtitle = if (endDate.isNotBlank()) "Regular classes paused through $endDate" else "Regular classes paused for exam preparation"
-            )
+        val label = SmartAutomationManager.getBreakDisplayLabel(cfg.reason, cfg.customLabel)
+        val state = if (cfg.reason == SmartAutomationManager.BREAK_REASON_EXAM_PREP) {
+            DayOverrideState.TIER3_EXAM_WEEK
+        } else {
+            DayOverrideState.MULTI_DAY_BREAK
         }
+        val subtitle = if (endDate.isNotBlank()) {
+            "Classes paused through $endDate"
+        } else {
+            "Classes paused for $label"
+        }
+        return ActiveBreakSummary(
+            isInActiveMultiDayBreak = true,
+            startDate = cfg.startDate,
+            endDate = endDate,
+            reason = cfg.reason,
+            customLabel = cfg.customLabel,
+            overrideState = state,
+            bannerTitle = label,
+            bannerSubtitle = subtitle
+        )
     }
 
     fun isClassSuppressed(
