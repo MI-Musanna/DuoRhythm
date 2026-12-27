@@ -248,9 +248,10 @@ object NotificationHelper {
         val bigSummaryLine: String
 
         if (totalItems == 0) {
-            collapsedSummary = "All schedules, exams, tasks, and dues are clear!"
-            fullBodyText = "All schedules, exams, tasks, and dues are clear!"
-            bigSummaryLine = "Everything clear"
+            val clearLine = MicroCopyPool.get(context, MicroCopyPool.Slot.BRIEFING_CLEAR)
+            collapsedSummary = clearLine
+            fullBodyText = clearLine
+            bigSummaryLine = clearLine
         } else {
             val summaryParts = mutableListOf<String>()
             if (classes.isNotEmpty()) summaryParts.add("${classes.size} Class${if (classes.size > 1) "es" else ""}")

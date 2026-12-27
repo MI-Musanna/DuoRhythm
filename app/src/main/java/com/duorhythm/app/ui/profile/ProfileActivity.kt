@@ -263,6 +263,7 @@ class ProfileActivity : AppCompatActivity() {
 
             val (isCurrentValid, _) = ProfileManager.verifyPassword(currentPass, profile.passwordHash)
             if (!isCurrentValid) {
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(this, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING)
                 DuoAlertBanner.error(this, "Current password is incorrect")
                 return@setOnClickListener
             }
@@ -315,6 +316,7 @@ class ProfileActivity : AppCompatActivity() {
 
                 currentProfile = updated
                 loadProfileData()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(this, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED)
                 DuoAlertBanner.info(this, "Profile data cleared")
             }
             .setNegativeButton("Cancel", null)

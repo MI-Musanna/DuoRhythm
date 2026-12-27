@@ -171,14 +171,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val exam1 = examList[0]
                     views.setViewVisibility(R.id.cardWidgetExam1, View.VISIBLE)
                     views.setTextViewText(R.id.tvExam1Title, exam1.title)
-                    bindExamBadge(views, R.id.tvExam1Badge, R.id.tvExam1Room, exam1, todayStr)
+                    bindExamBadge(context, views, R.id.tvExam1Badge, R.id.tvExam1Room, exam1, todayStr)
 
                     // Exam Slot 2
                     if (examList.size > 1) {
                         val exam2 = examList[1]
                         views.setViewVisibility(R.id.cardWidgetExam2, View.VISIBLE)
                         views.setTextViewText(R.id.tvExam2Title, exam2.title)
-                        bindExamBadge(views, R.id.tvExam2Badge, R.id.tvExam2Room, exam2, todayStr)
+                        bindExamBadge(context, views, R.id.tvExam2Badge, R.id.tvExam2Room, exam2, todayStr)
                     } else {
                         views.setViewVisibility(R.id.cardWidgetExam2, View.GONE)
                     }
@@ -193,7 +193,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun bindExamBadge(views: RemoteViews, badgeViewId: Int, roomViewId: Int, exam: AssessmentEntity, todayStr: String) {
+        private fun bindExamBadge(context: Context, views: RemoteViews, badgeViewId: Int, roomViewId: Int, exam: AssessmentEntity, todayStr: String) {
             val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val examDate = try { sdf.parse(exam.dueDate) } catch (_: Exception) { null }
             val todayDate = try { sdf.parse(todayStr) } catch (_: Exception) { null }
@@ -215,7 +215,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(badgeViewId, Color.parseColor("#38BDF8"))
                 }
                 diffDays == 1L -> {
-                    views.setTextViewText(badgeViewId, "TOMORROW")
+                    views.setTextViewText(
+                        badgeViewId,
+                        com.duorhythm.app.util.MicroCopyPool.get(
+                            context,
+                            com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_TOMORROW
+                        )
+                    )
                     views.setTextColor(badgeViewId, Color.parseColor("#F59E0B"))
                 }
                 diffDays > 1L -> {
@@ -224,7 +230,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 else -> {
                     // Overdue past date
-                    views.setTextViewText(badgeViewId, "OVERDUE")
+                    views.setTextViewText(
+                        badgeViewId,
+                        com.duorhythm.app.util.MicroCopyPool.get(
+                            context,
+                            com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_OVERDUE
+                        )
+                    )
                     views.setTextColor(badgeViewId, Color.parseColor("#EF4444"))
                 }
             }

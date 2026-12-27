@@ -680,9 +680,13 @@ class WalletBucketDetailActivity : AppCompatActivity() {
             binding.tvEmptyBucketTransactions.visibility = View.VISIBLE
             binding.tvEmptyBucketTransactions.setState(
                 iconRes = R.drawable.ic_wallet,
-                title = if (allTransactions.isEmpty()) "No transactions yet" else "No matching transactions",
+                title = if (allTransactions.isEmpty()) {
+                    com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_TXNS_TITLE)
+                } else {
+                    "No matching transactions"
+                },
                 subtitle = if (allTransactions.isEmpty()) {
-                    "Record inflows, expenses, or transfers for this account."
+                    com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_TXNS_SUBTITLE)
                 } else {
                     "No transactions matched the active filter criteria."
                 },
@@ -1335,8 +1339,21 @@ class WalletBucketDetailActivity : AppCompatActivity() {
                 dialog.dismiss()
                 loadBucketData()
                 WalletDataSyncManager.notifyChanged()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(this)
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Recorded to ${bucket.name}")
+                val effectType = if (txType.equals("INCOME", ignoreCase = true)) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_IN
+                } else {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_OUT
+                }
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(this, effectType)
+                val copySlot = if (txType.equals("INCOME", ignoreCase = true)) {
+                    com.duorhythm.app.util.MicroCopyPool.Slot.INCOME_SAVED
+                } else {
+                    com.duorhythm.app.util.MicroCopyPool.Slot.EXPENSE_SAVED
+                }
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                    this,
+                    com.duorhythm.app.util.MicroCopyPool.get(this, copySlot)
+                )
             }
         }
 

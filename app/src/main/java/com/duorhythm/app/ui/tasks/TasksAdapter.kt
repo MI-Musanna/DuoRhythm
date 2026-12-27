@@ -163,10 +163,19 @@ class TasksAdapter(
                     val today = com.duorhythm.app.util.TaskDateUtils.getTodayStorageDate()
                     val formattedDue = com.duorhythm.app.util.TaskDateUtils.formatDisplayDate(task.dueDate)
                     if (!task.isCompleted && task.dueDate < today) {
-                        binding.tvTaskDueDate.text = "$formattedDue (Overdue)"
+                        val chip = com.duorhythm.app.util.MicroCopyPool.get(
+                            context,
+                            com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_OVERDUE,
+                            seed = task.id.toInt()
+                        )
+                        binding.tvTaskDueDate.text = "$formattedDue ($chip)"
                         binding.tvTaskDueDate.setTextColor(ContextCompat.getColor(context, R.color.priority_high))
                     } else if (task.dueDate == today) {
-                        binding.tvTaskDueDate.text = "Today"
+                        binding.tvTaskDueDate.text = com.duorhythm.app.util.MicroCopyPool.get(
+                            context,
+                            com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_TODAY,
+                            seed = task.id.toInt()
+                        )
                         binding.tvTaskDueDate.setTextColor(ContextCompat.getColor(context, R.color.accent_sky))
                     } else {
                         binding.tvTaskDueDate.text = formattedDue

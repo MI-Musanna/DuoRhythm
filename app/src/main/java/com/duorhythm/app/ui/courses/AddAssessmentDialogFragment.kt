@@ -287,8 +287,15 @@ class AddAssessmentDialogFragment : DialogFragment() {
             AssessmentAlarmScheduler.scheduleAssessmentAlarms(context, savedEntity)
             com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(context)
 
-            com.duorhythm.app.ui.views.ConfettiOverlayView.burst(context)
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Assessment scheduled successfully!")
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                context,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "📚"
+            )
+            com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                context,
+                com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EXAM_ADDED)
+            )
             dismiss()
             onSavedListener?.invoke()
         }

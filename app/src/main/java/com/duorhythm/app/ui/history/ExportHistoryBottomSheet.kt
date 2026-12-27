@@ -107,8 +107,8 @@ class ExportHistoryBottomSheet : BottomSheetDialogFragment() {
             binding.rvExportHistory.visibility = View.GONE
             binding.tvEmptyHistory.setState(
                 iconRes = com.duorhythm.app.R.drawable.ic_export,
-                title = "No exported snapshots yet",
-                subtitle = "Export your weekly timetable or exam schedule from Schedule or Portal.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_HISTORY_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_HISTORY_SUBTITLE),
                 actionText = "Close"
             ) {
                 dismiss()

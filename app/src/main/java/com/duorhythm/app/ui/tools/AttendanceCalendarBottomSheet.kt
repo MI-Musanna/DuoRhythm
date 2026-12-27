@@ -234,8 +234,8 @@ open class AttendanceCalendarBottomSheet(context: Context) : BottomSheetDialog(c
             binding.layoutEmptyAttendanceClasses.visibility = View.VISIBLE
             binding.layoutEmptyAttendanceClasses.setState(
                 iconRes = com.duorhythm.app.R.drawable.ic_schedule,
-                title = "No classes scheduled for $dayOfWeekName",
-                subtitle = "Classes configured in your Timetable screen appear here automatically for logging attendance.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ATTENDANCE_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ATTENDANCE_SUBTITLE),
                 actionText = "Done"
             ) {
                 dismiss()
@@ -280,6 +280,20 @@ open class AttendanceCalendarBottomSheet(context: Context) : BottomSheetDialog(c
 
         dialogScope.launch(Dispatchers.IO) {
             attendanceDao.recordAttendance(record)
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                if (isShowing) {
+                    val effect = if (status.equals("PRESENT", ignoreCase = true)) {
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+                    } else {
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
+                    }
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        context,
+                        effect,
+                        targetWindow = window
+                    )
+                }
+            }
         }
     }
 

@@ -194,6 +194,10 @@ class FinancialAnalyticsDialog(
         if (filteredTx.isEmpty()) {
             binding.barChart.visibility = View.GONE
             binding.pieChart.visibility = View.GONE
+            binding.tvEmptyChartMessage.text = com.duorhythm.app.util.MicroCopyPool.get(
+                context,
+                com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ANALYTICS_TEXT
+            )
             binding.layoutEmptyChart.visibility = View.VISIBLE
             binding.layoutBreakdownSection.visibility = View.GONE
             return

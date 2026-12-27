@@ -211,8 +211,8 @@ class WorkPortalFragment : Fragment() {
             binding.emptyOrdersView.visibility = View.VISIBLE
             binding.emptyOrdersView.setState(
                 iconRes = R.drawable.ic_work,
-                title = "No client orders yet",
-                subtitle = "Log freelance commissions, deliverables, due dates, and client invoices.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ORDERS_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ORDERS_SUBTITLE),
                 actionText = "+ New Order"
             ) {
                 showAddOrderDialog()
@@ -244,8 +244,8 @@ class WorkPortalFragment : Fragment() {
             binding.emptyWorkContactsView.visibility = View.VISIBLE
             binding.emptyWorkContactsView.setState(
                 iconRes = R.drawable.ic_contacts,
-                title = "No client contacts saved",
-                subtitle = "Keep key clients, collaborators, and agency contacts one tap away.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_WORK_CONTACTS_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_WORK_CONTACTS_SUBTITLE),
                 actionText = "+ Add Contact"
             ) {
                 binding.btnAddWorkContact.performClick()
@@ -414,7 +414,14 @@ class WorkPortalFragment : Fragment() {
                         amount = orderAmount
                     )
                     if (success) {
-                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "৳${order.amount} deposited into ${acc.name}! Order Completed.")
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_IN
+                        )
+                        com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                            requireContext(),
+                            com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.ORDER_COMPLETED)
+                        )
                         loadOrdersAndStats()
                     }
                 }

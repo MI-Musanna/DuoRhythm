@@ -303,7 +303,13 @@ class AddHomeworkDialogFragment : DialogFragment() {
         com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(ctx)
         com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
         dismiss()
-        activity?.let { com.duorhythm.app.ui.views.ConfettiOverlayView.burst(it) }
+        activity?.let {
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                it,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "📚"
+            )
+        }
         onSavedListener?.invoke()
     }
 

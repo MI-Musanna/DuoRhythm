@@ -89,8 +89,8 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
             binding.rvSubscriptions.visibility = View.GONE
             binding.tvEmptyState.setState(
                 iconRes = com.duorhythm.app.R.drawable.ic_subscription,
-                title = "No recurring subscriptions",
-                subtitle = "Track monthly services and receive upcoming renewal alerts.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SUBS_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SUBS_SUBTITLE),
                 actionText = "+ Add Subscription"
             ) {
                 binding.btnAddSubscription.performClick()
@@ -215,7 +215,15 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
                                 WalletDataSyncManager.notifyChanged()
                                 WidgetSyncHelper.refreshAllWidgets(appCtx)
                                 if (isAdded) {
-                                    DuoAlertBanner.show(ctx, "Marked '${sub.name}' as paid!")
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                        activity,
+                                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                                        targetWindow = dialog?.window
+                                    )
+                                    DuoAlertBanner.success(
+                                        ctx,
+                                        com.duorhythm.app.util.MicroCopyPool.get(ctx, com.duorhythm.app.util.MicroCopyPool.Slot.SUB_PAID)
+                                    )
                                 }
                             }
                         }
@@ -245,7 +253,15 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
                                 WalletDataSyncManager.notifyChanged()
                                 WidgetSyncHelper.refreshAllWidgets(appCtx)
                                 if (isAdded) {
-                                    DuoAlertBanner.show(ctx, "Deducted and marked '${sub.name}' as paid!")
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                        activity,
+                                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_OUT,
+                                        targetWindow = dialog?.window
+                                    )
+                                    DuoAlertBanner.success(
+                                        ctx,
+                                        com.duorhythm.app.util.MicroCopyPool.get(ctx, com.duorhythm.app.util.MicroCopyPool.Slot.SUB_PAID)
+                                    )
                                 }
                             } else if (isAdded) {
                                 DuoAlertBanner.show(ctx, "Linked wallet account unavailable. Use 'Just Mark Paid'.")
@@ -264,6 +280,13 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
                     if (ok) {
                         WalletDataSyncManager.notifyChanged()
                         WidgetSyncHelper.refreshAllWidgets(appCtx)
+                        if (isAdded) {
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                activity,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                                targetWindow = dialog?.window
+                            )
+                        }
                         showExternalPaidUndoSnackbar(sub.id, profileId, sub.name)
                     }
                 }
@@ -293,7 +316,13 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
                         WalletDataSyncManager.notifyChanged()
                         WidgetSyncHelper.refreshAllWidgets(appCtx)
                         if (isAdded) {
-                            DuoAlertBanner.show(ctx, "Unmarked '${sub.name}' and refunded wallet")
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                activity,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_IN,
+                                "↩️",
+                                targetWindow = dialog?.window
+                            )
+                            DuoAlertBanner.success(ctx, "Unmarked '${sub.name}' and refunded wallet")
                         }
                     }
                 }
@@ -373,6 +402,11 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
                 repository.deleteSubscription(sub.id)
                 loadSubscriptions()
                 onDataChangedListener?.invoke()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    targetWindow = dialog?.window
+                )
                 DuoAlertBanner.show(ctx, "Deleted '${sub.name}'")
             }
             .setNegativeButton("Cancel", null)

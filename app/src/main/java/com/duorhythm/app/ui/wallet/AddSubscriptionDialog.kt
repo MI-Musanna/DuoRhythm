@@ -111,8 +111,8 @@ class AddSubscriptionDialog : DialogFragment {
 
             val rowId = DatabaseHelper.getInstance(requireContext()).insertSubscription(sub)
             if (rowId > 0L) {
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Added '${sub.name}' subscription")
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED, "🔁")
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), "Added '${sub.name}' subscription")
                 onSubscriptionAddedListener?.invoke()
                 dismiss()
             } else {

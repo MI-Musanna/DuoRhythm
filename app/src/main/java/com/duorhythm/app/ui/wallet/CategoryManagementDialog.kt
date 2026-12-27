@@ -65,8 +65,8 @@ object CategoryManagementDialog {
                 rv.visibility = View.GONE
                 layoutEmpty.setState(
                     iconRes = R.drawable.ic_category,
-                    title = "No categories yet",
-                    subtitle = "Create custom categories to classify your wallet transactions.",
+                    title = com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_CATEGORIES_TITLE),
+                    subtitle = com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_CATEGORIES_SUBTITLE),
                     actionText = "+ Add Category"
                 ) {
                     btnAdd.performClick()

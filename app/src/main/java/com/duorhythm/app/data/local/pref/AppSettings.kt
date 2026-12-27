@@ -77,4 +77,31 @@ object AppSettings {
             .putBoolean(KEY_SHOW_RUNNING_BALANCE, enabled)
             .apply()
     }
+
+    const val KEY_VISUAL_EFFECTS_ENABLED = "pref_visual_effects_enabled"
+    const val KEY_PLAYFUL_COPY_ENABLED = "pref_playful_copy_enabled"
+
+    fun isVisualEffectsEnabled(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_VISUAL_EFFECTS_ENABLED, true)
+    }
+
+    fun setVisualEffectsEnabled(context: Context, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putBoolean(KEY_VISUAL_EFFECTS_ENABLED, enabled)
+            .apply()
+    }
+
+    fun isPlayfulCopyEnabled(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_PLAYFUL_COPY_ENABLED, true)
+    }
+
+    fun setPlayfulCopyEnabled(context: Context, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putBoolean(KEY_PLAYFUL_COPY_ENABLED, enabled)
+            .apply()
+    }
 }

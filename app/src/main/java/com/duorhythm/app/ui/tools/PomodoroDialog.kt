@@ -103,7 +103,10 @@ class PomodoroDialog(private val context: Context) {
                         val sessionDisplay = (completedSessions % 4) + 1
                         binding.tvSessionCounter.text = "Session $sessionDisplay of 4 • Stay locked in"
                     }
-                    binding.tvPomodoroState.text = "Session Complete!"
+                    binding.tvPomodoroState.text = com.duorhythm.app.util.MicroCopyPool.get(
+                        context,
+                        com.duorhythm.app.util.MicroCopyPool.Slot.POMODORO_DONE
+                    )
                     binding.btnStartTimer.text = "START"
                     timeLeftInMillis = initialTimeInMillis
                     updateTimerText()
@@ -113,8 +116,21 @@ class PomodoroDialog(private val context: Context) {
                         vibrator?.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE))
                     } catch (_: Exception) {}
 
-                    (context as? android.app.Activity)?.let { com.duorhythm.app.ui.views.ConfettiOverlayView.burst(it) }
-                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Pomodoro cycle complete!")
+                    (context as? android.app.Activity)?.let {
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            it,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                            "⏱️",
+                            targetWindow = dialog.window
+                        )
+                    }
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                        context,
+                        com.duorhythm.app.util.MicroCopyPool.get(
+                            context,
+                            com.duorhythm.app.util.MicroCopyPool.Slot.POMODORO_DONE
+                        )
+                    )
                 }
             }.start()
 

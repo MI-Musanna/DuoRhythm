@@ -150,8 +150,8 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
             binding.layoutEmptyDues.visibility = View.VISIBLE
             binding.layoutEmptyDues.setState(
                 iconRes = R.drawable.ic_verified,
-                title = "No pending dues or debts",
-                subtitle = "All loans and receivables are settled. Record one whenever needed.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_DUES_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_DUES_SUBTITLE),
                 actionText = "+ Add Record"
             ) {
                 showAddOrEditDueDebtDialog()
@@ -361,9 +361,14 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
 
                 val saved = dbHelper.getDueDebtById(insertedId) ?: item.copy(id = insertedId)
                 com.duorhythm.app.scheduler.DueDebtAlarmScheduler.scheduleDueDebtAlarm(requireContext(), saved)
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "🤝",
+                    targetWindow = dialog?.window
+                )
                 val typeLabel = if (selectedType == "LENT") "Lent due" else "Borrowed debt"
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Recorded $typeLabel for $personName")
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), "Recorded $typeLabel for $personName")
             } else {
                 val updatedItem = existing.copy(
                     personName = personName,
@@ -479,8 +484,20 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
                 dialog.dismiss()
                 loadData()
                 WalletDataSyncManager.notifyChanged()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Settled with ${item.personName}")
+                val settleEffect = if (item.type == "LENT") {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_IN
+                } else {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_OUT
+                }
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    settleEffect,
+                    targetWindow = this@DuesDebtsBottomSheetDialog.dialog?.window
+                )
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                    requireContext(),
+                    com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.DUE_SETTLED)
+                )
             } else {
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Failed to settle record")
             }

@@ -139,6 +139,10 @@ class ScheduleFragment : Fragment() {
                     .setPositiveButton("Delete") { _, _ ->
                         timetableRepository.deleteClass(item.id)
                         TimetableGlanceWidget.pushUpdate(requireContext())
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
+                        )
                         com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Class deleted")
                     }
                     .setNegativeButton("Cancel", null)
@@ -294,8 +298,8 @@ class ScheduleFragment : Fragment() {
             binding.emptyScheduleView.visibility = View.VISIBLE
             binding.emptyScheduleView.setState(
                 iconRes = R.drawable.ic_schedule,
-                title = "No classes scheduled",
-                subtitle = "Tap + below to organize $dayName lectures, labs, or studio sessions.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SCHEDULE_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SCHEDULE_SUBTITLE),
                 actionText = null,
                 onAction = null
             )
@@ -600,7 +604,11 @@ class ScheduleFragment : Fragment() {
                 refreshSkipDayPill()
                 updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
                 sheetDialog.dismiss()
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Classes muted for $anchorDateStr (routine kept)")
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING
+                )
+                com.duorhythm.app.ui.custom.DuoAlertBanner.warning(ctx, "Classes muted for $anchorDateStr (routine kept)")
             } else {
                 val chosenEnd = if (selectedDuration == R.id.chipDurationFiveDays) fiveDayEndStr else customEndDateStr
                 val checkedReasonId = cgReason.checkedChipId
@@ -647,7 +655,11 @@ class ScheduleFragment : Fragment() {
                     chosenReason,
                     chosenCustomLabel
                 )
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "$reasonLabel active through $chosenEnd")
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING
+                )
+                com.duorhythm.app.ui.custom.DuoAlertBanner.warning(ctx, "$reasonLabel active through $chosenEnd")
             }
         }
 
@@ -810,7 +822,15 @@ class ScheduleFragment : Fragment() {
             val classWithProfile = scheduledItem.copy(profileId = activeProfileId)
             timetableRepository.insertClass(classWithProfile)
             TimetableGlanceWidget.pushUpdate(requireContext())
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "${scheduledItem.classType} scheduled with alarm reminder")
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "📅"
+            )
+            com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                requireContext(),
+                com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.CLASS_ADDED)
+            )
         }.show()
     }
 

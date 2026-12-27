@@ -1071,7 +1071,13 @@ class DuoRhythmFullAppAuditTest {
         // Reset debounce timer before test run
         com.duorhythm.app.ui.views.ConfettiOverlayView.resetDebounceTimerForTesting()
 
-        // 1. ContextWrapper unwrapping test
+        // 1. ContextWrapper unwrapping test on a live (non-finishing) Activity
+        com.duorhythm.app.data.local.pref.ProfileManager.setOnboardingCompleted(context, true)
+        android.provider.Settings.Global.putFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
         val controller = org.robolectric.Robolectric.buildActivity(com.duorhythm.app.MainActivity::class.java).setup()
         val activity = controller.get()
         val nestedWrapper = android.content.ContextWrapper(android.content.ContextWrapper(activity))

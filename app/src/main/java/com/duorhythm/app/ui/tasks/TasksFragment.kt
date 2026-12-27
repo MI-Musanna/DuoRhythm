@@ -97,6 +97,7 @@ class TasksFragment : Fragment() {
         if (_binding != null && ::dbHelper.isInitialized) {
             try {
                 populateCategoryChips()
+                updateEmptyState()
             } catch (e: Throwable) {
                 e.printStackTrace()
             }
@@ -142,7 +143,19 @@ class TasksFragment : Fragment() {
                 dbHelper.updateTaskCompletion(task.id, isCompleted)
                 if (isCompleted) {
                     TaskAlarmScheduler.cancelTaskReminder(requireContext(), task.id)
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+                    )
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                        requireContext(),
+                        com.duorhythm.app.util.MicroCopyPool.get(
+                            requireContext(),
+                            if (task.isGoal) com.duorhythm.app.util.MicroCopyPool.Slot.GOAL_COMPLETED
+                            else com.duorhythm.app.util.MicroCopyPool.Slot.TASK_COMPLETED,
+                            seed = task.id.toInt()
+                        )
+                    )
                 } else {
                     TaskAlarmScheduler.scheduleTaskReminder(requireContext(), task.copy(isCompleted = false))
                 }
@@ -329,9 +342,22 @@ class TasksFragment : Fragment() {
                 TaskAlarmScheduler.scheduleTaskReminder(requireContext(), updated)
             }
             dialog.dismiss()
-            if (progress == 100) { com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity) }
-            val msg = if (progress == 100) "Goal achieved (100%)!" else "Goal updated ($progress%)"
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), msg)
+            if (progress == 100) {
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+                )
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                    requireContext(),
+                    com.duorhythm.app.util.MicroCopyPool.get(
+                        requireContext(),
+                        com.duorhythm.app.util.MicroCopyPool.Slot.GOAL_COMPLETED,
+                        seed = updated.id.toInt()
+                    )
+                )
+            } else {
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), "Goal updated ($progress%)")
+            }
         }
 
         dialog.show()
@@ -489,7 +515,12 @@ class TasksFragment : Fragment() {
                         val added = dbHelper.addTaskCategory(name)
                         if (added) {
                             populateCategoryChips()
-                            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Category '$name' created")
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                activity,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                                "🏷️"
+                            )
+                            com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), "Category '$name' created")
                         } else {
                             com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Category already exists")
                         }
@@ -579,6 +610,10 @@ class TasksFragment : Fragment() {
                 }
                 populateCategoryChips()
                 loadTasks()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
+                )
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Category '$category' removed")
             }
             .setNegativeButton("Cancel", null)
@@ -593,10 +628,19 @@ class TasksFragment : Fragment() {
                 binding.rvTasks.visibility = View.GONE
                 binding.layoutEmptyTasks.visibility = View.VISIBLE
                 binding.layoutEmptyGoals.visibility = View.GONE
+                val isFiltered = currentFilter != "ALL"
                 binding.layoutEmptyTasks.setState(
                     iconRes = R.drawable.ic_tasks,
-                    title = "No tasks yet",
-                    subtitle = "Tap + below to add your priorities for today.",
+                    title = com.duorhythm.app.util.MicroCopyPool.get(
+                        requireContext(),
+                        if (isFiltered) com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_TASKS_FILTERED_TITLE
+                        else com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_TASKS_TITLE
+                    ),
+                    subtitle = com.duorhythm.app.util.MicroCopyPool.get(
+                        requireContext(),
+                        if (isFiltered) com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_TASKS_FILTERED_SUBTITLE
+                        else com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_TASKS_SUBTITLE
+                    ),
                     actionText = null,
                     onAction = null
                 )
@@ -611,10 +655,19 @@ class TasksFragment : Fragment() {
                 binding.rvTasks.visibility = View.GONE
                 binding.layoutEmptyTasks.visibility = View.GONE
                 binding.layoutEmptyGoals.visibility = View.VISIBLE
+                val isFiltered = currentFilter != "ALL"
                 binding.layoutEmptyGoals.setState(
                     iconRes = R.drawable.ic_target,
-                    title = "No milestone goals yet",
-                    subtitle = "Tap + below to track long-term achievements and milestones.",
+                    title = com.duorhythm.app.util.MicroCopyPool.get(
+                        requireContext(),
+                        if (isFiltered) com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_GOALS_FILTERED_TITLE
+                        else com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_GOALS_TITLE
+                    ),
+                    subtitle = com.duorhythm.app.util.MicroCopyPool.get(
+                        requireContext(),
+                        if (isFiltered) com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_GOALS_FILTERED_SUBTITLE
+                        else com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_GOALS_SUBTITLE
+                    ),
                     actionText = null,
                     onAction = null
                 )
@@ -800,8 +853,12 @@ class TasksFragment : Fragment() {
             val newId = dbHelper.insertTask(task)
             TaskAlarmScheduler.scheduleTaskReminder(requireContext(), task.copy(id = newId))
             dialog.dismiss()
-            com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), if (markedGoal) "Goal created!" else "Task created!")
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                if (markedGoal) "🎯" else "✨"
+            )
+            com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), if (markedGoal) "Goal created!" else "Task created!")
         }
 
         dialog.show()

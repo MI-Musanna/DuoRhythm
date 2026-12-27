@@ -648,8 +648,17 @@ class ScheduleAssessmentDialog(
                 val finalEntity = assessmentEntity.copy(id = newId)
                 AssessmentAlarmScheduler.scheduleAssessmentAlarms(context, finalEntity)
 
-                (context as? android.app.Activity)?.let { com.duorhythm.app.ui.views.ConfettiOverlayView.burst(it) }
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Assessment scheduled with smart notifications!")
+                (context as? android.app.Activity)?.let {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        it,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                        "📚"
+                    )
+                }
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                    context,
+                    com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EXAM_ADDED)
+                )
             }
 
             com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(context)

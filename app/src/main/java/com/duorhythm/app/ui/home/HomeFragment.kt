@@ -123,7 +123,11 @@ class HomeFragment : Fragment() {
                 viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     ProfileRepository.activeProfileFlow.collect { profile ->
                         if (profile != null && _binding != null) {
-                            binding.tvWelcomeUser.text = "Welcome back, ${profile.name}"
+                            binding.tvWelcomeUser.text = com.duorhythm.app.util.MicroCopyPool.formatGreeting(
+                                context,
+                                greetingSlotForCurrentHour(),
+                                profile.name
+                            )
                             com.duorhythm.app.util.ProfileAvatarHelper.applyCircularOutline(binding.ivUserProfile)
                             com.duorhythm.app.util.ProfileAvatarHelper.bindProfileAvatar(
                                 binding.ivUserProfile,
@@ -318,7 +322,11 @@ class HomeFragment : Fragment() {
                 ?: profilePrefs.getString("user_display_name", null)?.trim()
             val profileName = activeProfile?.name?.takeIf { it.isNotBlank() }
                 ?: if (!savedName.isNullOrEmpty()) savedName else "Scholar"
-            binding.tvWelcomeUser.text = "Welcome back, $profileName"
+            binding.tvWelcomeUser.text = com.duorhythm.app.util.MicroCopyPool.formatGreeting(
+                context,
+                greetingSlotForCurrentHour(),
+                profileName
+            )
 
             binding.ivUserProfile.setImageDrawable(null)
             binding.ivUserProfile.setImageBitmap(null)
@@ -480,8 +488,8 @@ class HomeFragment : Fragment() {
                 binding.tvNoClassesScheduled.visibility = View.VISIBLE
                 binding.tvNoClassesScheduled.setState(
                     iconRes = R.drawable.ic_work,
-                    title = "No pending client deliverables",
-                    subtitle = "All clear! Add a new client order whenever you're ready.",
+                    title = com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ORDERS_TITLE),
+                    subtitle = com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ORDERS_SUBTITLE),
                     actionText = "+ New Order"
                 ) {
                     val dlg = com.duorhythm.app.ui.work.CreateWorkOrderDialogFragment()
@@ -505,7 +513,11 @@ class HomeFragment : Fragment() {
                 ?: profilePrefs.getString("user_display_name", null)?.trim()
             val displayName = activeProfile?.name?.takeIf { it.isNotBlank() }
                 ?: if (!savedName.isNullOrBlank()) savedName else "Scholar"
-            binding.tvWelcomeUser.text = "Welcome back, $displayName"
+            binding.tvWelcomeUser.text = com.duorhythm.app.util.MicroCopyPool.formatGreeting(
+                context,
+                greetingSlotForCurrentHour(),
+                displayName
+            )
             binding.tvPortalCardTitle.text = "Study Portal"
             val courses = db.getCourses(profileId)
             binding.tvEnrolledSubjectsCount.text = "${courses.size} Enrolled Subjects • Coursework & Exams"
@@ -658,8 +670,8 @@ class HomeFragment : Fragment() {
             } else {
                 binding.tvNoClassesScheduled.setState(
                     iconRes = R.drawable.ic_schedule,
-                    title = "No upcoming lectures scheduled",
-                    subtitle = "Rest and recharge, or schedule classes in your weekly timetable.",
+                    title = com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_CLASSES_TITLE),
+                    subtitle = com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_CLASSES_SUBTITLE),
                     actionText = "+ Add Class"
                 ) {
                     (activity as? MainActivity)?.selectNavTab(R.id.nav_schedule)
@@ -1066,7 +1078,15 @@ class HomeFragment : Fragment() {
             dbHelper.insertNote(note)
             dialog.dismiss()
             loadDashboardNotes()
-            DuoAlertBanner.success(requireContext(), "Note saved to Scratchpad!")
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "📝"
+            )
+            DuoAlertBanner.success(
+                requireContext(),
+                com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.NOTE_SAVED)
+            )
         }
 
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
@@ -1138,6 +1158,10 @@ class HomeFragment : Fragment() {
             .setPositiveButton("Delete") { _, _ ->
                 dbHelper.deleteNote(note.id)
                 loadDashboardNotes()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
+                )
                 DuoAlertBanner.info(requireContext(), "Note deleted")
             }
             .setNegativeButton("Cancel", null)
@@ -1215,19 +1239,39 @@ class HomeFragment : Fragment() {
         if (date == null) return Pair("Due: $endDateStr", Color.parseColor("#052E16"))
 
         val diffMillis = date.time - System.currentTimeMillis()
+        val ctx = context
         return if (diffMillis < 0) {
             val daysAgo = kotlin.math.abs(diffMillis) / (1000 * 60 * 60 * 24)
-            if (daysAgo == 0L) Pair("Overdue Today", Color.parseColor("#DC2626"))
-            else Pair("Overdue $daysAgo d", Color.parseColor("#DC2626"))
+            if (daysAgo == 0L) Pair(
+                com.duorhythm.app.util.MicroCopyPool.get(ctx, com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_OVERDUE),
+                Color.parseColor("#DC2626")
+            )
+            else Pair("Overdue ${daysAgo}d", Color.parseColor("#DC2626"))
         } else {
             val hours = diffMillis / (1000 * 60 * 60)
             val days = diffMillis / (1000 * 60 * 60 * 24)
             when {
-                days > 1 -> Pair("Due in $days d", Color.parseColor("#052E16"))
-                days == 1L -> Pair("Due Tomorrow", Color.parseColor("#052E16"))
+                days > 1 -> Pair("Due in ${days}d", Color.parseColor("#052E16"))
+                days == 1L -> Pair(
+                    com.duorhythm.app.util.MicroCopyPool.get(ctx, com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_TOMORROW),
+                    Color.parseColor("#052E16")
+                )
                 hours > 0 -> Pair("Due in ${hours}h", Color.parseColor("#052E16"))
-                else -> Pair("Due Soon", Color.parseColor("#052E16"))
+                else -> Pair(
+                    com.duorhythm.app.util.MicroCopyPool.get(ctx, com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_DUE_SOON),
+                    Color.parseColor("#052E16")
+                )
             }
+        }
+    }
+
+    private fun greetingSlotForCurrentHour(): com.duorhythm.app.util.MicroCopyPool.Slot {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        return when (hour) {
+            in 5..11 -> com.duorhythm.app.util.MicroCopyPool.Slot.GREETING_MORNING
+            in 12..16 -> com.duorhythm.app.util.MicroCopyPool.Slot.GREETING_AFTERNOON
+            in 17..20 -> com.duorhythm.app.util.MicroCopyPool.Slot.GREETING_EVENING
+            else -> com.duorhythm.app.util.MicroCopyPool.Slot.GREETING_NIGHT
         }
     }
 

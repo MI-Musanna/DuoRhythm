@@ -267,8 +267,15 @@ class ScheduleAssessmentDialogFragment : DialogFragment() {
         }
 
         com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(requireContext())
-        com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-        com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), if (isCreateMode) "Assessment scheduled!" else "Assessment updated!")
+        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+            activity,
+            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+            "📚"
+        )
+        com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+            requireContext(),
+            if (isCreateMode) com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EXAM_ADDED) else "Assessment updated!"
+        )
         onSavedListener?.invoke()
         dismiss()
     }

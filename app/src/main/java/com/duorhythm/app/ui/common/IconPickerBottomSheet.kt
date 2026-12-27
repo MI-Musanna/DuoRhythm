@@ -155,11 +155,11 @@ class IconPickerBottomSheet : BottomSheetDialogFragment() {
             binding.rvIcons.visibility = View.GONE
             binding.tvEmptyIcons.setState(
                 iconRes = R.drawable.ic_search,
-                title = "No matching icons found",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ICONS_TITLE),
                 subtitle = if (currentSearchQuery.isNotBlank()) {
                     "No icons matched \"$currentSearchQuery\". Clear your search to browse all icons."
                 } else {
-                    "No icons available in this category."
+                    com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ICONS_SUBTITLE)
                 },
                 actionText = "Clear Search"
             ) {

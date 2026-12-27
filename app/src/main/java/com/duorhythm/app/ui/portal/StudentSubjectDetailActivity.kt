@@ -157,7 +157,10 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
             onToggleStatus = { item, newStatus ->
                 dbHelper.updateSubjectWorkItemStatus(item.id, newStatus)
                 if (newStatus == "COMPLETED" || newStatus == "DONE") {
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.burst(this)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        this,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+                    )
                 }
                 com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(this)
                 loadItems()
@@ -334,7 +337,11 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
 
         // Syllabus
         val syllabusText = if (subject.syllabusText.isNotBlank()) subject.syllabusText else subject.notes
-        binding.tvSyllabusText.text = if (syllabusText.isNotBlank()) syllabusText else "No text syllabus added yet. Tap Edit Course Info or Attach Syllabus PDF."
+        binding.tvSyllabusText.text = if (syllabusText.isNotBlank()) {
+            syllabusText
+        } else {
+            com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SYLLABUS_TEXT)
+        }
 
         if (subject.syllabusPath.isNotBlank() && File(subject.syllabusPath).exists()) {
             val syllabusFile = File(subject.syllabusPath)
@@ -370,9 +377,9 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
             binding.layoutEmptyMaterials.visibility = View.VISIBLE
             binding.layoutEmptyMaterials.setState(
                 iconRes = R.drawable.ic_file_pdf,
-                title = if (allMaterials.isEmpty()) "No study materials attached" else "No matching materials",
+                title = if (allMaterials.isEmpty()) com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_MATERIALS_TITLE) else "No matching materials",
                 subtitle = if (allMaterials.isEmpty()) {
-                    "Attach lecture PDFs, formula sheets, or note images for quick revision."
+                    com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_MATERIALS_SUBTITLE)
                 } else {
                     "Switch filters above or attach another document for this course."
                 },
@@ -464,9 +471,13 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
 
             if (savedCount > 0) {
                 loadMaterials()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(this)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    this,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "📚"
+                )
                 val msg = if (savedCount == 1) "Document attached successfully!" else "$savedCount documents attached successfully!"
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, msg)
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(this, msg)
             } else {
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Failed to attach documents")
             }
@@ -499,8 +510,12 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                 val updated = subject.copy(syllabusPath = destFile.absolutePath)
                 dbHelper.updateStudentSubject(updated)
                 loadSubject()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(this)
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Syllabus document attached!")
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    this,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "📚"
+                )
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(this, "Syllabus document attached!")
             }
         } catch (e: Exception) {
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Failed to attach syllabus: ${e.message}")
@@ -578,8 +593,12 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
             repo.updateCourseAndSyncDependencies(subject, updated)
             dialog.dismiss()
             loadSubject()
-            com.duorhythm.app.ui.views.ConfettiOverlayView.burst(this)
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Course info & timetable synced!")
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                this,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "📚"
+            )
+            com.duorhythm.app.ui.custom.DuoAlertBanner.success(this, "Course info & timetable synced!")
         }
 
         dialogBinding.btnDeleteSubject.setOnClickListener {
@@ -590,6 +609,10 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                 .setPositiveButton("Delete") { _, _ ->
                     val repo = com.duorhythm.app.data.repository.CourseRepository(this)
                     repo.deleteCourseCascadeSync(subject.id, subject.code, subject.profileId)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        this,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
+                    )
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Course and all related records deleted.")
                     finish()
                 }
@@ -811,8 +834,8 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
             binding.layoutEmptySubjectItems.visibility = View.VISIBLE
             binding.layoutEmptySubjectItems.setState(
                 iconRes = R.drawable.ic_tasks,
-                title = if (category.equals("All", ignoreCase = true)) "No course items yet" else "No items in $category",
-                subtitle = "Add homework, practical exercises, exam dates, or assignments.",
+                title = if (category.equals("All", ignoreCase = true)) com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SUBJECT_ITEMS_TITLE) else "No items in $category",
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SUBJECT_ITEMS_SUBTITLE),
                 actionText = "+ Add Entry"
             ) {
                 showAddItemDialog()

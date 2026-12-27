@@ -35,6 +35,10 @@ class CalendarFragment : Fragment() {
             binding.calendarViewAttendance.date = calendar.timeInMillis
             val displayFormat = SimpleDateFormat("EEEE, d MMM yyyy", Locale.US)
             binding.tvSelectedDateIndicator.text = displayFormat.format(calendar.time)
+            binding.tvEmptyClassesNotice.text = com.duorhythm.app.util.MicroCopyPool.get(
+                ctx,
+                com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_CALENDAR_TEXT
+            )
 
             binding.calendarViewAttendance.setOnDateChangeListener { _, year, month, dayOfMonth ->
                 val cal = java.util.Calendar.getInstance().apply {

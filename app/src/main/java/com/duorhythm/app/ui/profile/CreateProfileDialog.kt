@@ -71,6 +71,7 @@ class CreateProfileDialog(
                 ProfileManager.setActiveProfileId(activity, newId)
                 ProfileManager.syncUserProfile(activity, createdProfile)
                 ProfileRepository.refreshProfiles(activity)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED, "👤")
                 DuoAlertBanner.success(activity, "Workspace created: $name")
                 dialog.dismiss()
                 onProfileCreated?.invoke(createdProfile)

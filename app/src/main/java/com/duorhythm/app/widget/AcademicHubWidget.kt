@@ -360,8 +360,14 @@ class AcademicHubWidget : AppWidgetProvider() {
                             else effectiveToday.bannerSubtitle
                         }
                         isTomorrowFullDayPaused -> effectiveDisplay.bannerSubtitle
-                        isEveningRollover -> "No upcoming lectures"
-                        else -> "All lectures finished today"
+                        isEveningRollover -> com.duorhythm.app.util.MicroCopyPool.get(
+                            context,
+                            com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_WIDGET_ACADEMIC_TEXT
+                        )
+                        else -> com.duorhythm.app.util.MicroCopyPool.get(
+                            context,
+                            com.duorhythm.app.util.MicroCopyPool.Slot.WIDGET_ACADEMIC_CLEAR
+                        )
                     }
                     views.setTextColor(
                         R.id.tvNoClasses,

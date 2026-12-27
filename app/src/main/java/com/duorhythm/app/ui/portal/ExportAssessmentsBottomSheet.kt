@@ -80,6 +80,10 @@ class ExportAssessmentsBottomSheet : BottomSheetDialogFragment() {
         selectedCategories.clear()
 
         if (distinctUsedTypes.isEmpty()) {
+            binding.tvNoExportableAssessments.text = com.duorhythm.app.util.MicroCopyPool.get(
+                requireContext(),
+                com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_EXPORT_ASSESSMENTS_TEXT
+            )
             binding.tvNoExportableAssessments.visibility = View.VISIBLE
             binding.btnSaveImage.isEnabled = false
             binding.btnShareExams.isEnabled = false
@@ -135,6 +139,10 @@ class ExportAssessmentsBottomSheet : BottomSheetDialogFragment() {
 
         if (filtered.isEmpty()) {
             binding.ivExamThumbnail.setImageDrawable(null)
+            binding.tvNoExportableAssessments.text = com.duorhythm.app.util.MicroCopyPool.get(
+                requireContext(),
+                com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_EXPORT_ASSESSMENTS_TEXT
+            )
             binding.tvNoExportableAssessments.visibility = View.VISIBLE
             currentGeneratedBitmap = null
             binding.btnSaveImage.isEnabled = false

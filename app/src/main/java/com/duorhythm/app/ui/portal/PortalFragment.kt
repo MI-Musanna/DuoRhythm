@@ -305,7 +305,10 @@ class PortalFragment : Fragment() {
                 dbHelper.updateWorkOrderStatus(order.id, nextStatus)
                 if (nextStatus == "COMPLETED") {
                     com.duorhythm.app.scheduler.OrderAlarmScheduler.cancelOrderReminders(requireContext(), order.id)
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+                    )
                 } else {
                     com.duorhythm.app.scheduler.OrderAlarmScheduler.scheduleOrderReminders(requireContext(), order.copy(status = nextStatus))
                 }
@@ -330,7 +333,10 @@ class PortalFragment : Fragment() {
             onToggleStatus = { entity, nextStatus ->
                 dbHelper.updateAssessmentStatus(entity.id, nextStatus)
                 if (nextStatus == "DONE" || nextStatus == "COMPLETED") {
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+                    )
                 }
                 com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(requireContext())
                 com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(requireContext())
@@ -370,11 +376,11 @@ class PortalFragment : Fragment() {
                 val isFilteredEmpty = unifiedAssessmentsAdapter.masterItemCount > 0
                 binding.emptyAssessmentsView.setState(
                     iconRes = R.drawable.ic_assignment,
-                    title = if (isFilteredEmpty) "No matching assessments" else "No assessments scheduled",
+                    title = if (isFilteredEmpty) "No matching assessments" else com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ASSESSMENTS_TITLE),
                     subtitle = if (isFilteredEmpty) {
                         "Try clearing your search or category filter to view scheduled exams."
                     } else {
-                        "Tap + below to schedule midterms, finals, quizzes, and lab practicals."
+                        com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ASSESSMENTS_SUBTITLE)
                     },
                     actionText = null,
                     onAction = null
@@ -719,8 +725,8 @@ class PortalFragment : Fragment() {
             binding.layoutEmptyStudentSubjects.visibility = View.VISIBLE
             binding.layoutEmptyStudentSubjects.setState(
                 iconRes = R.drawable.ic_school,
-                title = "Start tracking your courses",
-                subtitle = "Tap + below to organize homework, practicals, exams, and attendance.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SUBJECTS_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SUBJECTS_SUBTITLE),
                 actionText = null,
                 onAction = null
             )
@@ -781,9 +787,9 @@ class PortalFragment : Fragment() {
             binding.emptyStudentContactsView.visibility = View.VISIBLE
             binding.emptyStudentContactsView.setState(
                 iconRes = R.drawable.ic_contacts,
-                title = if (isStudentContactsTab) "No contacts saved" else "No study groups saved",
+                title = if (isStudentContactsTab) com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_CONTACTS_TITLE) else "No study groups saved",
                 subtitle = if (isStudentContactsTab) {
-                    "Tap + below to save faculty, advisors, or classmates."
+                    com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_CONTACTS_SUBTITLE)
                 } else {
                     "Tap + below to bookmark Discord, Telegram, or WhatsApp study groups."
                 },
@@ -821,8 +827,8 @@ class PortalFragment : Fragment() {
             binding.emptyWorkOrdersView.visibility = View.VISIBLE
             binding.emptyWorkOrdersView.setState(
                 iconRes = R.drawable.ic_work,
-                title = "No client orders yet",
-                subtitle = "Tap + below to log freelance commissions, deliverables, and invoices.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ORDERS_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ORDERS_SUBTITLE),
                 actionText = null,
                 onAction = null
             )
@@ -1006,8 +1012,14 @@ class PortalFragment : Fragment() {
                         amount = orderAmount
                     )
                     if (success) {
-                        com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "৳${order.amount} deposited into ${acc.name}! Order Completed.")
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_IN
+                        )
+                        com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                            requireContext(),
+                            com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.ORDER_COMPLETED)
+                        )
                         setupWorkPortalView()
                     }
                 }
@@ -1034,8 +1046,8 @@ class PortalFragment : Fragment() {
             binding.emptyWorkContactsView.visibility = View.VISIBLE
             binding.emptyWorkContactsView.setState(
                 iconRes = R.drawable.ic_contacts,
-                title = "No client contacts saved",
-                subtitle = "Tap + below to keep key clients and collaborators one tap away.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_WORK_CONTACTS_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_WORK_CONTACTS_SUBTITLE),
                 actionText = null,
                 onAction = null
             )
@@ -1053,7 +1065,11 @@ class PortalFragment : Fragment() {
             defaultType = preselectedExamType,
             onSaved = {
                 loadStudentData()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "📚"
+                )
             }
         ).show()
     }
@@ -1065,7 +1081,11 @@ class PortalFragment : Fragment() {
             defaultType = "CLASS_TEST_QUIZ",
             onSaved = {
                 loadStudentData()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "📚"
+                )
             }
         ).show()
     }
@@ -1078,7 +1098,11 @@ class PortalFragment : Fragment() {
             existingEntity = entity,
             onSaved = {
                 loadStudentData()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "📚"
+                )
             }
         ).show()
     }
@@ -1447,8 +1471,12 @@ class PortalFragment : Fragment() {
                 withContext(Dispatchers.Main) {
                     dialog.dismiss()
                     loadStudentData()
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(activity, "Subject created!")
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                        "📚"
+                    )
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.success(activity, "Subject created!")
                 }
             }
         }
@@ -1569,8 +1597,12 @@ class PortalFragment : Fragment() {
             com.duorhythm.app.scheduler.OrderAlarmScheduler.scheduleOrderReminders(requireContext(), savedOrder)
             dialog.dismiss()
             loadWorkData()
-            com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Work order created!")
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "📌"
+            )
+            com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), "Work order created!")
         }
 
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))

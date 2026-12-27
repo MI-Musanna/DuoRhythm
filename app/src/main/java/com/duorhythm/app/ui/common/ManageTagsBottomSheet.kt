@@ -186,8 +186,8 @@ class ManageTagsBottomSheet : BottomSheetDialogFragment() {
                 binding.emptyTagsView.visibility = View.VISIBLE
                 binding.emptyTagsView.setState(
                     iconRes = R.drawable.ic_category,
-                    title = if (isClassTypeMode) "No class types yet" else "No assessment tags yet",
-                    subtitle = "Enter a tag name above and tap + Add to create your first tag.",
+                    title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_TAGS_TITLE),
+                    subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_TAGS_SUBTITLE),
                     actionText = "+ Focus Input"
                 ) {
                     binding.etNewTag.requestFocus()

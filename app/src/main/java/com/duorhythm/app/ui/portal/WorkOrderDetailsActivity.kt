@@ -94,8 +94,12 @@ class WorkOrderDetailsActivity : AppCompatActivity() {
         dbHelper.updateWorkOrder(updated)
         currentOrder = updated
         binding.tvAttachmentStatus.text = "Attached: ${uri.lastPathSegment ?: uri.toString()}"
-        com.duorhythm.app.ui.views.ConfettiOverlayView.burst(this)
-        com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Attachment saved successfully")
+        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+            this,
+            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+            "📌"
+        )
+        com.duorhythm.app.ui.custom.DuoAlertBanner.success(this, "Attachment saved successfully")
     }
 
     companion object {

@@ -132,9 +132,9 @@ class AssessmentAdapter(
 
             val daysRemaining = workItem.getDaysRemaining()
             val countdownBadge = when {
-                daysRemaining < 0 -> " (Overdue)"
-                daysRemaining == 0L -> " (Today!)"
-                daysRemaining == 1L -> " (Tomorrow)"
+                daysRemaining < 0 -> " (${com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_OVERDUE, seed = item.id.toInt())})"
+                daysRemaining == 0L -> " (${com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_TODAY, seed = item.id.toInt())})"
+                daysRemaining == 1L -> " (${com.duorhythm.app.util.MicroCopyPool.get(context, com.duorhythm.app.util.MicroCopyPool.Slot.CHIP_TOMORROW, seed = item.id.toInt())})"
                 else -> " (in $daysRemaining days)"
             }
             val datePart = if (item.date.isNotBlank()) item.date else (workItem.endDate.ifBlank { workItem.startDate })
@@ -206,7 +206,10 @@ class AssessmentAdapter(
             binding.btnToggleComplete.setOnClickListener {
                 val nextStatus = if (status == "DONE") "PENDING" else "DONE"
                 if (nextStatus == "DONE") {
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.burst(itemView.context)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        itemView.context,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+                    )
                 }
                 onToggleStatus?.invoke(item, nextStatus)
                 com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(context)

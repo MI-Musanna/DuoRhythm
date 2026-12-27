@@ -96,8 +96,8 @@ class CreateAccountDialogFragment : DialogFragment() {
             )
             val id = dbHelper.insertWalletBucket(item)
             if (id != -1L) {
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Account '$name' created")
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED, "🏦")
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(context, "Account '$name' created")
                 onAccountCreatedListener?.invoke()
                 dialog.dismiss()
             } else {

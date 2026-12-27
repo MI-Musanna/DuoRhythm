@@ -180,7 +180,18 @@ class SettingsActivity : AppCompatActivity() {
                         BackupService.setLastBackupTimestamp(this@SettingsActivity, now)
                         withContext(Dispatchers.Main) {
                             updateBackupUI()
-                            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Backup saved to chosen folder!")
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                this@SettingsActivity,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                                "💾"
+                            )
+                            com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                                this@SettingsActivity,
+                                com.duorhythm.app.util.MicroCopyPool.get(
+                                    this@SettingsActivity,
+                                    com.duorhythm.app.util.MicroCopyPool.Slot.BACKUP_SAVED
+                                )
+                            )
                         }
                     } else {
                         withContext(Dispatchers.Main) {
@@ -249,11 +260,14 @@ class SettingsActivity : AppCompatActivity() {
         refreshAutoTrackAttendanceUI()
         refreshShowRunningBalanceUI()
         refreshShowBalanceTrailUI()
+        refreshVisualEffectsUI()
+        refreshPlayfulCopyUI()
         refreshLeadTimesUI()
         syncSwitchStates()
         syncAutoBackupState()
         updateBackupUI()
         refreshBriefingScheduleSubtitle()
+        loadSavedSnapshots()
         isHydratingUI = false
     }
 
@@ -309,6 +323,8 @@ class SettingsActivity : AppCompatActivity() {
         searchableItems.clear()
         // Preferences / General
         searchableItems.add(SettingSearchItem("Master Notifications", "Enable or mute all 5 reminder channels", binding.rowMasterNotifications, binding.cardPreferencesGeneral, binding.layoutPreferencesGeneralContent, binding.ivChevronGeneral))
+        searchableItems.add(SettingSearchItem("Visual Effects & Emoji Bursts", "Play subtle emoji animations for income, expenses, tasks & notes", binding.rowEmojiAnimations, binding.cardPreferencesGeneral, binding.layoutPreferencesGeneralContent, binding.ivChevronGeneral))
+        searchableItems.add(SettingSearchItem("Playful Copy Tone", "Use witty messages on empty screens, due dates & reminders", binding.rowPlayfulCopyTone, binding.cardPreferencesGeneral, binding.layoutPreferencesGeneralContent, binding.ivChevronGeneral))
         searchableItems.add(SettingSearchItem("First Day of the Week", "Saturday start calendar configuration", binding.rowFirstDayOfWeek, binding.cardPreferencesGeneral, binding.layoutPreferencesGeneralContent, binding.ivChevronGeneral))
         searchableItems.add(SettingSearchItem("Smart Daily Briefings", "Configurable morning agenda & evening recap alarms", binding.rowDailyBriefings, binding.cardPreferencesGeneral, binding.layoutPreferencesGeneralContent, binding.ivChevronGeneral))
 
@@ -405,6 +421,15 @@ class SettingsActivity : AppCompatActivity() {
         refreshAutoTrackAttendanceUI()
         refreshShowRunningBalanceUI()
         refreshShowBalanceTrailUI()
+        refreshVisualEffectsUI()
+        refreshPlayfulCopyUI()
+
+        binding.rowEmojiAnimations.setOnClickListener {
+            binding.switchEmojiAnimations.toggle()
+        }
+        binding.rowPlayfulCopyTone.setOnClickListener {
+            binding.switchPlayfulCopyTone.toggle()
+        }
 
         binding.itemStartOfWeek.setOnClickListener {
             showStartOfWeekDialog()
@@ -453,6 +478,28 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchShowBalanceTrail.setOnCheckedChangeListener { _, isChecked ->
             if (!isHydratingUI) {
                 walletPrefs.edit().putBoolean("show_balance_trail", isChecked).apply()
+            }
+        }
+    }
+
+    private fun refreshVisualEffectsUI() {
+        binding.switchEmojiAnimations.setOnCheckedChangeListener(null)
+        binding.switchEmojiAnimations.isChecked = AppSettings.isVisualEffectsEnabled(this)
+        binding.switchEmojiAnimations.setOnCheckedChangeListener { _, isChecked ->
+            if (!isHydratingUI) {
+                AppSettings.setVisualEffectsEnabled(this, isChecked)
+            }
+        }
+    }
+
+    private fun refreshPlayfulCopyUI() {
+        binding.switchPlayfulCopyTone.setOnCheckedChangeListener(null)
+        binding.switchPlayfulCopyTone.isChecked = AppSettings.isPlayfulCopyEnabled(this)
+        binding.switchPlayfulCopyTone.setOnCheckedChangeListener { _, isChecked ->
+            if (!isHydratingUI) {
+                AppSettings.setPlayfulCopyEnabled(this, isChecked)
+                com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(this)
+                loadSavedSnapshots()
             }
         }
     }
@@ -1490,9 +1537,20 @@ class SettingsActivity : AppCompatActivity() {
             updateBackupUI()
             loadSavedSnapshots()
             if (saved) {
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Backup exported to Downloads/DuoRhythm_Backups/Manual/")
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    this,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                    "💾"
+                )
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                    this,
+                    com.duorhythm.app.util.MicroCopyPool.get(
+                        this,
+                        com.duorhythm.app.util.MicroCopyPool.Slot.BACKUP_SAVED
+                    )
+                )
             } else {
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Failed to save local backup snapshot.")
+                com.duorhythm.app.ui.custom.DuoAlertBanner.error(this, "Failed to save local backup snapshot.")
             }
         }
     }
@@ -1612,8 +1670,8 @@ class SettingsActivity : AppCompatActivity() {
             binding.tvEmptySnapshots.visibility = View.VISIBLE
             binding.tvEmptySnapshots.setState(
                 iconRes = R.drawable.ic_backup,
-                title = "No backup snapshots yet",
-                subtitle = "Save an instant local snapshot to protect your courses, tasks, and ledger.",
+                title = com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SNAPSHOTS_TITLE),
+                subtitle = com.duorhythm.app.util.MicroCopyPool.get(this, com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_SNAPSHOTS_SUBTITLE),
                 actionText = "+ Create Backup"
             ) {
                 binding.btnCreateBackup.performClick()

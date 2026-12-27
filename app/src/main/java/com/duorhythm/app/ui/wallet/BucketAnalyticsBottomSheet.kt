@@ -273,8 +273,16 @@ class BucketAnalyticsBottomSheet : BottomSheetDialogFragment() {
         if (filteredTx.isEmpty()) {
             binding.sheetBarChart.visibility = View.GONE
             binding.sheetPieChart.visibility = View.GONE
+            binding.tvSheetEmptyChartMessage.text = com.duorhythm.app.util.MicroCopyPool.get(
+                requireContext(),
+                com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ANALYTICS_TEXT
+            )
             binding.layoutSheetEmptyChart.visibility = View.VISIBLE
             binding.rvSheetCategoryBreakdown.visibility = View.GONE
+            binding.tvSheetEmptyBreakdown.text = com.duorhythm.app.util.MicroCopyPool.get(
+                requireContext(),
+                com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ANALYTICS_BREAKDOWN_TEXT
+            )
             binding.tvSheetEmptyBreakdown.visibility = View.VISIBLE
             binding.tvSheetCategoryCount.text = "0 Categories"
             return
@@ -464,6 +472,10 @@ class BucketAnalyticsBottomSheet : BottomSheetDialogFragment() {
 
         if (categoryMap.isEmpty() || targetTotal <= 0.0) {
             binding.rvSheetCategoryBreakdown.visibility = View.GONE
+            binding.tvSheetEmptyBreakdown.text = com.duorhythm.app.util.MicroCopyPool.get(
+                requireContext(),
+                com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_ANALYTICS_BREAKDOWN_TEXT
+            )
             binding.tvSheetEmptyBreakdown.visibility = View.VISIBLE
             binding.tvSheetCategoryCount.text = "0 Categories"
             return

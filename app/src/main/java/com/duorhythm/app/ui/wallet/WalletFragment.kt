@@ -318,6 +318,7 @@ class WalletFragment : Fragment() {
                 }
                 loadData()
                 WalletDataSyncManager.notifyChanged()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "All account balances reset to 0.00")
             }
             .setNegativeButton("Cancel", null)
@@ -332,6 +333,7 @@ class WalletFragment : Fragment() {
                 dbHelper.clearAllTransactions()
                 loadData()
                 WalletDataSyncManager.notifyChanged()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "All ledger records have been cleared")
             }
             .setNegativeButton("Cancel", null)
@@ -575,8 +577,8 @@ class WalletFragment : Fragment() {
                 binding.btnSetupFirstAccount.visibility = View.GONE
                 binding.layoutEmptyBuckets.setState(
                     iconRes = R.drawable.ic_wallet,
-                    title = "No accounts yet",
-                    subtitle = "Tap + below to add your Cash, bKash, or Bank account.",
+                    title = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_BUCKETS_TITLE),
+                    subtitle = com.duorhythm.app.util.MicroCopyPool.get(requireContext(), com.duorhythm.app.util.MicroCopyPool.Slot.EMPTY_BUCKETS_SUBTITLE),
                     actionText = null,
                     onAction = null
                 )
@@ -953,6 +955,7 @@ class WalletFragment : Fragment() {
                 dbHelper.deleteWalletBucket(bucket.id)
                 loadData()
                 WalletDataSyncManager.notifyChanged()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED)
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Deleted '${bucket.name}'")
             }
             .setNegativeButton("Cancel", null)
@@ -1073,8 +1076,8 @@ class WalletFragment : Fragment() {
                     dialog.dismiss()
                     loadData()
                     WalletDataSyncManager.notifyChanged()
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Created '$name' account")
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED, "🏦")
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), "Created '$name' account")
                 } else {
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Maximum of 5 accounts reached")
                 }
@@ -1337,7 +1340,8 @@ class WalletFragment : Fragment() {
                     loadData()
                     WalletDataSyncManager.notifyChanged()
                     val formatted = CurrencyUtils.formatRawCurrency(enteredAmount, currentSymbol)
-                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Transferred $formatted from ${fromBucket.name} to ${toBucket.name}")
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.TRANSFER)
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), "Transferred $formatted from ${fromBucket.name} to ${toBucket.name}")
                 } else {
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Failed to execute transfer")
                 }
@@ -1372,8 +1376,21 @@ class WalletFragment : Fragment() {
                 dialog.dismiss()
                 loadData()
                 WalletDataSyncManager.notifyChanged()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.burst(activity)
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "$txType recorded in ${selectedBucket.name}")
+                val effectType = if (txType.equals("INCOME", ignoreCase = true)) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_IN
+                } else {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_OUT
+                }
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, effectType)
+                val copySlot = if (txType.equals("INCOME", ignoreCase = true)) {
+                    com.duorhythm.app.util.MicroCopyPool.Slot.INCOME_SAVED
+                } else {
+                    com.duorhythm.app.util.MicroCopyPool.Slot.EXPENSE_SAVED
+                }
+                com.duorhythm.app.ui.custom.DuoAlertBanner.success(
+                    requireContext(),
+                    com.duorhythm.app.util.MicroCopyPool.get(requireContext(), copySlot)
+                )
             }
         }
 
