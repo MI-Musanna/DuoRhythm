@@ -1,0 +1,484 @@
+package com.duorhythm.app.ui.views
+
+import android.animation.ArgbEvaluator
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.provider.Settings
+import android.util.AttributeSet
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
+import com.duorhythm.app.R
+import kotlin.math.floor
+
+/**
+ * Custom hardware-accelerated Neon Wave bottom navigation capsule (minSdk 24 safe).
+ * Draws a continuous dark rounded capsule whose top edge rises into a smooth glowing
+ * cubic-Bezier wave crest over the active tab, with zero BlurMaskFilter or concave Outline.
+ */
+class NeonWaveBottomNavView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : LinearLayout(context, attrs, defStyleAttr) {
+
+    private val density = resources.displayMetrics.density
+    private val waveHeadroomPx = 14f * density
+    private val cornerRadiusPx = 24f * density
+    private val waveHeightPx = 9.5f * density
+    private val waveHalfWidthPx = 29f * density
+    private val strokeInsetPx = 3.5f * density
+
+    private val capsuleFillColor = ContextCompat.getColor(context, R.color.surface_card)
+    private val quietBorderColor = ContextCompat.getColor(context, R.color.border_glass_stroke)
+    private var accentColor = ContextCompat.getColor(context, R.color.accent_cyan_primary)
+
+    private var activePosition = 2
+    private var animatedPosition = 2f
+    private var positionAnimator: ValueAnimator? = null
+    private var colorAnimator: ValueAnimator? = null
+    private val argbEvaluator = ArgbEvaluator()
+
+    // Pre-allocated drawing primitives (zero allocations per frame in onDraw)
+    private val wavePath = Path()
+    private val apexPath = Path()
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = capsuleFillColor
+    }
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val outerHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 6f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val midHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.35f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val apexHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.55f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    // Shader cache invalidation keys
+    private var lastShaderWidth = -1
+    private var lastShaderHeight = -1
+    private var lastShaderPeakX = Float.NaN
+    private var lastShaderAccent = 0
+
+    init {
+        orientation = HORIZONTAL
+        setWillNotDraw(false)
+        clipChildren = false
+        clipToPadding = false
+    }
+
+    fun getActivePosition(): Int = activePosition
+
+    fun getAccentColor(): Int = accentColor
+
+    internal fun getAnimatedPositionForTesting(): Float = animatedPosition
+
+    internal fun isAnimatingForTesting(): Boolean =
+        (positionAnimator?.isRunning == true) || (colorAnimator?.isRunning == true)
+
+    fun setActivePosition(position: Int, animated: Boolean = true) {
+        val maxIdx = (childCount - 1).coerceAtLeast(0)
+        val target = position.coerceIn(0, maxIdx)
+        activePosition = target
+
+        for (i in 0 until childCount) {
+            getChildAt(i).isSelected = (i == target)
+        }
+
+        val targetF = target.toFloat()
+        val canAnimate = animated && isAnimatorScalePositive()
+        positionAnimator?.cancel()
+        positionAnimator = null
+
+        if (!canAnimate || width <= 0 || animatedPosition == targetF) {
+            animatedPosition = targetF
+            invalidate()
+            return
+        }
+
+        positionAnimator = ValueAnimator.ofFloat(animatedPosition, targetF).apply {
+            duration = 280L
+            interpolator = FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                animatedPosition = anim.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    fun setSwipePosition(fractionalPosition: Float) {
+        val maxIdx = (childCount - 1).coerceAtLeast(0).toFloat()
+        positionAnimator?.cancel()
+        positionAnimator = null
+        animatedPosition = fractionalPosition.coerceIn(0f, maxIdx)
+        invalidate()
+    }
+
+    fun setAccentColor(colorInt: Int, animated: Boolean = false) {
+        if (colorInt == accentColor && colorAnimator?.isRunning != true) {
+            return
+        }
+        colorAnimator?.cancel()
+        colorAnimator = null
+
+        if (!animated || !isAnimatorScalePositive()) {
+            accentColor = colorInt
+            invalidate()
+            return
+        }
+
+        val startColor = accentColor
+        colorAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 240L
+            interpolator = FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                val frac = anim.animatedFraction
+                accentColor = argbEvaluator.evaluate(frac, startColor, colorInt) as Int
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    private fun isAnimatorScalePositive(): Boolean {
+        return try {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) > 0f
+        } catch (_: Throwable) {
+            true
+        }
+    }
+
+    private fun resolvePeakX(w: Float): Float {
+        if (childCount <= 0) return w * 0.5f
+        val maxIdx = childCount - 1
+        val clampedPos = animatedPosition.coerceIn(0f, maxIdx.toFloat())
+        val lowIdx = floor(clampedPos.toDouble()).toInt().coerceIn(0, maxIdx)
+        val highIdx = (lowIdx + 1).coerceIn(0, maxIdx)
+        val frac = clampedPos - lowIdx
+
+        val lowChild = getChildAt(lowIdx)
+        val highChild = getChildAt(highIdx)
+        val rawPeak = if (lowChild.width > 0 && highChild.width > 0) {
+            val lowCenter = lowChild.x + lowChild.width * 0.5f
+            val highCenter = highChild.x + highChild.width * 0.5f
+            lowCenter + (highCenter - lowCenter) * frac
+        } else {
+            val innerLeft = paddingStart.toFloat()
+            val innerRight = (w - paddingEnd.toFloat()).coerceAtLeast(innerLeft + 1f)
+            val slotW = (innerRight - innerLeft) / childCount.toFloat()
+            innerLeft + (clampedPos + 0.5f) * slotW
+        }
+
+        val leftBound = strokeInsetPx + cornerRadiusPx * 0.5f
+        val rightBound = (w - strokeInsetPx - cornerRadiusPx * 0.5f).coerceAtLeast(leftBound)
+        return rawPeak.coerceIn(leftBound, rightBound)
+    }
+
+    private fun ensureShaders(w: Int, h: Int, peakX: Float, color: Int) {
+        if (w == lastShaderWidth &&
+            h == lastShaderHeight &&
+            color == lastShaderAccent &&
+            kotlin.math.abs(peakX - lastShaderPeakX) < 0.5f
+        ) {
+            return
+        }
+        lastShaderWidth = w
+        lastShaderHeight = h
+        lastShaderAccent = color
+        lastShaderPeakX = peakX
+
+        val wf = w.toFloat().coerceAtLeast(1f)
+        val spanWide = 62f * density
+        val spanMid = 50f * density
+        val spanCore = 56f * density
+        val pStartWide = ((peakX - spanWide) / wf).coerceIn(0f, 1f)
+        val pEndWide = ((peakX + spanWide) / wf).coerceIn(0f, 1f)
+        val pPeak = (peakX / wf).coerceIn(0f, 1f)
+
+        outerHaloPaint.shader = LinearGradient(
+            0f, 0f, wf, 0f,
+            intArrayOf(
+                Color.TRANSPARENT,
+                withAlpha(color, 0),
+                withAlpha(color, 44),
+                withAlpha(color, 0),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, pStartWide, pPeak, pEndWide, 1f),
+            Shader.TileMode.CLAMP
+        )
+
+        val pStartMid = ((peakX - spanMid) / wf).coerceIn(0f, 1f)
+        val pEndMid = ((peakX + spanMid) / wf).coerceIn(0f, 1f)
+        midHaloPaint.shader = LinearGradient(
+            0f, 0f, wf, 0f,
+            intArrayOf(
+                Color.TRANSPARENT,
+                withAlpha(color, 0),
+                withAlpha(color, 102),
+                withAlpha(color, 0),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, pStartMid, pPeak, pEndMid, 1f),
+            Shader.TileMode.CLAMP
+        )
+
+        val pStartCore = ((peakX - spanCore) / wf).coerceIn(0f, 1f)
+        val pEndCore = ((peakX + spanCore) / wf).coerceIn(0f, 1f)
+        val dimBorder = withAlpha(quietBorderColor, 255)
+        borderPaint.shader = LinearGradient(
+            0f, 0f, wf, 0f,
+            intArrayOf(
+                dimBorder,
+                dimBorder,
+                withAlpha(color, 255),
+                dimBorder,
+                dimBorder
+            ),
+            floatArrayOf(0f, pStartCore, pPeak, pEndCore, 1f),
+            Shader.TileMode.CLAMP
+        )
+
+        val apexSpan = 16f * density
+        val pApexStart = ((peakX - apexSpan) / wf).coerceIn(0f, 1f)
+        val pApexEnd = ((peakX + apexSpan) / wf).coerceIn(0f, 1f)
+        val apexBlend = blendColors(color, Color.WHITE, 0.30f)
+        apexHighlightPaint.shader = LinearGradient(
+            0f, 0f, wf, 0f,
+            intArrayOf(
+                Color.TRANSPARENT,
+                withAlpha(apexBlend, 225),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(pApexStart, pPeak, pApexEnd),
+            Shader.TileMode.CLAMP
+        )
+
+        sheenPaint.shader = RadialGradient(
+            peakX,
+            waveHeadroomPx,
+            46f * density,
+            intArrayOf(
+                withAlpha(color, 76),
+                withAlpha(color, 26),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.48f, 1f),
+            Shader.TileMode.CLAMP
+        )
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        lastShaderWidth = -1
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        if (changed) {
+            lastShaderWidth = -1
+            invalidate()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width
+        val h = height
+        if (w <= 0 || h <= 0) return
+
+        val peakX = resolvePeakX(w.toFloat())
+        ensureShaders(w, h, peakX, accentColor)
+
+        populateWavePath(
+            target = wavePath,
+            apexTarget = apexPath,
+            widthPx = w.toFloat(),
+            heightPx = h.toFloat(),
+            peakX = peakX,
+            cornerRadiusPx = cornerRadiusPx,
+            bodyTopPx = waveHeadroomPx,
+            waveHeightPx = waveHeightPx,
+            waveHalfWidthPx = waveHalfWidthPx,
+            strokeInsetPx = strokeInsetPx
+        )
+
+        // 1. Wide outer halo
+        canvas.drawPath(wavePath, outerHaloPaint)
+        // 2. Mid outer halo
+        canvas.drawPath(wavePath, midHaloPaint)
+        // 3. Solid dark capsule fill
+        canvas.drawPath(wavePath, fillPaint)
+        // 4. Translucent radial sheen clipped strictly inside the wave capsule
+        canvas.save()
+        canvas.clipPath(wavePath)
+        canvas.drawCircle(peakX, waveHeadroomPx, 46f * density, sheenPaint)
+        canvas.restore()
+        // 5. Crisp perimeter outline + subtle white-mixed crest apex specular highlight
+        canvas.drawPath(wavePath, borderPaint)
+        canvas.drawPath(apexPath, apexHighlightPaint)
+
+        super.onDraw(canvas)
+    }
+
+    override fun onDetachedFromWindow() {
+        positionAnimator?.cancel()
+        positionAnimator = null
+        colorAnimator?.cancel()
+        colorAnimator = null
+        super.onDetachedFromWindow()
+    }
+
+    companion object {
+        private val tempArcRect = RectF()
+
+        private fun withAlpha(color: Int, alpha: Int): Int {
+            return Color.argb(
+                alpha.coerceIn(0, 255),
+                Color.red(color),
+                Color.green(color),
+                Color.blue(color)
+            )
+        }
+
+        private fun blendColors(c1: Int, c2: Int, ratio: Float): Int {
+            val t = ratio.coerceIn(0f, 1f)
+            val inv = 1f - t
+            val r = (Color.red(c1) * inv + Color.red(c2) * t).toInt().coerceIn(0, 255)
+            val g = (Color.green(c1) * inv + Color.green(c2) * t).toInt().coerceIn(0, 255)
+            val b = (Color.blue(c1) * inv + Color.blue(c2) * t).toInt().coerceIn(0, 255)
+            return Color.rgb(r, g, b)
+        }
+
+        /**
+         * Pure testable helper returning a closed rounded capsule contour with a smooth
+         * cubic-Bezier bell crest centered at [peakX].
+         */
+        internal fun buildWavePath(
+            widthPx: Float,
+            heightPx: Float,
+            peakX: Float,
+            cornerRadiusPx: Float,
+            bodyTopPx: Float,
+            waveHeightPx: Float,
+            waveHalfWidthPx: Float,
+            strokeInsetPx: Float
+        ): Path {
+            val path = Path()
+            populateWavePath(
+                target = path,
+                apexTarget = null,
+                widthPx = widthPx,
+                heightPx = heightPx,
+                peakX = peakX,
+                cornerRadiusPx = cornerRadiusPx,
+                bodyTopPx = bodyTopPx,
+                waveHeightPx = waveHeightPx,
+                waveHalfWidthPx = waveHalfWidthPx,
+                strokeInsetPx = strokeInsetPx
+            )
+            return path
+        }
+
+        private fun populateWavePath(
+            target: Path,
+            apexTarget: Path?,
+            widthPx: Float,
+            heightPx: Float,
+            peakX: Float,
+            cornerRadiusPx: Float,
+            bodyTopPx: Float,
+            waveHeightPx: Float,
+            waveHalfWidthPx: Float,
+            strokeInsetPx: Float
+        ) {
+            target.reset()
+            apexTarget?.reset()
+
+            val left = strokeInsetPx.coerceAtLeast(0f)
+            val right = (widthPx - strokeInsetPx).coerceAtLeast(left + 2f)
+            val top = bodyTopPx.coerceIn(strokeInsetPx, (heightPx - strokeInsetPx - 2f).coerceAtLeast(strokeInsetPx))
+            val bottom = (heightPx - strokeInsetPx).coerceAtLeast(top + 2f)
+
+            val maxR = minOf(cornerRadiusPx, (bottom - top) * 0.5f, (right - left) * 0.25f).coerceAtLeast(2f)
+            val clampedPeak = peakX.coerceIn(left + maxR * 0.55f, right - maxR * 0.55f)
+            val minShoulder = 8f
+            val leftHalf = minOf(waveHalfWidthPx, (clampedPeak - (left + maxR * 0.35f)).coerceAtLeast(minShoulder))
+            val rightHalf = minOf(waveHalfWidthPx, ((right - maxR * 0.35f) - clampedPeak).coerceAtLeast(minShoulder))
+            val waveStart = (clampedPeak - leftHalf).coerceAtLeast(left + 2f)
+            val waveEnd = (clampedPeak + rightHalf).coerceAtMost(right - 2f)
+            val peakY = (top - waveHeightPx).coerceAtLeast(strokeInsetPx + 0.5f)
+
+            val topLeftR = minOf(maxR, (waveStart - left).coerceAtLeast(2f))
+            val topRightR = minOf(maxR, (right - waveEnd).coerceAtLeast(2f))
+
+            // Top-left corner arc -> top straight -> wave crest -> top straight -> top-right corner arc
+            target.moveTo(left, top + topLeftR)
+            tempArcRect.set(left, top, left + topLeftR * 2f, top + topLeftR * 2f)
+            target.arcTo(tempArcRect, 180f, 90f, false)
+
+            target.lineTo(waveStart, top)
+
+            val c1x = waveStart + leftHalf * 0.48f
+            val c2x = clampedPeak - leftHalf * 0.36f
+            val c3x = clampedPeak + rightHalf * 0.36f
+            val c4x = waveEnd - rightHalf * 0.48f
+
+            target.cubicTo(c1x, top, c2x, peakY, clampedPeak, peakY)
+            target.cubicTo(c3x, peakY, c4x, top, waveEnd, top)
+
+            target.lineTo(right - topRightR, top)
+            tempArcRect.set(right - topRightR * 2f, top, right, top + topRightR * 2f)
+            target.arcTo(tempArcRect, 270f, 90f, false)
+
+            // Right edge -> bottom-right arc -> bottom edge -> bottom-left arc -> close
+            target.lineTo(right, bottom - maxR)
+            tempArcRect.set(right - maxR * 2f, bottom - maxR * 2f, right, bottom)
+            target.arcTo(tempArcRect, 0f, 90f, false)
+
+            target.lineTo(left + maxR, bottom)
+            tempArcRect.set(left, bottom - maxR * 2f, left + maxR * 2f, bottom)
+            target.arcTo(tempArcRect, 90f, 90f, false)
+
+            target.close()
+
+            if (apexTarget != null) {
+                apexTarget.moveTo(waveStart, top)
+                apexTarget.cubicTo(c1x, top, c2x, peakY, clampedPeak, peakY)
+                apexTarget.cubicTo(c3x, peakY, c4x, top, waveEnd, top)
+            }
+        }
+    }
+}

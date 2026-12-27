@@ -187,7 +187,7 @@
         android:visibility="gone"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-    <!-- Solid Opaque Bottom Dock Container (blocks card peek behind pill & system bar) -->
+    <!-- Solid Opaque Bottom Dock Container (blocks card peek behind wave capsule & system bar) -->
     <FrameLayout
         android:id="@+id/bottomNavContainer"
         android:layout_width="match_parent"
@@ -199,30 +199,31 @@
         android:clipToPadding="false"
         android:elevation="12dp"
         android:focusable="false"
-        android:paddingTop="8dp"
+        android:paddingTop="0dp"
         android:paddingBottom="12dp">
 
-    <!-- Modern Floating Pill Navigation Dock (Bottom Navigation Bar) -->
-    <LinearLayout
+    <!-- Custom Hardware-Accelerated Neon Wave Bottom Navigation Capsule -->
+    <com.duorhythm.app.ui.views.NeonWaveBottomNavView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="74dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="12dp"
-        android:background="@drawable/bg_floating_glass_dock"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="6dp"
-        android:paddingEnd="6dp">
+        android:paddingTop="14dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="4dp">
 
         <!-- Tab 1: Wallet -->
         <LinearLayout
             android:id="@+id/nav_wallet"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@drawable/bg_nav_tab_ripple"
             android:clickable="true"
@@ -231,24 +232,26 @@
             android:contentDescription="@string/nav_wallet"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp">
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
 
             <FrameLayout
+                android:id="@+id/iconWrapWallet"
                 android:layout_width="30dp"
-                android:layout_height="28dp"
+                android:layout_height="26dp"
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
                 <ImageView
                     android:id="@+id/ivNavWallet"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/nav_wallet"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_wallet"
-                    app:tint="#64748B" />
+                    app:tint="@color/text_secondary" />
 
                 <com.duorhythm.app.ui.views.NotificationBadgeView
                     android:id="@+id/badgeNavWallet"
@@ -263,22 +266,22 @@
                 android:id="@+id/tvNavWallet"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:ellipsize="none"
+                android:maxLines="1"
                 android:text="@string/nav_wallet"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textColor="@color/text_secondary"
+                android:textSize="10.5sp"
+                android:visibility="visible" />
         </LinearLayout>
 
         <!-- Tab 2: Tasks -->
         <LinearLayout
             android:id="@+id/nav_tasks"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@drawable/bg_nav_tab_ripple"
             android:clickable="true"
@@ -287,24 +290,26 @@
             android:contentDescription="@string/nav_tasks"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp">
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
 
             <FrameLayout
+                android:id="@+id/iconWrapTasks"
                 android:layout_width="30dp"
-                android:layout_height="28dp"
+                android:layout_height="26dp"
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
                 <ImageView
                     android:id="@+id/ivNavTasks"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/nav_tasks"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_tasks"
-                    app:tint="#64748B" />
+                    app:tint="@color/text_secondary" />
 
                 <com.duorhythm.app.ui.views.NotificationBadgeView
                     android:id="@+id/badgeNavTasks"
@@ -319,56 +324,64 @@
                 android:id="@+id/tvNavTasks"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:ellipsize="none"
+                android:maxLines="1"
                 android:text="@string/nav_tasks"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textColor="@color/text_secondary"
+                android:textSize="10.5sp"
+                android:visibility="visible" />
         </LinearLayout>
 
         <!-- Tab 3: Home (Center - Initially Active) -->
         <LinearLayout
             android:id="@+id/nav_home"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="0"
-            android:background="@drawable/bg_nav_active_pill"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_nav_tab_ripple"
             android:clickable="true"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:contentDescription="@string/nav_home"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="10dp">
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
 
-            <ImageView
-                android:id="@+id/ivNavHome"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="@string/nav_home"
-                android:src="@drawable/ic_home"
-                app:tint="#FFFFFF" />
+            <FrameLayout
+                android:id="@+id/iconWrapHome"
+                android:layout_width="30dp"
+                android:layout_height="26dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <ImageView
+                    android:id="@+id/ivNavHome"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_home"
+                    app:tint="@color/accent_cyan_primary" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/tvNavHome"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:ellipsize="none"
+                android:maxLines="1"
                 android:text="@string/nav_home"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:textColor="@color/accent_cyan_primary"
+                android:textSize="10.5sp"
                 android:visibility="visible" />
         </LinearLayout>
 
@@ -376,7 +389,7 @@
         <LinearLayout
             android:id="@+id/nav_schedule"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@drawable/bg_nav_tab_ripple"
             android:clickable="true"
@@ -385,24 +398,26 @@
             android:contentDescription="@string/nav_schedule"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp">
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
 
             <FrameLayout
+                android:id="@+id/iconWrapSchedule"
                 android:layout_width="30dp"
-                android:layout_height="28dp"
+                android:layout_height="26dp"
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
                 <ImageView
                     android:id="@+id/ivNavSchedule"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/nav_schedule"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_schedule"
-                    app:tint="#64748B" />
+                    app:tint="@color/text_secondary" />
 
                 <com.duorhythm.app.ui.views.NotificationBadgeView
                     android:id="@+id/badgeNavSchedule"
@@ -417,22 +432,22 @@
                 android:id="@+id/tvNavSchedule"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:ellipsize="none"
+                android:maxLines="1"
                 android:text="@string/nav_schedule"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textColor="@color/text_secondary"
+                android:textSize="10.5sp"
+                android:visibility="visible" />
         </LinearLayout>
 
         <!-- Tab 5: Portal -->
         <LinearLayout
             android:id="@+id/nav_portal"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@drawable/bg_nav_tab_ripple"
             android:clickable="true"
@@ -441,24 +456,26 @@
             android:contentDescription="@string/nav_portal"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp">
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
 
             <FrameLayout
+                android:id="@+id/iconWrapPortal"
                 android:layout_width="30dp"
-                android:layout_height="28dp"
+                android:layout_height="26dp"
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
                 <ImageView
                     android:id="@+id/ivNavPortal"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/nav_portal"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_portal"
-                    app:tint="#64748B" />
+                    app:tint="@color/text_secondary" />
 
                 <com.duorhythm.app.ui.views.NotificationBadgeView
                     android:id="@+id/badgeNavPortal"
@@ -473,18 +490,18 @@
                 android:id="@+id/tvNavPortal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:singleLine="true"
-                android:ellipsize="none"
+                android:maxLines="1"
                 android:text="@string/nav_portal"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textColor="@color/text_secondary"
+                android:textSize="10.5sp"
+                android:visibility="visible" />
         </LinearLayout>
 
-    </LinearLayout>
+    </com.duorhythm.app.ui.views.NeonWaveBottomNavView>
 
     </FrameLayout>
 

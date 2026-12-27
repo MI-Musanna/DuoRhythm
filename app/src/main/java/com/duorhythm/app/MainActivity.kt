@@ -11,11 +11,9 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.transition.ChangeBounds
-import android.transition.Fade
-import android.transition.TransitionManager
-import android.transition.TransitionSet
+import android.provider.Settings
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +39,7 @@ import com.duorhythm.app.widget.ScheduleWidgetProvider
 class MainActivity : AppCompatActivity() {
 
     companion object {
+        private const val KEY_SELECTED_NAV_POS = "key_selected_nav_pos"
         private var instanceRef: java.lang.ref.WeakReference<MainActivity>? = null
 
         fun notifyBadgeDataChanged(tabIndex: Int = -1) {
@@ -52,6 +51,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pagerAdapter: MainPagerAdapter
     private var isStudent = true
     private var isToolsActive = false
+    private var isImeVisible = false
+    private var pagerScrollState = ViewPager2.SCROLL_STATE_IDLE
 
     private val requestNotificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -126,9 +127,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         try {
+            val duoPrefs = getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
+            val appPrefs = getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            val isWork = duoPrefs.getBoolean("is_work_mode", appPrefs.getBoolean("is_work_mode", false))
+            isStudent = !isWork
+
+            val intentTabPos = resolveIntentTargetPosition(intent)
+            val initialPos = (intentTabPos
+                ?: savedInstanceState?.getInt(KEY_SELECTED_NAV_POS, MainPagerAdapter.INDEX_HOME)
+                ?: MainPagerAdapter.INDEX_HOME)
+                .coerceIn(0, 4)
+
             setupWindowInsets()
-            setupBottomNav()
-            setupViewPager()
+            setupViewPager(initialPos)
+            setupBottomNav(initialPos)
             setupTopQuickActions()
             setupBackNavigation()
             ensureOfficialAppLogo()
@@ -202,12 +214,19 @@ class MainActivity : AppCompatActivity() {
 
         try {
             binding.root.post {
-                handleShortcutIntent(intent)
-                handleIncomingIntent(intent)
+                handleShortcutActionIfAny(intent)
+                if (intent?.getStringExtra("EXTRA_DEEP_LINK_DESTINATION") == "DESTINATION_PORTAL_EXAMS") {
+                    supportFragmentManager.setFragmentResult("REQUEST_PORTAL_TAB", androidx.core.os.bundleOf("TARGET_TAB" to 1))
+                }
             }
         } catch (t: Throwable) {
             t.printStackTrace()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(KEY_SELECTED_NAV_POS, selectedPosition)
+        super.onSaveInstanceState(outState)
     }
 
     private fun purgeLegacyBackgroundWorkers() {
@@ -248,24 +267,39 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleDeepLinkIntent(intent)
-        binding.root.post {
-            handleShortcutIntent(intent)
-            handleDeepLinkIntent(intent)
+        handleShortcutIntent(intent)
+    }
+
+    private fun resolveIntentTargetPosition(intent: Intent?): Int? {
+        return when (intent?.getStringExtra("EXTRA_ACTION_SHORTCUT")) {
+            "RECORD_EXPENSE" -> MainPagerAdapter.INDEX_WALLET
+            "NEW_TASK" -> MainPagerAdapter.INDEX_TASKS
+            "SHOW_SCHEDULE" -> MainPagerAdapter.INDEX_SCHEDULE
+            else -> when (intent?.getStringExtra("EXTRA_DEEP_LINK_DESTINATION")) {
+                "DESTINATION_SCHEDULE" -> MainPagerAdapter.INDEX_SCHEDULE
+                "DESTINATION_PORTAL_EXAMS" -> MainPagerAdapter.INDEX_PORTAL
+                else -> null
+            }
         }
     }
 
-    private fun handleIncomingIntent(intent: Intent?) {
-        handleDeepLinkIntent(intent)
+    private fun handleShortcutActionIfAny(intent: Intent?) {
+        when (intent?.getStringExtra("EXTRA_ACTION_SHORTCUT")) {
+            "RECORD_EXPENSE" -> openAddTransactionDialog()
+            "NEW_TASK" -> openAddTaskDialog()
+        }
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {
         val destination = intent?.getStringExtra("EXTRA_DEEP_LINK_DESTINATION") ?: return
         when (destination) {
             "DESTINATION_SCHEDULE" -> {
-                binding.mainViewPager.setCurrentItem(3, false)
+                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_SCHEDULE, false)
+                updateTabVisuals(MainPagerAdapter.INDEX_SCHEDULE, animated = false)
             }
             "DESTINATION_PORTAL_EXAMS" -> {
-                binding.mainViewPager.setCurrentItem(4, false)
+                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_PORTAL, false)
+                updateTabVisuals(MainPagerAdapter.INDEX_PORTAL, animated = false)
                 supportFragmentManager.setFragmentResult("REQUEST_PORTAL_TAB", androidx.core.os.bundleOf("TARGET_TAB" to 1))
             }
         }
@@ -274,15 +308,18 @@ class MainActivity : AppCompatActivity() {
     private fun handleShortcutIntent(intent: Intent?) {
         when (intent?.getStringExtra("EXTRA_ACTION_SHORTCUT")) {
             "RECORD_EXPENSE" -> {
-                binding.mainViewPager.setCurrentItem(0, false) // Navigate to Wallet
+                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_WALLET, false)
+                updateTabVisuals(MainPagerAdapter.INDEX_WALLET, animated = false)
                 openAddTransactionDialog()
             }
             "NEW_TASK" -> {
-                binding.mainViewPager.setCurrentItem(1, false) // Navigate to Tasks
+                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_TASKS, false)
+                updateTabVisuals(MainPagerAdapter.INDEX_TASKS, animated = false)
                 openAddTaskDialog()
             }
             "SHOW_SCHEDULE" -> {
-                binding.mainViewPager.setCurrentItem(3, false) // Navigate to Schedule
+                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_SCHEDULE, false)
+                updateTabVisuals(MainPagerAdapter.INDEX_SCHEDULE, animated = false)
             }
         }
     }
@@ -458,16 +495,10 @@ class MainActivity : AppCompatActivity() {
         }
         updateSubtitleForPosition(currentPos)
 
-        val targetTab = when (binding.mainViewPager.currentItem) {
-            0 -> R.id.nav_wallet
-            1 -> R.id.nav_tasks
-            2 -> R.id.nav_home
-            3 -> R.id.nav_schedule
-            4 -> R.id.nav_portal
-            else -> R.id.nav_home
-        }
-        updateTabVisuals(selectedTabId, targetTab, animated = false)
+        val targetTab = getTabIdForPosition(currentPos)
+        selectedPosition = currentPos
         selectedTabId = targetTab
+        updateTabVisuals(currentPos, animated = false, animateAccent = true)
 
         // Notify fragments to refresh accent palettes
         supportFragmentManager.fragments.forEach { fragment ->
@@ -486,18 +517,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateContentBottomBounds() {
         val density = resources.displayMetrics.density
-        val dockHeight = if (binding.bottomNavContainer.visibility == View.VISIBLE) {
+        val effectiveDockHeight = if (binding.bottomNavContainer.visibility == View.VISIBLE) {
             binding.bottomNavContainer.height
         } else {
             0
         }
         val pagerParams = binding.mainViewPager.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-        if (pagerParams != null && pagerParams.bottomMargin != dockHeight) {
-            pagerParams.bottomMargin = dockHeight
+        if (pagerParams != null && pagerParams.bottomMargin != effectiveDockHeight) {
+            pagerParams.bottomMargin = effectiveDockHeight
             binding.mainViewPager.layoutParams = pagerParams
         }
         val toolsParams = binding.toolsContainer.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-        val targetToolsMargin = if (dockHeight > 0) dockHeight + (8 * density).toInt() else 0
+        val targetToolsMargin = if (effectiveDockHeight > 0) effectiveDockHeight + (8f * density).toInt() else 0
         if (toolsParams != null && toolsParams.bottomMargin != targetToolsMargin) {
             toolsParams.bottomMargin = targetToolsMargin
             binding.toolsContainer.layoutParams = toolsParams
@@ -513,15 +544,31 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             try {
                 val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                val horizontalBars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
+                val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
                 val density = resources.displayMetrics.density
-                val baseBottomPad = (12 * density).toInt()
-                val topPad = (8 * density).toInt()
+                val baseBottomPad = (12f * density).toInt()
+                val topPad = (0f * density).toInt()
 
-                // Keep solid opaque top bar padded below status bar
-                binding.appBarLayout.setPadding(0, systemBars.top, 0, 0)
+                isImeVisible = insets.isVisible(WindowInsetsCompat.Type.ime()) && imeInsets.bottom > 0
 
-                // Keep opaque bottom dock padded cleanly above gesture or 3-button nav bar
-                binding.bottomNavContainer.setPadding(0, topPad, 0, baseBottomPad + systemBars.bottom)
+                // Keep solid opaque top bar padded below status bar and landscape cutouts
+                binding.appBarLayout.setPadding(horizontalBars.left, systemBars.top, horizontalBars.right, topPad)
+
+                // Keep opaque bottom dock padded cleanly above gesture or 3-button nav bar and side cutouts
+                binding.bottomNavContainer.setPadding(
+                    horizontalBars.left,
+                    topPad,
+                    horizontalBars.right,
+                    baseBottomPad + systemBars.bottom
+                )
+
+                val shouldShowDock = !isToolsActive && !isImeVisible
+                binding.bottomNavContainer.visibility = if (shouldShowDock) View.VISIBLE else View.GONE
+                binding.bottomNav.visibility = if (shouldShowDock) View.VISIBLE else View.GONE
+
                 binding.bottomNavContainer.post { updateContentBottomBounds() }
                 updateContentBottomBounds()
             } catch (e: Exception) {
@@ -531,22 +578,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupViewPager() {
+    private fun setupViewPager(initialPosition: Int) {
         pagerAdapter = MainPagerAdapter(this)
         binding.mainViewPager.adapter = pagerAdapter
         binding.mainViewPager.offscreenPageLimit = 4
         binding.mainViewPager.isUserInputEnabled = false
         binding.mainViewPager.setPageTransformer(null)
-        binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_HOME, false)
+        binding.mainViewPager.setCurrentItem(initialPosition, false)
 
         val recyclerView = binding.mainViewPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView
         recyclerView?.overScrollMode = View.OVER_SCROLL_NEVER
 
         binding.mainViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrollStateChanged(state: Int) {
+                super.onPageScrollStateChanged(state)
+                pagerScrollState = state
+            }
+
+            override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
+                super.onPageScrolled(position, positionOffset, positionOffsetPixels)
+                if (pagerScrollState != ViewPager2.SCROLL_STATE_IDLE) {
+                    binding.bottomNav.setSwipePosition(position + positionOffset)
+                }
+            }
+
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
-                binding.bottomNavContainer.visibility = View.VISIBLE
-                binding.bottomNav.visibility = View.VISIBLE
+                val shouldShowDock = !isToolsActive && !isImeVisible
+                binding.bottomNavContainer.visibility = if (shouldShowDock) View.VISIBLE else View.GONE
+                binding.bottomNav.visibility = if (shouldShowDock) View.VISIBLE else View.GONE
                 updateContentBottomBounds()
                 onTabPageSelected(position)
             }
@@ -585,7 +645,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         val targetTabId = getTabIdForPosition(position)
-        val prevTabId = selectedTabId
 
         if (selectedPosition == position && hasInitializedTabs) {
             return
@@ -595,7 +654,7 @@ class MainActivity : AppCompatActivity() {
         selectedPosition = position
         selectedTabId = targetTabId
 
-        updateTabVisuals(prevTabId, targetTabId, animated = animated)
+        updateTabVisuals(position, animated = animated)
         hasInitializedTabs = true
 
         clearedTabBadgesThisSession.add(position)
@@ -787,13 +846,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private data class NavTabConfig(
+        val position: Int,
         val id: Int,
         val container: LinearLayout,
+        val iconWrap: FrameLayout,
         val icon: android.widget.ImageView,
         val label: android.widget.TextView
     )
 
-    private fun setupBottomNav() {
+    private fun setupBottomNav(initialPosition: Int) {
         binding.navWallet.setOnClickListener { selectNavTab(R.id.nav_wallet) }
         binding.navTasks.setOnClickListener { selectNavTab(R.id.nav_tasks) }
         binding.navHome.setOnClickListener { selectNavTab(R.id.nav_home) }
@@ -808,11 +869,12 @@ class MainActivity : AppCompatActivity() {
             binding.navPortal
         )
 
-        updateTabVisuals(selectedTabId, R.id.nav_home, animated = false)
-        selectedTabId = R.id.nav_home
-        selectedPosition = MainPagerAdapter.INDEX_HOME
+        val resolvedPos = initialPosition.coerceIn(0, 4)
+        selectedPosition = resolvedPos
+        selectedTabId = getTabIdForPosition(resolvedPos)
+        updateTabVisuals(resolvedPos, animated = false)
         hasInitializedTabs = true
-        updateSubtitleForPosition(MainPagerAdapter.INDEX_HOME)
+        updateSubtitleForPosition(resolvedPos)
     }
 
     fun selectNavTab(tabOrMenuItemId: Int) {
@@ -833,72 +895,62 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateTabVisuals(prevTabId: Int, newTabId: Int, animated: Boolean) {
-        val density = resources.displayMetrics.density
-        val pad16 = (16 * density).toInt()
-        val pad10 = (10 * density).toInt()
-        val size20 = (20 * density).toInt()
-        val size24 = (24 * density).toInt()
-
-        if (animated) {
-            val transition = TransitionSet().apply {
-                ordering = TransitionSet.ORDERING_TOGETHER
-                addTransition(ChangeBounds().apply {
-                    duration = 220L
-                    interpolator = FastOutSlowInInterpolator()
-                })
-                addTransition(Fade(Fade.IN).apply {
-                    duration = 180L
-                    startDelay = 40L
-                })
-                addTransition(Fade(Fade.OUT).apply {
-                    duration = 120L
-                })
-            }
-            TransitionManager.beginDelayedTransition(binding.bottomNav, transition)
+    private fun isNavAnimatorScalePositive(): Boolean {
+        return try {
+            Settings.Global.getFloat(
+                contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) > 0f
+        } catch (_: Throwable) {
+            true
         }
+    }
+
+    private fun updateTabVisuals(
+        activePos: Int,
+        animated: Boolean = true,
+        animateAccent: Boolean = animated
+    ) {
+        val density = resources.displayMetrics.density
+        val liftPx = -3.5f * density
+        val modeAccentColor = ContextCompat.getColor(
+            this,
+            if (isStudent) R.color.accent_cyan_primary else R.color.accent_emerald_work
+        )
+        val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
+        val canAnimate = animated && isNavAnimatorScalePositive()
+
+        binding.bottomNav.setAccentColor(modeAccentColor, animated = animateAccent)
+        binding.bottomNav.setActivePosition(activePos, animated = canAnimate)
 
         val tabs = listOf(
-            NavTabConfig(R.id.nav_wallet, binding.navWallet, binding.ivNavWallet, binding.tvNavWallet),
-            NavTabConfig(R.id.nav_tasks, binding.navTasks, binding.ivNavTasks, binding.tvNavTasks),
-            NavTabConfig(R.id.nav_home, binding.navHome, binding.ivNavHome, binding.tvNavHome),
-            NavTabConfig(R.id.nav_schedule, binding.navSchedule, binding.ivNavSchedule, binding.tvNavSchedule),
-            NavTabConfig(R.id.nav_portal, binding.navPortal, binding.ivNavPortal, binding.tvNavPortal)
+            NavTabConfig(MainPagerAdapter.INDEX_WALLET, R.id.nav_wallet, binding.navWallet, binding.iconWrapWallet, binding.ivNavWallet, binding.tvNavWallet),
+            NavTabConfig(MainPagerAdapter.INDEX_TASKS, R.id.nav_tasks, binding.navTasks, binding.iconWrapTasks, binding.ivNavTasks, binding.tvNavTasks),
+            NavTabConfig(MainPagerAdapter.INDEX_HOME, R.id.nav_home, binding.navHome, binding.iconWrapHome, binding.ivNavHome, binding.tvNavHome),
+            NavTabConfig(MainPagerAdapter.INDEX_SCHEDULE, R.id.nav_schedule, binding.navSchedule, binding.iconWrapSchedule, binding.ivNavSchedule, binding.tvNavSchedule),
+            NavTabConfig(MainPagerAdapter.INDEX_PORTAL, R.id.nav_portal, binding.navPortal, binding.iconWrapPortal, binding.ivNavPortal, binding.tvNavPortal)
         )
 
         for (tab in tabs) {
-            val isActive = tab.id == newTabId
-            val lp = tab.container.layoutParams as LinearLayout.LayoutParams
+            val isActive = tab.position == activePos
+            tab.container.isSelected = isActive
+            val tintColor = if (isActive) modeAccentColor else inactiveColor
+            tab.icon.imageTintList = ColorStateList.valueOf(tintColor)
+            tab.label.visibility = View.VISIBLE
+            tab.label.translationY = 0f
+            tab.label.setTextColor(tintColor)
 
-            if (isActive) {
-                lp.width = LinearLayout.LayoutParams.WRAP_CONTENT
-                lp.weight = 0f
-                tab.container.layoutParams = lp
-                tab.container.setPadding(pad16, pad10, pad16, pad10)
-                tab.container.setBackgroundResource(if (isStudent) R.drawable.bg_nav_active_pill else R.drawable.bg_nav_active_pill_work)
-
-                val iconLp = tab.icon.layoutParams
-                iconLp.width = size20
-                iconLp.height = size20
-                tab.icon.layoutParams = iconLp
-                tab.icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#FFFFFF"))
-
-                tab.label.visibility = View.VISIBLE
-                tab.label.setTextColor(Color.parseColor("#FFFFFF"))
+            val targetLift = if (isActive) liftPx else 0f
+            tab.iconWrap.animate().cancel()
+            if (canAnimate) {
+                tab.iconWrap.animate()
+                    .translationY(targetLift)
+                    .setDuration(220L)
+                    .setInterpolator(FastOutSlowInInterpolator())
+                    .start()
             } else {
-                lp.width = 0
-                lp.weight = 1f
-                tab.container.layoutParams = lp
-                tab.container.setPadding(0, pad10, 0, pad10)
-                tab.container.setBackgroundResource(R.drawable.bg_nav_tab_ripple)
-
-                val iconLp = tab.icon.layoutParams
-                iconLp.width = size24
-                iconLp.height = size24
-                tab.icon.layoutParams = iconLp
-                tab.icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#64748B"))
-
-                tab.label.visibility = View.GONE
+                tab.iconWrap.translationY = targetLift
             }
         }
     }
@@ -924,8 +976,9 @@ class MainActivity : AppCompatActivity() {
     fun closeTools() {
         if (!isToolsActive) return
         isToolsActive = false
-        binding.bottomNavContainer.visibility = View.VISIBLE
-        binding.bottomNav.visibility = View.VISIBLE
+        val shouldShowDock = !isImeVisible
+        binding.bottomNavContainer.visibility = if (shouldShowDock) View.VISIBLE else View.GONE
+        binding.bottomNav.visibility = if (shouldShowDock) View.VISIBLE else View.GONE
         updateContentBottomBounds()
         supportFragmentManager.findFragmentByTag("tools")?.let {
             supportFragmentManager.beginTransaction()

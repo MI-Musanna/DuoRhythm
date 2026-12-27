@@ -39,13 +39,13 @@ class NotificationBadgeView @JvmOverloads constructor(
         shape = GradientDrawable.RECTANGLE
         cornerRadius = 99f * density
         setColor(Color.parseColor("#EF4444"))
-        setStroke((1.2f * density).toInt(), Color.parseColor("#0A1322"))
+        setStroke((1.2f * density).toInt(), androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.surface_card))
     }
 
     private val statusDotBg = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(Color.parseColor("#38BDF8"))
-        setStroke((1.2f * density).toInt(), Color.parseColor("#0A1322"))
+        setStroke((1.2f * density).toInt(), androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.surface_card))
     }
 
     init {

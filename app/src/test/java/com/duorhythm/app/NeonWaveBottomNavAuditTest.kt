@@ -1,0 +1,174 @@
+package com.duorhythm.app
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.RectF
+import android.provider.Settings
+import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
+import androidx.test.core.app.ApplicationProvider
+import com.duorhythm.app.ui.views.NeonWaveBottomNavView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.SQLiteMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w360dp-h800dp-xxhdpi", shadows = [ShadowDatabaseHelper::class])
+@ConscryptMode(ConscryptMode.Mode.OFF)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
+@SQLiteMode(SQLiteMode.Mode.LEGACY)
+class NeonWaveBottomNavAuditTest {
+
+    private lateinit var context: Context
+    private lateinit var themedCtx: Context
+
+    @Before
+    fun setUp() {
+        ShadowDatabaseHelper.reset()
+        context = ApplicationProvider.getApplicationContext()
+        themedCtx = ContextThemeWrapper(context, R.style.Theme_DuoRhythm)
+        Settings.Global.putFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+    }
+
+    @Test
+    fun wave01_inflatesAsNeonWaveWithAllRequiredIds() {
+        assertEquals(
+            "NeonWaveBottomNavView must reside in R8-kept ui.views package",
+            "com.duorhythm.app.ui.views.NeonWaveBottomNavView",
+            NeonWaveBottomNavView::class.java.name
+        )
+
+        val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
+        val container = root.findViewById<android.view.View>(R.id.bottomNavContainer)
+        val nav = root.findViewById<android.view.View>(R.id.bottomNav)
+        assertTrue("bottomNavContainer must exist", container != null)
+        assertTrue("R.id.bottomNav must inflate as NeonWaveBottomNavView", nav is NeonWaveBottomNavView)
+
+        val tabIds = listOf(
+            R.id.nav_wallet,
+            R.id.nav_tasks,
+            R.id.nav_home,
+            R.id.nav_schedule,
+            R.id.nav_portal
+        )
+        for (id in tabIds) {
+            assertTrue("Missing tab id $id", root.findViewById<android.view.View>(id) != null)
+        }
+        assertEquals(5, (nav as NeonWaveBottomNavView).childCount)
+    }
+
+    @Test
+    fun wave02_buildWavePathBoundsRemainFiniteAndContained() {
+        val bounds = RectF()
+        val densities = listOf(2f, 3f)
+        val capsuleWidthsDp = listOf(336f, 387f) // 360dp and 411dp minus 24dp margins
+        val positions = listOf(0f, 0.5f, 1f, 1.75f, 2f, 2.5f, 3f, 3.3f, 4f)
+
+        for (density in densities) {
+            val heightPx = 74f * density
+            val bodyTopPx = 14f * density
+            val cornerPx = 24f * density
+            val waveHeightPx = 9.5f * density
+            val waveHalfWidthPx = 29f * density
+            val strokeInsetPx = 3.5f * density
+
+            for (capsuleDp in capsuleWidthsDp) {
+                val widthPx = capsuleDp * density
+                val innerPadPx = 6f * density
+                val slotWidthPx = (widthPx - innerPadPx * 2f) / 5f
+                val firstCenter = innerPadPx + slotWidthPx * 0.5f
+
+                for (pos in positions) {
+                    val peakX = firstCenter + pos * slotWidthPx
+                    val path = NeonWaveBottomNavView.buildWavePath(
+                        widthPx = widthPx,
+                        heightPx = heightPx,
+                        peakX = peakX,
+                        cornerRadiusPx = cornerPx,
+                        bodyTopPx = bodyTopPx,
+                        waveHeightPx = waveHeightPx,
+                        waveHalfWidthPx = waveHalfWidthPx,
+                        strokeInsetPx = strokeInsetPx
+                    )
+                    assertFalse("Wave path must not be empty at pos=$pos", path.isEmpty)
+                    path.computeBounds(bounds, true)
+                    assertTrue(
+                        "Bounds left/right invalid for density=$density w=$capsuleDp pos=$pos: $bounds",
+                        bounds.left.isFinite() && bounds.right.isFinite() &&
+                            bounds.left >= strokeInsetPx - 1f && bounds.right <= widthPx - strokeInsetPx + 1f
+                    )
+                    assertTrue(
+                        "Bounds top/bottom invalid for density=$density w=$capsuleDp pos=$pos: $bounds",
+                        bounds.top.isFinite() && bounds.bottom.isFinite() &&
+                            bounds.top >= 0f && bounds.bottom <= heightPx
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun wave03_setActivePositionUpdatesImmediatelyAndSetsSelectedState() {
+        val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
+        val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
+
+        nav.setActivePosition(4, animated = false)
+        assertEquals(4, nav.getActivePosition())
+        assertEquals(4f, nav.getAnimatedPositionForTesting(), 0.001f)
+        for (i in 0 until nav.childCount) {
+            assertEquals("Tab $i isSelected mismatch", i == 4, nav.getChildAt(i).isSelected)
+        }
+
+        nav.setActivePosition(0, animated = false)
+        assertEquals(0, nav.getActivePosition())
+        assertEquals(0f, nav.getAnimatedPositionForTesting(), 0.001f)
+        assertTrue(nav.getChildAt(0).isSelected)
+        assertFalse(nav.getChildAt(4).isSelected)
+    }
+
+    @Test
+    fun wave04_reducedMotionSnapsWithoutHangingAnimator() {
+        Settings.Global.putFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f
+        )
+        val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
+        val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
+
+        nav.setActivePosition(2, animated = false)
+        nav.setActivePosition(1, animated = true)
+        assertEquals(1, nav.getActivePosition())
+        assertEquals(1f, nav.getAnimatedPositionForTesting(), 0.001f)
+        assertFalse("Animator must not stay running when duration scale is 0", nav.isAnimatingForTesting())
+    }
+
+    @Test
+    fun wave05_accentColorSwitchesBetweenStudentAndWorkWithoutMovingPosition() {
+        val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
+        val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
+        val studentColor = Color.parseColor("#38BDF8")
+        val workColor = Color.parseColor("#10B981")
+
+        nav.setActivePosition(3, animated = false)
+        nav.setAccentColor(studentColor, animated = false)
+        assertEquals(studentColor, nav.getAccentColor())
+        assertEquals(3, nav.getActivePosition())
+
+        nav.setAccentColor(workColor, animated = false)
+        assertEquals(workColor, nav.getAccentColor())
+        assertEquals(3, nav.getActivePosition())
+    }
+}
