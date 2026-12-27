@@ -200,6 +200,11 @@ class ScheduleFragment : Fragment() {
                 com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
                 refreshSkipDayPill()
                 updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                    "🔔"
+                )
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Class pause turned off — routine resumed")
             } else {
                 com.duorhythm.app.automation.SmartAutomationManager.setMultiDayBreak(
@@ -214,6 +219,11 @@ class ScheduleFragment : Fragment() {
                 com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(ctx)
                 refreshSkipDayPill()
                 updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING,
+                    "⏸️"
+                )
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Exam Week class pause enabled")
             }
         }
@@ -436,6 +446,12 @@ class ScheduleFragment : Fragment() {
                     closeIconTint = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#94A3B8"))
                     setOnCloseIconClickListener {
                         com.duorhythm.app.automation.SmartAutomationManager.deleteSavedCustomBreakReason(ctx, pid, preset)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️",
+                            targetWindow = sheetDialog.window
+                        )
                         val wasChecked = isChecked
                         cgReason.removeView(this)
                         dynamicCustomChips.remove(chipId)
@@ -512,6 +528,11 @@ class ScheduleFragment : Fragment() {
             refreshSkipDayPill()
             updateExamOverrideBanner(scheduleViewModel.classesFlow.value)
             sheetDialog.dismiss()
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                "🔔"
+            )
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Class alerts restored for $anchorDateStr")
         }
 
@@ -888,6 +909,11 @@ class ScheduleFragment : Fragment() {
             val autoTrack = AppSettings.isAutoTrackAttendanceEnabled(activity)
             dbHelper.insertStudentSubject(subject, autoTrackAttendance = autoTrack)
             dialog.dismiss()
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "📚"
+            )
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(activity, "Subject created!")
         }
 

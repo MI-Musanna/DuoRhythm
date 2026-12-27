@@ -262,6 +262,11 @@ class HomeFragment : Fragment() {
                 com.duorhythm.app.scheduler.TaskAlarmScheduler.scheduleTaskReminder(requireContext(), item.copy(id = newId))
                 dialog.dismiss()
                 loadDashboardData()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    if (markedGoal) "🎯" else "✨"
+                )
                 DuoAlertBanner.success(requireContext(), if (markedGoal) "Goal created!" else "Task created!")
             }
             dialog.show()
@@ -1370,6 +1375,11 @@ class HomeFragment : Fragment() {
             binding.rowChecklistBackup.setOnClickListener {
                 val ok = com.duorhythm.app.util.BackupSnapshotHelper.createInstantSnapshot(ctx, isAuto = false)
                 if (ok) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                        "💾"
+                    )
                     DuoAlertBanner.success(ctx, "Safety backup created!")
                 } else {
                     DuoAlertBanner.warning(ctx, "Could not write backup snapshot")

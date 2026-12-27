@@ -332,6 +332,12 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
                         WalletDataSyncManager.notifyChanged()
                         WidgetSyncHelper.refreshAllWidgets(appCtx)
                         if (isAdded) {
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                activity,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING,
+                                "↩️",
+                                targetWindow = dialog?.window
+                            )
                             DuoAlertBanner.show(ctx, "Unmarked '${sub.name}' as paid")
                         }
                     }
@@ -345,6 +351,12 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
                         WalletDataSyncManager.notifyChanged()
                         WidgetSyncHelper.refreshAllWidgets(appCtx)
                         if (isAdded) {
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                activity,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING,
+                                "↩️",
+                                targetWindow = dialog?.window
+                            )
                             DuoAlertBanner.show(ctx, "Unmarked '${sub.name}' as paid")
                         }
                     }
@@ -377,6 +389,14 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
                 if (ok) {
                     WalletDataSyncManager.notifyChanged()
                     WidgetSyncHelper.refreshAllWidgets(appCtx)
+                    if (isAdded) {
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING,
+                            "↩️",
+                            targetWindow = dialog?.window
+                        )
+                    }
                 }
             }
         snackbar.addCallback(object : BaseTransientBottomBar.BaseCallback<Snackbar>() {

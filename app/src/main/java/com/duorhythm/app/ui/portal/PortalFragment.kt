@@ -283,6 +283,11 @@ class PortalFragment : Fragment() {
                     .setPositiveButton("Delete") { _, _ ->
                         val repo = com.duorhythm.app.data.repository.CourseRepository(requireContext())
                         repo.deleteCourseCascadeSync(subject.id, subject.code, subject.profileId)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         loadStudentData()
                     }
                     .setNegativeButton("Cancel", null)
@@ -321,6 +326,11 @@ class PortalFragment : Fragment() {
                     .setPositiveButton("Delete") { _, _ ->
                         com.duorhythm.app.scheduler.OrderAlarmScheduler.cancelOrderReminders(requireContext(), order.id)
                         dbHelper.deleteWorkOrder(order.id)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         loadWorkData()
                     }
                     .setNegativeButton("Cancel", null)
@@ -348,6 +358,11 @@ class PortalFragment : Fragment() {
                     .setMessage("Remove '${entity.title}'?")
                     .setPositiveButton("Delete") { _, _ ->
                         dbHelper.deleteSubjectWorkItem(entity.id)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         com.duorhythm.app.scheduler.AssessmentAlarmScheduler.cancelAlarmsForAssessment(requireContext(), entity.id)
                         com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(requireContext())
                         com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(requireContext())
@@ -404,6 +419,11 @@ class PortalFragment : Fragment() {
                     .setMessage("Remove '${contact.name}'?")
                     .setPositiveButton("Delete") { _, _ ->
                         dbHelper.deleteContactGroup(contact.id)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         loadStudentContacts()
                     }
                     .setNegativeButton("Cancel", null)
@@ -429,6 +449,11 @@ class PortalFragment : Fragment() {
                     .setMessage("Remove '${contact.name}'?")
                     .setPositiveButton("Delete") { _, _ ->
                         dbHelper.deleteContactGroup(contact.id)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         loadWorkContacts()
                     }
                     .setNegativeButton("Cancel", null)
@@ -842,6 +867,11 @@ class PortalFragment : Fragment() {
                 onOrderClick = { order -> showOrderDetailsModal(order) },
                 onDeleteOrder = { order ->
                     db.deleteClientOrder(order.id)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                        "🗑️"
+                    )
                     setupWorkPortalView()
                 }
             )
@@ -926,6 +956,11 @@ class PortalFragment : Fragment() {
             .setPositiveButton("Delete") { _, _ ->
                 val db = DatabaseHelper.getInstance(requireContext())
                 db.deleteClientOrder(order.id)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    "🗑️"
+                )
                 setupWorkPortalView()
             }
             .setNegativeButton("Cancel", null)
@@ -1030,6 +1065,10 @@ class PortalFragment : Fragment() {
         view.findViewById<View>(R.id.btnSkipDeposit).setOnClickListener {
             depositDialog.dismiss()
             db.updateClientOrderStatus(order.id, "COMPLETED")
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+            )
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Order marked as completed without wallet deposit.")
             setupWorkPortalView()
         }
@@ -1158,6 +1197,11 @@ class PortalFragment : Fragment() {
                 withContext(Dispatchers.Main) {
                     dialog.dismiss()
                     if (isStudentContext) loadStudentContacts() else loadWorkContacts()
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                        "👤"
+                    )
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(activity, "Contact saved to Directory!")
                 }
             }
@@ -1327,6 +1371,11 @@ class PortalFragment : Fragment() {
                 withContext(Dispatchers.Main) {
                     dialog.dismiss()
                     if (isStudentContext) loadStudentContacts() else loadWorkContacts()
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                        "🔗"
+                    )
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(activity, "Community group link saved!")
                 }
             }
@@ -1800,6 +1849,11 @@ class PortalFragment : Fragment() {
                                         .show()
                                 } else {
                                     dbHelper.deleteAssessmentCategory(profileId, cat)
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                        activity,
+                                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                                        "🗑️"
+                                    )
                                     selectedAssessmentFilter = "ALL"
                                     assessmentAdapter.updateCategoryFilter("All")
                                     populateDynamicExamFilterChips()
@@ -1828,6 +1882,11 @@ class PortalFragment : Fragment() {
                             val newCat = inp.text.toString().trim()
                             if (newCat.isNotBlank()) {
                                 dbHelper.addAssessmentCategory(profileId, newCat)
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                    activity,
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                                    "🏷️"
+                                )
                                 selectedAssessmentFilter = newCat
                                 populateDynamicExamFilterChips()
                                 assessmentAdapter.updateCategoryFilter(newCat)

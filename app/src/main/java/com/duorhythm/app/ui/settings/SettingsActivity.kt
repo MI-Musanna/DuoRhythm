@@ -147,6 +147,11 @@ class SettingsActivity : AppCompatActivity() {
         updateBackupUI()
         loadSavedSnapshots()
         if (result.resultCode == Activity.RESULT_OK) {
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                this,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                "🗑️"
+            )
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Selected backup files removed from Downloads.")
         } else {
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Cleanup canceled — Downloads files kept.")
@@ -214,6 +219,11 @@ class SettingsActivity : AppCompatActivity() {
                 if (success) {
                     updateBackupUI()
                     loadSavedSnapshots()
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.schedulePending(
+                        this,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED,
+                        "💾"
+                    )
                     recreate()
                 }
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, message)
@@ -255,6 +265,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.duorhythm.app.ui.views.ConfettiOverlayView.consumePending(this)
         isHydratingUI = true
         refreshStartOfWeekUI()
         refreshAutoTrackAttendanceUI()
@@ -1003,6 +1014,11 @@ class SettingsActivity : AppCompatActivity() {
                     dbHelper.clearAllUserData()
                     getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
                         .edit().remove("cash_funds_usd").apply()
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        this,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING,
+                        "⚠️"
+                    )
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "All data has been reset")
                 }
                 .setNegativeButton("Cancel", null)
@@ -1650,6 +1666,11 @@ class SettingsActivity : AppCompatActivity() {
                     )
                     requestMediaStoreDeletePermission(permissionUris)
                 } else if (totalDeleted > 0) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        this,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                        "🗑️"
+                    )
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(
                         this,
                         "Cleaned up $totalDeleted old backup${if (totalDeleted == 1) "" else "s"}."
@@ -1758,6 +1779,11 @@ class SettingsActivity : AppCompatActivity() {
                                     is BackupSnapshotHelper.SnapshotDeleteResult.Deleted -> {
                                         updateBackupUI()
                                         loadSavedSnapshots()
+                                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                            this@SettingsActivity,
+                                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                                            "🗑️"
+                                        )
                                         com.duorhythm.app.ui.custom.DuoAlertBanner.show(this@SettingsActivity, "Snapshot deleted.")
                                     }
                                     is BackupSnapshotHelper.SnapshotDeleteResult.NeedsPermission -> {

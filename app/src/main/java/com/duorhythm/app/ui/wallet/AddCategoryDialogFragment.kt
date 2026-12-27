@@ -112,7 +112,14 @@ class AddCategoryDialogFragment : DialogFragment() {
             if (existing != null) {
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Category '$name' already exists")
             } else {
-                dbHelper.insertTransactionCategory(name, type, selectedColor, selectedIcon)
+                val newId = dbHelper.insertTransactionCategory(name, type, selectedColor, selectedIcon)
+                if (newId > 0L) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                        "🏷️"
+                    )
+                }
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Category '$name' added")
             }
 

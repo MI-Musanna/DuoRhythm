@@ -69,6 +69,14 @@ class ExportHistoryBottomSheet : BottomSheetDialogFragment() {
                     filesToDelete.forEach { f ->
                         if (f.delete()) deletedCount++
                     }
+                    if (deletedCount > 0) {
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️",
+                            targetWindow = dialog?.window
+                        )
+                    }
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Deleted $deletedCount files")
                     exitSelectionMode()
                     loadHistoryFiles()
@@ -154,6 +162,12 @@ class ExportHistoryBottomSheet : BottomSheetDialogFragment() {
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("DELETE") { _, _ ->
                 if (file.delete()) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                        "🗑️",
+                        targetWindow = dialog?.window
+                    )
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Deleted ${file.name}")
                     loadHistoryFiles()
                 } else {

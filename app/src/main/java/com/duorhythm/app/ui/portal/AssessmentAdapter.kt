@@ -205,12 +205,6 @@ class AssessmentAdapter(
 
             binding.btnToggleComplete.setOnClickListener {
                 val nextStatus = if (status == "DONE") "PENDING" else "DONE"
-                if (nextStatus == "DONE") {
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
-                        itemView.context,
-                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
-                    )
-                }
                 onToggleStatus?.invoke(item, nextStatus)
                 com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(context)
             }

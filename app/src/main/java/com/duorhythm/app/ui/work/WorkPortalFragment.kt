@@ -105,6 +105,11 @@ class WorkPortalFragment : Fragment() {
                     .setMessage("Remove '${contact.name}'?")
                     .setPositiveButton("Delete") { _, _ ->
                         DatabaseHelper.getInstance(requireContext()).deleteContactGroup(contact.id)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         loadWorkContacts()
                     }
                     .setNegativeButton("Cancel", null)
@@ -178,6 +183,11 @@ class WorkPortalFragment : Fragment() {
                 scope = "WORK_ONLY"
             )
             DatabaseHelper.getInstance(activity).insertContactGroup(item)
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "👤"
+            )
             dialog.dismiss()
             loadWorkContacts()
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(activity, "Contact saved to Directory!")
@@ -326,6 +336,11 @@ class WorkPortalFragment : Fragment() {
             .setPositiveButton("Delete") { _, _ ->
                 val db = DatabaseHelper.getInstance(requireContext())
                 db.deleteClientOrder(order.id)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    "🗑️"
+                )
                 loadOrdersAndStats()
             }
             .setNegativeButton("Cancel", null)
@@ -432,6 +447,10 @@ class WorkPortalFragment : Fragment() {
         view.findViewById<View>(R.id.btnSkipDeposit).setOnClickListener {
             depositDialog.dismiss()
             db.updateClientOrderStatus(order.id, "COMPLETED")
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
+            )
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Order marked as completed without wallet deposit.")
             loadOrdersAndStats()
         }

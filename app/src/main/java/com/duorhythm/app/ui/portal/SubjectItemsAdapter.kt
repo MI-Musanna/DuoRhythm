@@ -154,12 +154,6 @@ class SubjectItemsAdapter(
 
             binding.btnToggleComplete.setOnClickListener {
                 val nextStatus = if (item.status == "DONE") "PENDING" else "DONE"
-                if (nextStatus == "DONE" || nextStatus == "COMPLETED") {
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
-                        itemView.context,
-                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_COMPLETED
-                    )
-                }
                 onToggleStatus(item, nextStatus)
             }
 

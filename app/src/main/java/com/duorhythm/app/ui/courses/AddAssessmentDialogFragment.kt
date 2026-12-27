@@ -147,6 +147,12 @@ class AddAssessmentDialogFragment : DialogFragment() {
                             .setMessage("Delete category '$cat'?")
                             .setPositiveButton("Delete") { _, _ ->
                                 db.deleteAssessmentCategory(profileId, cat)
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                    activity,
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                                    "🗑️",
+                                    targetWindow = dialog?.window
+                                )
                                 populateCategories()
                             }
                             .setNegativeButton("Cancel", null)
@@ -183,6 +189,12 @@ class AddAssessmentDialogFragment : DialogFragment() {
                             val name = input.text.toString().trim()
                             if (name.isNotEmpty()) {
                                 db.addAssessmentCategory(profileId, name)
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                    activity,
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                                    "🏷️",
+                                    targetWindow = dialog?.window
+                                )
                                 selectedCategory = name
                                 activeChipCategory = name
                                 updateComposedAssessmentTitle()

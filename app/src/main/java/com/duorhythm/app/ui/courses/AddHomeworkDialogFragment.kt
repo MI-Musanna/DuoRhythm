@@ -215,6 +215,12 @@ class AddHomeworkDialogFragment : DialogFragment() {
                     val db = DatabaseHelper.getInstance(requireContext())
                     val profileId = ProfileManager.getActiveProfileId()
                     db.addAssessmentCategory(profileId, name)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                        "🏷️",
+                        targetWindow = dialog?.window
+                    )
                     selectedCategory = name
                     loadDynamicCategories()
                 }
@@ -260,6 +266,12 @@ class AddHomeworkDialogFragment : DialogFragment() {
                 val db = DatabaseHelper.getInstance(requireContext())
                 val profileId = ProfileManager.getActiveProfileId()
                 db.deleteAssessmentCategory(profileId, categoryName)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    "🗑️",
+                    targetWindow = dialog?.window
+                )
                 if (selectedCategory == categoryName) selectedCategory = ""
                 loadDynamicCategories()
             }

@@ -360,7 +360,7 @@ class AddRecordDialog(
             }
 
             val transferTitle = customTitle.ifBlank { "Transfer: ${fromBucket.name} ➔ ${toBucket.name}" }
-            dbHelper.executeTransfer(
+            val transferred = dbHelper.executeTransfer(
                 fromBucketId = fromBucket.id,
                 toBucketId = toBucket.id,
                 amount = enteredAmount,
@@ -369,6 +369,12 @@ class AddRecordDialog(
                 note = notes,
                 title = transferTitle
             )
+            if (transferred) {
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    context,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.TRANSFER
+                )
+            }
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Transfer completed successfully")
         } else {
             val accountName = dialogBinding.actvTxCard.text?.toString()?.trim().orEmpty()
@@ -394,6 +400,15 @@ class AddRecordDialog(
             )
             val newId = dbHelper.insertTransaction(tx)
             val savedTx = tx.copy(id = newId)
+
+            if (newId > 0L) {
+                val fxType = if (selectedType.name.equals("INCOME", ignoreCase = true)) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_IN
+                } else {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.MONEY_OUT
+                }
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(context, fxType)
+            }
 
             val prefs = context.getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
             if (chosenBucket != null) {

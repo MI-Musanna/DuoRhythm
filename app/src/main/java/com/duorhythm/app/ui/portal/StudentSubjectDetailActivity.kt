@@ -171,6 +171,11 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                     .setMessage("Remove '${item.title}'?")
                     .setPositiveButton("Delete") { _, _ ->
                         dbHelper.deleteSubjectWorkItem(item.id)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            this,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         ReminderManager.cancelExamReminder(this, item.id)
                         com.duorhythm.app.scheduler.AlarmSyncManager.resyncAll(this)
                         loadItems()
@@ -194,6 +199,11 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                         try {
                             File(material.filePath).delete()
                         } catch (_: Exception) {}
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            this,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         loadMaterials()
                         com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Document removed")
                     }
@@ -609,9 +619,10 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                 .setPositiveButton("Delete") { _, _ ->
                     val repo = com.duorhythm.app.data.repository.CourseRepository(this)
                     repo.deleteCourseCascadeSync(subject.id, subject.code, subject.profileId)
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.schedulePending(
                         this,
-                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                        "🗑️"
                     )
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Course and all related records deleted.")
                     finish()
@@ -804,6 +815,11 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                             .setPositiveButton("Delete") { _, _ ->
                                 purgeSubjectCategoryCompletely(courseId, categoryName)
                                 db.deleteAssessmentCategory(profileId, categoryName)
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                    this,
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                                    "🗑️"
+                                )
                                 activeCategoryFilter = "All"
                                 populateDynamicCourseCategoryFilters(courseId)
                                 filterCourseAssessments(courseId, "All")
@@ -866,6 +882,11 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                 if (name.isNotBlank()) {
                     val db = DatabaseHelper.getInstance(this)
                     db.addAssessmentCategory(profileId, name)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        this,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                        "🏷️"
+                    )
                     activeCategoryFilter = name
                     populateDynamicCourseCategoryFilters(courseId)
                     filterCourseAssessments(courseId, name)

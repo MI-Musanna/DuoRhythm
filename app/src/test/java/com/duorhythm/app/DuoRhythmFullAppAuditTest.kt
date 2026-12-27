@@ -3529,9 +3529,9 @@ class DuoRhythmFullAppAuditTest {
 
         // 5. Interactive switching between Stable (UP TO DATE) & Beta Preview (UPDATE READY)
         val newerBeta = UpdateManager.ReleaseInfo(
-            tagName = "v2.0.5-beta",
+            tagName = "v9.9.9-beta",
             isPrerelease = true,
-            downloadUrl = "https://github.com/MI-Musanna/DuoRhythm/releases/download/v2.0.5-beta/DuoRhythm-v2.0.5-beta.apk",
+            downloadUrl = "https://github.com/MI-Musanna/DuoRhythm/releases/download/v9.9.9-beta/DuoRhythm-v9.9.9-beta.apk",
             bodyText = "• Upcoming beta preview feature."
         )
         UpdateManager.setUpdateChannel(activity, UpdateManager.CHANNEL_STABLE)

@@ -201,6 +201,11 @@ class WalletBucketDetailActivity : AppCompatActivity() {
                     .setMessage("Remove '${tx.title}' (${currentSymbol}${String.format(Locale.US, "%.2f", tx.amount)})?")
                     .setPositiveButton("Delete") { _, _ ->
                         dbHelper.deleteTransaction(tx.id)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            this,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         val idx = allBucketTransactionsCache.indexOfFirst { it.id == tx.id }
                         if (idx != -1) {
                             allBucketTransactionsCache = allBucketTransactionsCache.filterNot { it.id == tx.id }
@@ -221,6 +226,7 @@ class WalletBucketDetailActivity : AppCompatActivity() {
         transactionsAdapter.currentAccountBalance = currentBucket?.balance ?: 0.0
         binding.rvBucketTransactions.layoutManager = LinearLayoutManager(this)
         binding.rvBucketTransactions.adapter = transactionsAdapter
+        binding.rvBucketTransactions.itemAnimator = com.duorhythm.app.util.SmoothGapCollapseAnimator()
         AnimationUtils.applySlideUpLayoutAnimation(binding.rvBucketTransactions)
     }
 
@@ -482,6 +488,11 @@ class WalletBucketDetailActivity : AppCompatActivity() {
             .setPositiveButton("Delete") { _, _ ->
                 dbHelper.deleteWalletBucket(bucket.id)
                 WalletDataSyncManager.notifyChanged()
+                com.duorhythm.app.ui.views.ConfettiOverlayView.schedulePending(
+                    this,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    "🗑️"
+                )
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Category deleted")
                 finish()
             }
@@ -1310,6 +1321,10 @@ class WalletBucketDetailActivity : AppCompatActivity() {
                     dialog.dismiss()
                     loadBucketData()
                     WalletDataSyncManager.notifyChanged()
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        this,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.TRANSFER
+                    )
                     val formatted = CurrencyUtils.formatRawCurrency(enteredAmount, currentSymbol)
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Transferred $formatted from ${fromBucket.name} to ${toBucket.name}")
                 } else {

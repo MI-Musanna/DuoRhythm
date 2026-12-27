@@ -172,7 +172,14 @@ class TransactionCategoryHelper(
         if (trimmed.isEmpty()) return
         val existing = dbHelper.getTransactionCategoryByName(trimmed)
         if (existing == null) {
-            dbHelper.insertTransactionCategory(trimmed, currentTxType)
+            val newId = dbHelper.insertTransactionCategory(trimmed, currentTxType)
+            if (newId > 0L) {
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    context,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "🏷️"
+                )
+            }
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Category '$trimmed' created")
         }
         loadCategoriesFromDb()
@@ -244,7 +251,14 @@ class TransactionCategoryHelper(
         // Persist dynamically if user typed in a custom category that doesn't exist yet
         val existing = dbHelper.getTransactionCategoryByName(clean)
         if (existing == null) {
-            dbHelper.insertTransactionCategory(clean, currentTxType)
+            val newId = dbHelper.insertTransactionCategory(clean, currentTxType)
+            if (newId > 0L) {
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    context,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "🏷️"
+                )
+            }
             loadCategoriesFromDb()
             adapter.updateCategories(categoriesList)
         }
@@ -274,6 +288,11 @@ class TransactionCategoryHelper(
             .setMessage("Are you sure you want to delete '${item.name}'? Existing transaction records will retain this category tag.")
             .setPositiveButton("Delete") { _, _ ->
                 dbHelper.deleteTransactionCategory(item.id)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    context,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    "🗑️"
+                )
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Category '${item.name}' deleted")
 
                 loadCategoriesFromDb()

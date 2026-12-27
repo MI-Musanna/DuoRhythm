@@ -65,6 +65,12 @@ class ManageClassTypesDialog(
                 },
                 onDelete = { typeToDelete ->
                     dbHelper.classTypeDao.deleteType(typeToDelete.id)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        context,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                        "🗑️",
+                        targetWindow = dialog.window
+                    )
                     reloadList()
                     onTypesChanged()
                 }
@@ -83,6 +89,12 @@ class ManageClassTypesDialog(
                     name = name,
                     isDefault = false
                 )
+            )
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                context,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                "🏷️",
+                targetWindow = dialog.window
             )
             binding.etNewClassType.setText("")
             reloadList()

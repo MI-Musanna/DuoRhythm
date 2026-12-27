@@ -152,6 +152,12 @@ class ManageTagsBottomSheet : BottomSheetDialogFragment() {
                     }
                 }
                 binding.etNewTag.setText("")
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "🏷️",
+                    targetWindow = dialog?.window
+                )
                 loadTags()
                 onTagsChangedListener?.invoke()
             }
@@ -283,6 +289,12 @@ class ManageTagsBottomSheet : BottomSheetDialogFragment() {
                 }
             }
             loadTags()
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                "🗑️",
+                targetWindow = dialog?.window
+            )
             onTagsChangedListener?.invoke()
         }
     }

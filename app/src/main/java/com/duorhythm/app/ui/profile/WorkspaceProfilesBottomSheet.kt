@@ -441,12 +441,20 @@ class WorkspaceProfilesBottomSheet : BottomSheetDialogFragment() {
                     ProfileManager.syncUserProfile(act, newSlot1)
                 }
                 ProfileRepository.refreshProfiles(act)
-                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(act, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.schedulePending(
+                    act,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    "🗑️"
+                )
                 DuoAlertBanner.info(act, "Workspace Slot 1 deleted. Promoted active workspace to Slot 1.")
             } else {
                 dbHelper.deleteAndResetProfileSlot(act, targetProfile.id)
                 ProfileRepository.refreshProfiles(act)
-                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(act, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.schedulePending(
+                    act,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    "🗑️"
+                )
                 DuoAlertBanner.info(act, "Workspace Slot ${targetProfile.slotNumber} deleted")
             }
 
@@ -514,13 +522,18 @@ class WorkspaceProfilesBottomSheet : BottomSheetDialogFragment() {
                 ProfileManager.setActiveProfileId(act, newId)
                 ProfileManager.syncUserProfile(act, newProfile.copy(id = newId))
                 ProfileRepository.refreshProfiles(act)
-                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(act, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED, "👤")
                 DuoAlertBanner.success(act, "Workspace created: $name")
                 dialog.dismiss()
                 dismiss()
                 if (onProfileSwitched != null) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(act, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED, "👤")
                     onProfileSwitched?.invoke()
                 } else {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.schedulePending(
+                        act,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                        "👤"
+                    )
                     act.recreate()
                 }
             } else {

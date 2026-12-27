@@ -95,6 +95,12 @@ object CategoryManagementDialog {
                         .setMessage("There are $linkedCount recorded transactions linked to '${item.name}'. Deleting it will reassign these records to 'Uncategorized'. Delete anyway?")
                         .setPositiveButton("Reassign & Delete") { _, _ ->
                             dbHelper.deleteCategoryAndReassignTransactions(item.id, item.name, "Uncategorized")
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                context,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                                "🗑️",
+                                targetWindow = dialog.window
+                            )
                             com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Deleted '${item.name}' and reassigned $linkedCount transactions to 'Uncategorized'")
                             refreshList()
                         }
@@ -106,6 +112,12 @@ object CategoryManagementDialog {
                         .setMessage("Are you sure you want to delete '${item.name}'?")
                         .setPositiveButton("Delete") { _, _ ->
                             dbHelper.deleteTransactionCategory(item.id)
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                context,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                                "🗑️",
+                                targetWindow = dialog.window
+                            )
                             com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Deleted '${item.name}'")
                             refreshList()
                         }
@@ -248,6 +260,13 @@ object CategoryManagementDialog {
                     onSaved?.invoke(existing)
                 } else {
                     val newId = dbHelper.insertTransactionCategory(name, type, selectedColor, selectedIcon)
+                    if (newId > 0L) {
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            context,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                            "🏷️"
+                        )
+                    }
                     com.duorhythm.app.ui.custom.DuoAlertBanner.show(context, "Category '$name' created")
                     val created = TransactionCategoryItem(
                         id = newId,

@@ -934,6 +934,11 @@ class WalletFragment : Fragment() {
                             if (ok) {
                                 WalletDataSyncManager.notifyChanged()
                                 com.duorhythm.app.widget.WidgetSyncHelper.refreshAllWidgets(appCtx)
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                    activity,
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING,
+                                    "↩️"
+                                )
                             }
                         }
                         .show()

@@ -365,7 +365,7 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
                     activity,
                     com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
                     "🤝",
-                    targetWindow = dialog?.window
+                    targetWindow = this@DuesDebtsBottomSheetDialog.dialog?.window
                 )
                 val typeLabel = if (selectedType == "LENT") "Lent due" else "Borrowed debt"
                 com.duorhythm.app.ui.custom.DuoAlertBanner.success(requireContext(), "Recorded $typeLabel for $personName")
@@ -393,6 +393,12 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
 
                 val reloaded = dbHelper.getDueDebtById(existing.id) ?: updatedItem
                 com.duorhythm.app.scheduler.DueDebtAlarmScheduler.scheduleDueDebtAlarm(requireContext(), reloaded)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                    "✏️",
+                    targetWindow = this@DuesDebtsBottomSheetDialog.dialog?.window
+                )
                 com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Updated record for $personName")
             }
 
@@ -537,6 +543,12 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
             com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_WALLET)
             loadData()
             WalletDataSyncManager.notifyChanged()
+            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                activity,
+                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                "🗑️",
+                targetWindow = this@DuesDebtsBottomSheetDialog.dialog?.window
+            )
             com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Record deleted")
         }
             .setNegativeButton("Cancel", null)

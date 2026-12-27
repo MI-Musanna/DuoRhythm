@@ -175,6 +175,11 @@ class TasksFragment : Fragment() {
                     .setPositiveButton("Delete") { _, _ ->
                         TaskAlarmScheduler.cancelTaskReminder(requireContext(), task.id)
                         dbHelper.deleteTask(task.id)
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                            activity,
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                            "🗑️"
+                        )
                         tasksAdapter.removeItemAnimated(task)
                         updateEmptyState()
                         view?.postDelayed({

@@ -179,6 +179,11 @@ class CreateWorkOrderDialogFragment : DialogFragment() {
         )
 
         db.insertClientOrder(order)
+        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+            activity,
+            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+            "📌"
+        )
         com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), if (editingOrderId > 0) "Order updated successfully!" else "Work order created!")
 
         onOrderSaved?.invoke()

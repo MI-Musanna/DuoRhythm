@@ -56,6 +56,7 @@ class ScheduleAssessmentDialog(
         val dbHelper = DatabaseHelper.getInstance(context)
         val profileId = ProfileManager.getActiveProfileId(context)
         val binding = DialogScheduleAssessmentBinding.inflate(LayoutInflater.from(context))
+        var outerDialogRef: androidx.appcompat.app.AlertDialog? = null
 
         val isEdit = existingItem != null
         if (isEdit) {
@@ -215,6 +216,12 @@ class ScheduleAssessmentDialog(
                             .setMessage("Delete '$cat' from assessment categories?")
                             .setPositiveButton("Delete") { _, _ ->
                                 dbHelper.deleteAssessmentCategory(profileId, cat)
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                    context,
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                                    "🗑️",
+                                    targetWindow = outerDialogRef?.window
+                                )
                                 populateCategoryChips()
                             }
                             .setNegativeButton("Cancel", null)
@@ -240,6 +247,12 @@ class ScheduleAssessmentDialog(
                             val text = input.text.toString().trim()
                             if (text.isNotEmpty()) {
                                 dbHelper.addAssessmentCategory(profileId, text)
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                    context,
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                                    "🏷️",
+                                    targetWindow = outerDialogRef?.window
+                                )
                                 selectedCategory = text
                                 activeChipCategory = text
                                 updateComposedAssessmentTitle()
@@ -304,6 +317,12 @@ class ScheduleAssessmentDialog(
                                         name = customName,
                                         isDefault = false
                                     )
+                                )
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                    context,
+                                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_CREATED,
+                                    "🏷️",
+                                    targetWindow = outerDialogRef?.window
                                 )
                                 types.add(types.size - 1, customName)
                                 typeAdapter.notifyDataSetChanged()
@@ -563,6 +582,7 @@ class ScheduleAssessmentDialog(
         val dialog = MaterialAlertDialogBuilder(context)
             .setView(binding.root)
             .create()
+        outerDialogRef = dialog
 
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
 

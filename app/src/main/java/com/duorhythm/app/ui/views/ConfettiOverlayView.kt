@@ -15,6 +15,7 @@ import android.view.animation.LinearInterpolator
 import com.duorhythm.app.data.local.pref.AppSettings
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -30,14 +31,24 @@ class ConfettiOverlayView(context: Context) : View(context) {
         val isMuted: Boolean,
         val particleCount: Int,
         val durationMs: Long,
+        val emojiRatio: Int,
+        val emojiMinDp: Float,
+        val emojiMaxDp: Float,
+        val maxAlpha: Int,
+        val fadeStart: Float,
         val defaultEmojis: List<String>,
         val palette: IntArray
     ) {
         MONEY_IN(
             isCelebratory = true,
             isMuted = false,
-            particleCount = 32,
-            durationMs = 1100L,
+            particleCount = 34,
+            durationMs = 1900L,
+            emojiRatio = 2,
+            emojiMinDp = 22f,
+            emojiMaxDp = 28f,
+            maxAlpha = 255,
+            fadeStart = 0.65f,
             defaultEmojis = listOf("💰", "💵", "✨"),
             palette = intArrayOf(
                 Color.parseColor("#38BDF8"),
@@ -48,20 +59,30 @@ class ConfettiOverlayView(context: Context) : View(context) {
         MONEY_OUT(
             isCelebratory = false,
             isMuted = false,
-            particleCount = 14,
-            durationMs = 750L,
+            particleCount = 18,
+            durationMs = 1400L,
+            emojiRatio = 2,
+            emojiMinDp = 21f,
+            emojiMaxDp = 27f,
+            maxAlpha = 235,
+            fadeStart = 0.60f,
             defaultEmojis = listOf("💸", "🪙"),
             palette = intArrayOf(
                 Color.parseColor("#D97706"),
-                Color.parseColor("#64748B"),
-                Color.parseColor("#94A3B8")
+                Color.parseColor("#94A3B8"),
+                Color.parseColor("#CBD5E1")
             )
         ),
         TRANSFER(
             isCelebratory = false,
             isMuted = false,
-            particleCount = 12,
-            durationMs = 650L,
+            particleCount = 16,
+            durationMs = 1350L,
+            emojiRatio = 2,
+            emojiMinDp = 21f,
+            emojiMaxDp = 27f,
+            maxAlpha = 240,
+            fadeStart = 0.60f,
             defaultEmojis = listOf("🔁", "➡️"),
             palette = intArrayOf(
                 Color.parseColor("#38BDF8"),
@@ -71,8 +92,13 @@ class ConfettiOverlayView(context: Context) : View(context) {
         ITEM_CREATED(
             isCelebratory = false,
             isMuted = false,
-            particleCount = 14,
-            durationMs = 700L,
+            particleCount = 18,
+            durationMs = 1350L,
+            emojiRatio = 2,
+            emojiMinDp = 21f,
+            emojiMaxDp = 27f,
+            maxAlpha = 245,
+            fadeStart = 0.60f,
             defaultEmojis = listOf("✨", "📌"),
             palette = intArrayOf(
                 Color.parseColor("#38BDF8"),
@@ -83,8 +109,13 @@ class ConfettiOverlayView(context: Context) : View(context) {
         ITEM_COMPLETED(
             isCelebratory = true,
             isMuted = false,
-            particleCount = 36,
-            durationMs = 1200L,
+            particleCount = 38,
+            durationMs = 2000L,
+            emojiRatio = 2,
+            emojiMinDp = 22f,
+            emojiMaxDp = 28f,
+            maxAlpha = 255,
+            fadeStart = 0.65f,
             defaultEmojis = listOf("🎉", "✅", "⭐"),
             palette = intArrayOf(
                 Color.parseColor("#10B981"),
@@ -96,19 +127,29 @@ class ConfettiOverlayView(context: Context) : View(context) {
         ITEM_REMOVED(
             isCelebratory = false,
             isMuted = true,
-            particleCount = 10,
-            durationMs = 500L,
+            particleCount = 14,
+            durationMs = 1200L,
+            emojiRatio = 2,
+            emojiMinDp = 22f,
+            emojiMaxDp = 28f,
+            maxAlpha = 225,
+            fadeStart = 0.58f,
             defaultEmojis = listOf("🗑️"),
             palette = intArrayOf(
-                Color.parseColor("#94A3B8"),
-                Color.parseColor("#64748B")
+                Color.parseColor("#CBD5E1"),
+                Color.parseColor("#94A3B8")
             )
         ),
         WARNING(
             isCelebratory = false,
             isMuted = true,
-            particleCount = 10,
-            durationMs = 480L,
+            particleCount = 14,
+            durationMs = 1250L,
+            emojiRatio = 2,
+            emojiMinDp = 22f,
+            emojiMaxDp = 28f,
+            maxAlpha = 235,
+            fadeStart = 0.58f,
             defaultEmojis = listOf("⚠️"),
             palette = intArrayOf(
                 Color.parseColor("#F59E0B"),
@@ -128,7 +169,7 @@ class ConfettiOverlayView(context: Context) : View(context) {
         val vRot: Float,
         val isCircle: Boolean,
         val emoji: String?,
-        val emojiScale: Float,
+        val emojiSizePx: Float,
         val maxAlpha: Int
     )
 
@@ -136,12 +177,16 @@ class ConfettiOverlayView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 18f * density
+        textSize = 24f * density
     }
     private val particles = mutableListOf<Particle>()
     private var animator: ValueAnimator? = null
     private var currentAlpha = 255
     private var activeType: EffectType = EffectType.ITEM_COMPLETED
+    private var lastFrameNs = 0L
+
+    var effectType: EffectType = EffectType.ITEM_COMPLETED
+        private set
 
     init {
         isClickable = false
@@ -156,6 +201,7 @@ class ConfettiOverlayView(context: Context) : View(context) {
         emojiOverride: String? = null
     ) {
         activeType = type
+        effectType = type
         particles.clear()
         val count = type.particleCount
         val emojiChoices = if (!emojiOverride.isNullOrBlank()) {
@@ -163,23 +209,18 @@ class ConfettiOverlayView(context: Context) : View(context) {
         } else {
             type.defaultEmojis
         }
-        val emojiRatio = when (type) {
-            EffectType.ITEM_REMOVED -> 0
-            EffectType.WARNING -> 0
-            EffectType.MONEY_IN, EffectType.ITEM_COMPLETED -> 4
-            else -> 3
-        }
+        val emojiRatio = type.emojiRatio
         val gravity = when (type) {
-            EffectType.MONEY_IN, EffectType.ITEM_COMPLETED -> 0.38f * density
-            EffectType.MONEY_OUT -> 0.16f * density
+            EffectType.MONEY_IN, EffectType.ITEM_COMPLETED -> 0.14f * density
+            EffectType.MONEY_OUT -> 0.06f * density
             EffectType.TRANSFER -> 0.0f
-            EffectType.ITEM_CREATED -> 0.20f * density
-            EffectType.ITEM_REMOVED -> 0.12f * density
-            EffectType.WARNING -> 0.05f * density
+            EffectType.ITEM_CREATED -> 0.07f * density
+            EffectType.ITEM_REMOVED -> 0.03f * density
+            EffectType.WARNING -> 0.01f * density
         }
         val drag = when (type) {
-            EffectType.TRANSFER -> 0.965f
-            EffectType.ITEM_REMOVED, EffectType.WARNING -> 0.94f
+            EffectType.TRANSFER -> 0.975f
+            EffectType.ITEM_REMOVED, EffectType.WARNING -> 0.965f
             else -> 0.985f
         }
 
@@ -188,56 +229,53 @@ class ConfettiOverlayView(context: Context) : View(context) {
             var vy: Float
             var startX = originX
             var startY = originY
-            var maxAlpha = 255
-            var size = Random.nextFloat() * (4f * density) + (3.5f * density)
+            val maxAlpha = type.maxAlpha
+            var size = Random.nextFloat() * (3.6f * density) + (3.4f * density)
 
             when (type) {
                 EffectType.MONEY_IN, EffectType.ITEM_COMPLETED -> {
-                    val angle = Random.nextDouble(-Math.PI * 0.90, -Math.PI * 0.10)
-                    val speed = Random.nextFloat() * (10.5f * density) + (5.2f * density)
-                    startX += Random.nextFloat() * (28f * density) - (14f * density)
+                    val angle = Random.nextDouble(-Math.PI * 0.88, -Math.PI * 0.12)
+                    val speed = Random.nextFloat() * (4.6f * density) + (3.0f * density)
+                    startX += Random.nextFloat() * (36f * density) - (18f * density)
+                    startY += (18f * density)
                     vx = (cos(angle) * speed).toFloat()
                     vy = (sin(angle) * speed).toFloat()
                 }
                 EffectType.MONEY_OUT -> {
-                    val spreadX = Random.nextFloat() * (44f * density) - (22f * density)
+                    val spreadX = Random.nextFloat() * (56f * density) - (28f * density)
                     startX += spreadX
-                    startY -= (18f * density)
-                    vx = Random.nextFloat() * (3.2f * density) - (1.6f * density)
-                    vy = Random.nextFloat() * (3.0f * density) + (2.0f * density)
-                    maxAlpha = 215
-                    size = Random.nextFloat() * (3.0f * density) + (2.8f * density)
+                    startY -= (26f * density)
+                    vx = Random.nextFloat() * (2.2f * density) - (1.1f * density)
+                    vy = Random.nextFloat() * (1.8f * density) + (1.2f * density)
+                    size = Random.nextFloat() * (3.0f * density) + (3.0f * density)
                 }
                 EffectType.TRANSFER -> {
-                    startX -= (48f * density)
-                    startY += Random.nextFloat() * (28f * density) - (14f * density)
-                    vx = Random.nextFloat() * (5.0f * density) + (5.2f * density)
-                    vy = Random.nextFloat() * (1.8f * density) - (0.9f * density)
-                    maxAlpha = 230
-                    size = Random.nextFloat() * (3.0f * density) + (2.6f * density)
+                    startX -= (68f * density)
+                    startY += Random.nextFloat() * (44f * density) - (22f * density)
+                    vx = Random.nextFloat() * (2.0f * density) + (2.4f * density)
+                    vy = Random.nextFloat() * (0.9f * density) - (0.45f * density)
+                    size = Random.nextFloat() * (3.0f * density) + (2.8f * density)
                 }
                 EffectType.ITEM_CREATED -> {
                     val angle = Random.nextDouble(-Math.PI, Math.PI)
-                    val speed = Random.nextFloat() * (5.8f * density) + (2.8f * density)
+                    val speed = Random.nextFloat() * (3.0f * density) + (1.8f * density)
                     vx = (cos(angle) * speed).toFloat()
-                    vy = (sin(angle) * speed).toFloat() - (1.5f * density)
-                    maxAlpha = 235
-                    size = Random.nextFloat() * (3.2f * density) + (2.8f * density)
+                    vy = (sin(angle) * speed).toFloat() - (0.7f * density)
+                    size = Random.nextFloat() * (3.2f * density) + (3.0f * density)
                 }
                 EffectType.ITEM_REMOVED -> {
-                    startX += Random.nextFloat() * (36f * density) - (18f * density)
-                    vx = Random.nextFloat() * (1.8f * density) - (0.9f * density)
-                    vy = Random.nextFloat() * (1.8f * density) + (1.0f * density)
-                    maxAlpha = 140
-                    size = Random.nextFloat() * (2.6f * density) + (2.2f * density)
+                    startX += Random.nextFloat() * (72f * density) - (36f * density)
+                    startY -= (18f * density)
+                    vx = Random.nextFloat() * (1.4f * density) - (0.7f * density)
+                    vy = Random.nextFloat() * (1.1f * density) + (0.65f * density)
+                    size = Random.nextFloat() * (2.8f * density) + (3.0f * density)
                 }
                 EffectType.WARNING -> {
                     val angle = Random.nextDouble(-Math.PI, Math.PI)
-                    val speed = Random.nextFloat() * (2.6f * density) + (1.4f * density)
+                    val speed = Random.nextFloat() * (1.7f * density) + (0.9f * density)
                     vx = (cos(angle) * speed).toFloat()
                     vy = (sin(angle) * speed).toFloat()
-                    maxAlpha = 175
-                    size = Random.nextFloat() * (2.8f * density) + (2.4f * density)
+                    size = Random.nextFloat() * (2.8f * density) + (3.0f * density)
                 }
             }
 
@@ -248,6 +286,7 @@ class ConfettiOverlayView(context: Context) : View(context) {
             } else {
                 null
             }
+            val emojiDp = type.emojiMinDp + Random.nextFloat() * (type.emojiMaxDp - type.emojiMinDp)
 
             particles.add(
                 Particle(
@@ -258,33 +297,39 @@ class ConfettiOverlayView(context: Context) : View(context) {
                     size = size,
                     color = type.palette[i % type.palette.size],
                     rotation = Random.nextFloat() * 360f,
-                    vRot = if (type.isMuted) 0f else Random.nextFloat() * 12f - 6f,
+                    vRot = if (type.isMuted) 0f else Random.nextFloat() * 8f - 4f,
                     isCircle = type.isMuted || type == EffectType.MONEY_OUT || (i % 2 == 0),
                     emoji = chosenEmoji,
-                    emojiScale = 0.85f + Random.nextFloat() * 0.35f,
+                    emojiSizePx = emojiDp * density,
                     maxAlpha = maxAlpha
                 )
             )
         }
 
-        val fadeStart = if (type.isMuted) 0.35f else 0.65f
+        val fadeStart = type.fadeStart
+        lastFrameNs = System.nanoTime()
         animator?.cancel()
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = type.durationMs
             interpolator = LinearInterpolator()
             addUpdateListener { anim ->
+                val nowNs = System.nanoTime()
+                val dtScale = computeDtScale(nowNs - lastFrameNs)
+                lastFrameNs = nowNs
+
                 val frac = anim.animatedFraction
                 currentAlpha = if (frac > fadeStart) {
                     (((1f - frac) / (1f - fadeStart)) * 255f).toInt().coerceIn(0, 255)
                 } else {
                     255
                 }
+                val dragFactor = drag.toDouble().pow(dtScale.toDouble()).toFloat()
                 for (p in particles) {
-                    p.x += p.vx
-                    p.y += p.vy
-                    p.vy += gravity
-                    p.vx *= drag
-                    p.rotation += p.vRot
+                    p.x += p.vx * dtScale
+                    p.y += p.vy * dtScale
+                    p.vy += gravity * dtScale
+                    p.vx *= dragFactor
+                    p.rotation += p.vRot * dtScale
                 }
                 invalidate()
                 if (frac >= 1f) {
@@ -304,11 +349,11 @@ class ConfettiOverlayView(context: Context) : View(context) {
 
             if (p.emoji != null) {
                 textPaint.alpha = effectiveAlpha
-                textPaint.textSize = (18f * density) * p.emojiScale
+                textPaint.textSize = p.emojiSizePx
                 canvas.save()
                 canvas.translate(p.x, p.y)
                 if (!activeType.isMuted && activeType != EffectType.TRANSFER) {
-                    canvas.rotate(p.rotation * 0.25f)
+                    canvas.rotate(p.rotation * 0.18f)
                 }
                 try {
                     canvas.drawText(p.emoji, 0f, textPaint.textSize * 0.35f, textPaint)
@@ -342,6 +387,13 @@ class ConfettiOverlayView(context: Context) : View(context) {
 
     companion object {
         private const val DEBOUNCE_MS = 300L
+        private const val MAX_CONCURRENT_OVERLAYS = 3
+        private const val PENDING_EXPIRY_MS = 5000L
+        private const val KEY_PENDING_TYPE = "pending_fx_type"
+        private const val KEY_PENDING_EMOJI = "pending_fx_emoji"
+        private const val KEY_PENDING_TIME = "pending_fx_time_ms"
+        private const val REFERENCE_FRAME_NS = 16_666_667f
+
         private val lastEmitByType = ConcurrentHashMap<EffectType, Long>()
         @Volatile
         private var lastBurstTime = 0L
@@ -352,6 +404,61 @@ class ConfettiOverlayView(context: Context) : View(context) {
         }
 
         internal fun getLastBurstTimeForTesting(): Long = lastBurstTime
+
+        internal fun computeDtScale(elapsedNs: Long): Float {
+            return (elapsedNs / REFERENCE_FRAME_NS).coerceIn(0.25f, 3.0f)
+        }
+
+        fun schedulePending(
+            context: Context?,
+            type: EffectType,
+            emojiOverride: String? = null,
+            nowMs: Long = System.currentTimeMillis()
+        ) {
+            val ctx = context?.applicationContext ?: context ?: return
+            try {
+                ctx.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_PENDING_TYPE, type.name)
+                    .putString(KEY_PENDING_EMOJI, emojiOverride)
+                    .putLong(KEY_PENDING_TIME, nowMs)
+                    .commit()
+            } catch (_: Throwable) {
+            }
+        }
+
+        internal fun takePendingForTesting(
+            context: Context,
+            nowMs: Long = System.currentTimeMillis()
+        ): Pair<EffectType, String?>? {
+            val prefs = context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
+            val typeName = prefs.getString(KEY_PENDING_TYPE, null) ?: return null
+            val emoji = prefs.getString(KEY_PENDING_EMOJI, null)
+            val timeMs = prefs.getLong(KEY_PENDING_TIME, 0L)
+            prefs.edit()
+                .remove(KEY_PENDING_TYPE)
+                .remove(KEY_PENDING_EMOJI)
+                .remove(KEY_PENDING_TIME)
+                .commit()
+            if (nowMs - timeMs > PENDING_EXPIRY_MS || nowMs < timeMs) return null
+            val type = try {
+                EffectType.valueOf(typeName)
+            } catch (_: Exception) {
+                return null
+            }
+            return type to emoji
+        }
+
+        fun consumePending(activity: Activity?): Boolean {
+            val act = activity ?: return false
+            if (act.isFinishing || act.isDestroyed) return false
+            val pending = try {
+                takePendingForTesting(act)
+            } catch (_: Throwable) {
+                null
+            } ?: return false
+            return emit(act, pending.first, pending.second, targetWindow = null)
+        }
 
         fun shouldEmit(context: Context?): Boolean {
             val ctx = context ?: return false
@@ -399,12 +506,24 @@ class ConfettiOverlayView(context: Context) : View(context) {
             act.runOnUiThread {
                 try {
                     if (act.isFinishing || act.isDestroyed) return@runOnUiThread
+                    // Only replace prior overlays of the SAME effectType so distinct rapid effects layer cleanly
                     for (i in decor.childCount - 1 downTo 0) {
                         val child = decor.getChildAt(i)
-                        if (child is ConfettiOverlayView) {
+                        if (child is ConfettiOverlayView && child.effectType == type) {
                             decor.removeViewAt(i)
                         }
                     }
+                    // Cap total concurrent overlays at MAX_CONCURRENT_OVERLAYS (drop oldest)
+                    val existingOverlays = mutableListOf<ConfettiOverlayView>()
+                    for (i in 0 until decor.childCount) {
+                        val child = decor.getChildAt(i)
+                        if (child is ConfettiOverlayView) existingOverlays.add(child)
+                    }
+                    while (existingOverlays.size >= MAX_CONCURRENT_OVERLAYS) {
+                        val oldest = existingOverlays.removeAt(0)
+                        decor.removeView(oldest)
+                    }
+
                     val overlay = ConfettiOverlayView(act).apply {
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
