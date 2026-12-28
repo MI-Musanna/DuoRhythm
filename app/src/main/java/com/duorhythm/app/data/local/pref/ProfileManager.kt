@@ -68,21 +68,30 @@ object ProfileManager {
         getPrefs(context).edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
     }
 
-    fun createInitialProfile(context: Context, name: String, password: String, avatarUri: String = ""): Long {
+    fun createInitialProfile(
+        context: Context,
+        name: String,
+        password: String,
+        avatarUri: String = "",
+        email: String = "",
+        institution: String = "",
+        department: String = "",
+        semester: String = ""
+    ): Long {
         val dbHelper = com.duorhythm.app.data.local.db.DatabaseHelper.getInstance(context)
         val existingSlot1 = dbHelper.profileDao.getProfileBySlot(1)
         val passwordHash = if (password.isNotBlank()) hashPassword(password) else ""
         val profile = ProfileEntity(
             id = existingSlot1?.id ?: 0L,
             slotNumber = 1,
-            name = name.ifBlank { "Scholar" },
-            email = "",
+            name = name.trim().ifBlank { "Scholar" },
+            email = email.trim(),
             passwordHash = passwordHash,
-            institution = "",
-            department = "",
-            semester = "",
+            institution = institution.trim(),
+            department = department.trim(),
+            semester = semester.trim(),
             avatarUri = avatarUri.ifBlank { null } ?: existingSlot1?.avatarUri,
-            rememberEmail = false
+            rememberEmail = email.trim().isNotEmpty()
         )
         val id = if (existingSlot1 != null) {
             dbHelper.profileDao.updateProfile(profile)

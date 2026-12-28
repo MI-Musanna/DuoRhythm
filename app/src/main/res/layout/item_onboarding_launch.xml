@@ -132,6 +132,7 @@
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:text="★ Star on GitHub"
+                        android:textAllCaps="false"
                         android:textColor="@color/primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
@@ -148,7 +149,8 @@
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="CONTACT"
+                        android:text="Contact"
+                        android:textAllCaps="false"
                         android:textColor="@color/primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
@@ -156,6 +158,23 @@
                         app:strokeColor="@color/primary"
                         app:strokeWidth="1dp" />
                 </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReportBug"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="10dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Report a Bug"
+                    android:textAllCaps="false"
+                    android:textColor="#F87171"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="10dp"
+                    app:strokeColor="#F87171"
+                    app:strokeWidth="1dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

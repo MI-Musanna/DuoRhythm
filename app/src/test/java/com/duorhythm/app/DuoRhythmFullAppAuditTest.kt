@@ -1312,7 +1312,7 @@ class DuoRhythmFullAppAuditTest {
 
         val vOnboardingItem = inflater.inflate(R.layout.item_onboarding_profile, null)
         val etOnboardingPass = vOnboardingItem.findViewById<android.widget.EditText>(R.id.etOnboardingPassword)
-        assertEquals("Create profile password (min 4 characters)", etOnboardingPass.hint?.toString())
+        assertEquals("Leave blank or min 4 characters", etOnboardingPass.hint?.toString())
 
         com.duorhythm.app.ui.custom.DuoAlertBanner.resetForTesting()
         val createDialog = com.duorhythm.app.ui.profile.CreateProfileDialog(activity, 2)
