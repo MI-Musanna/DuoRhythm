@@ -61,6 +61,7 @@ class PortalFragment : Fragment() {
     }
     private lateinit var dbHelper: DatabaseHelper
     private lateinit var studentSubjectsAdapter: StudentSubjectsAdapter
+    private val inFlightDeleteSubjectIds = mutableSetOf<Long>()
     private lateinit var workOrdersAdapter: WorkOrdersAdapter
     private lateinit var unifiedAssessmentsAdapter: AssessmentAdapter
     val coursesAdapter: StudentSubjectsAdapter get() = studentSubjectsAdapter
@@ -281,14 +282,34 @@ class PortalFragment : Fragment() {
                     .setTitle("Delete Subject")
                     .setMessage("Remove '${subject.name}' and all associated routine classes, exams, attendance records, and syllabus materials?")
                     .setPositiveButton("Delete") { _, _ ->
-                        val repo = com.duorhythm.app.data.repository.CourseRepository(requireContext())
-                        repo.deleteCourseCascadeSync(subject.id, subject.code, subject.profileId)
-                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
-                            activity,
-                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
-                            "🗑️"
-                        )
-                        loadStudentData()
+                        if (!inFlightDeleteSubjectIds.add(subject.id)) return@setPositiveButton
+                        try {
+                            val ctx = context ?: return@setPositiveButton
+                            val repo = com.duorhythm.app.data.repository.CourseRepository(ctx)
+                            repo.deleteCourseCascadeSync(subject.id, subject.code, subject.profileId)
+                            studentSubjectsAdapter.removeByIdAnimated(subject.id)
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                activity,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                                "🗑️"
+                            )
+                            if (_binding != null && isAdded) {
+                                val rv = binding.rvEnrolledCourses
+                                rv.post {
+                                    if (_binding == null || !isAdded) return@post
+                                    val animator = rv.itemAnimator
+                                    if (animator != null) {
+                                        animator.isRunning {
+                                            if (_binding != null && isAdded) loadStudentData()
+                                        }
+                                    } else {
+                                        loadStudentData()
+                                    }
+                                }
+                            }
+                        } finally {
+                            inFlightDeleteSubjectIds.remove(subject.id)
+                        }
                     }
                     .setNegativeButton("Cancel", null)
                     .show()

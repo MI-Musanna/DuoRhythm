@@ -49,6 +49,7 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
 
     private lateinit var dbHelper: DatabaseHelper
     private lateinit var adapter: DuesDebtsAdapter
+    private val inFlightDeleteIds = mutableSetOf<Long>()
 
     private var currentSymbol = "৳"
     private var currentCurrency = "BDT"
@@ -109,6 +110,7 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
         )
         binding.rvDuesDebts.layoutManager = LinearLayoutManager(requireContext())
         binding.rvDuesDebts.adapter = adapter
+        binding.rvDuesDebts.itemAnimator = com.duorhythm.app.util.SmoothGapCollapseAnimator()
     }
 
     private fun setupListeners() {
@@ -537,19 +539,45 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
         }
 
         builder.setPositiveButton("Delete") { _, _ ->
-            val revertTx = revertCheckBox?.isChecked ?: false
-            dbHelper.deleteDueDebt(item.id, revertWalletTx = revertTx)
-            com.duorhythm.app.scheduler.DueDebtAlarmScheduler.cancelDueDebtAlarm(requireContext(), item.id)
-            com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_WALLET)
-            loadData()
-            WalletDataSyncManager.notifyChanged()
-            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
-                activity,
-                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
-                "🗑️",
-                targetWindow = this@DuesDebtsBottomSheetDialog.dialog?.window
-            )
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Record deleted")
+            if (!inFlightDeleteIds.add(item.id)) return@setPositiveButton
+            try {
+                val ctx = context ?: return@setPositiveButton
+                val appCtx = ctx.applicationContext
+                val revertTx = revertCheckBox?.isChecked ?: false
+                dbHelper.deleteDueDebt(item.id, revertWalletTx = revertTx)
+                com.duorhythm.app.scheduler.DueDebtAlarmScheduler.cancelDueDebtAlarm(appCtx, item.id)
+                com.duorhythm.app.MainActivity.notifyBadgeDataChanged(com.duorhythm.app.ui.common.MainPagerAdapter.INDEX_WALLET)
+                adapter.removeByIdAnimated(item.id)
+                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                    activity,
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                    "🗑️",
+                    targetWindow = this@DuesDebtsBottomSheetDialog.dialog?.window
+                )
+                com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Record deleted")
+                if (_binding != null && isAdded) {
+                    val rv = binding.rvDuesDebts
+                    rv.post {
+                        if (_binding == null || !isAdded) return@post
+                        val animator = rv.itemAnimator
+                        if (animator != null) {
+                            animator.isRunning {
+                                if (_binding != null && isAdded) {
+                                    loadData()
+                                    WalletDataSyncManager.notifyChanged()
+                                }
+                            }
+                        } else {
+                            loadData()
+                            WalletDataSyncManager.notifyChanged()
+                        }
+                    }
+                } else {
+                    WalletDataSyncManager.notifyChanged()
+                }
+            } finally {
+                inFlightDeleteIds.remove(item.id)
+            }
         }
             .setNegativeButton("Cancel", null)
             .show()

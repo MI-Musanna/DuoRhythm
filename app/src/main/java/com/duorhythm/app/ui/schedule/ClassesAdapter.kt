@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.duorhythm.app.data.model.ClassScheduleItem
 import com.duorhythm.app.databinding.ItemClassScheduleBinding
@@ -21,20 +22,41 @@ class ClassesAdapter(
     val classesList = classes.toMutableList()
     private var suppressedClassIds: Set<Long> = emptySet()
 
+    init {
+        setHasStableIds(true)
+    }
+
+    override fun getItemId(position: Int): Long {
+        return if (position in classesList.indices) classesList[position].id else RecyclerView.NO_ID
+    }
+
     fun updateList(
         newClasses: List<ClassScheduleItem>,
         dayOfWeek: Int,
         newSuppressedClassIds: Set<Long> = emptySet()
     ) {
+        val metaChanged = (dayOfWeek != selectedDayOfWeek || newSuppressedClassIds != suppressedClassIds)
+        val oldList = classesList.toList()
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldList.size
+            override fun getNewListSize(): Int = newClasses.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldList[oldItemPosition].id == newClasses[newItemPosition].id
+            }
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return !metaChanged && oldList[oldItemPosition] == newClasses[newItemPosition]
+            }
+        })
         classes = newClasses
         classesList.clear()
         classesList.addAll(newClasses)
         selectedDayOfWeek = dayOfWeek
         suppressedClassIds = newSuppressedClassIds
-        notifyDataSetChanged()
+        diff.dispatchUpdatesTo(this)
     }
 
     fun onItemMove(fromPosition: Int, toPosition: Int) {
+        if (fromPosition !in classesList.indices || toPosition !in classesList.indices) return
         if (fromPosition < toPosition) {
             for (i in fromPosition until toPosition) {
                 java.util.Collections.swap(classesList, i, i + 1)
@@ -44,6 +66,7 @@ class ClassesAdapter(
                 java.util.Collections.swap(classesList, i, i - 1)
             }
         }
+        classes = classesList.toList()
         notifyItemMoved(fromPosition, toPosition)
     }
 
@@ -54,7 +77,6 @@ class ClassesAdapter(
 
     override fun onBindViewHolder(holder: ClassViewHolder, position: Int) {
         holder.bind(classesList[position])
-        AnimationUtils.animateItemEntry(holder.itemView, position)
     }
 
     override fun getItemCount(): Int = classesList.size
@@ -62,9 +84,18 @@ class ClassesAdapter(
     fun removeItemAnimated(position: Int) {
         if (position in 0 until classesList.size) {
             classesList.removeAt(position)
+            classes = classesList.toList()
             notifyItemRemoved(position)
-            notifyItemRangeChanged(position, classesList.size - position)
         }
+    }
+
+    fun removeByIdAnimated(id: Long): Boolean {
+        val idx = classesList.indexOfFirst { it.id == id }
+        if (idx >= 0) {
+            removeItemAnimated(idx)
+            return true
+        }
+        return false
     }
 
     inner class ClassViewHolder(private val binding: ItemClassScheduleBinding) :
@@ -178,17 +209,22 @@ class ClassesAdapter(
             }
 
             binding.btnDeleteClass.setOnClickListener {
-                onDeleteClick(item)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in classesList.indices) {
+                    onDeleteClick(classesList[pos])
+                }
             }
             binding.root.setOnClickListener {
-                onItemClick?.invoke(item)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in classesList.indices) {
+                    onItemClick?.invoke(classesList[pos])
+                }
             }
             AnimationUtils.attachTactileFeedback(binding.btnDeleteClass)
         }
 
         private fun isNextUpcomingClass(nowMinutes: Int, thisStartMinutes: Int): Boolean {
             if (thisStartMinutes <= nowMinutes) return false
-            // Check if any other active (non-suppressed) class starts earlier than this one but still in future
             for (other in classes) {
                 if (other.id in suppressedClassIds) continue
                 val pair = ReminderManager.parseTimeString(other.startTime) ?: continue

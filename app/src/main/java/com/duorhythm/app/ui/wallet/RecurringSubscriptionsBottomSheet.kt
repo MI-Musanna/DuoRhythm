@@ -49,6 +49,7 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
     private var pendingExternalUndo: Triple<Long, Long, String>? = null
     private var activeUndoSnackbar: Snackbar? = null
     private var isHandingOffUndo = false
+    private var isAnimatingDelete = false
 
     var onDataChangedListener: (() -> Unit)? = null
     var onPendingUndoOnDismiss: ((subId: Long, profileId: Long, subName: String) -> Unit)? = null
@@ -135,6 +136,7 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
 
         binding.rvSubscriptions.layoutManager = LinearLayoutManager(context)
         binding.rvSubscriptions.adapter = subscriptionsAdapter
+        binding.rvSubscriptions.itemAnimator = com.duorhythm.app.util.SmoothGapCollapseAnimator()
 
         loadSubscriptions()
 
@@ -152,7 +154,7 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {
                     dbHelper.subscriptionUpdateFlow.collect {
-                        if (_binding != null && isAdded) {
+                        if (_binding != null && isAdded && !isAnimatingDelete) {
                             loadSubscriptions()
                         }
                     }
@@ -419,15 +421,50 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
             .setTitle("Delete Subscription")
             .setMessage("Delete '${sub.name}'? This will remove it from tracked recurring expenses.")
             .setPositiveButton("Delete") { _, _ ->
-                repository.deleteSubscription(sub.id)
-                loadSubscriptions()
-                onDataChangedListener?.invoke()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
-                    activity,
-                    com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
-                    targetWindow = dialog?.window
-                )
-                DuoAlertBanner.show(ctx, "Deleted '${sub.name}'")
+                if (!inFlightSubIds.add(sub.id)) return@setPositiveButton
+                isAnimatingDelete = true
+                try {
+                    repository.deleteSubscription(sub.id)
+                    subscriptionsAdapter.removeByIdAnimated(sub.id)
+                    val remaining = subscriptionsAdapter.getItemsSnapshot()
+                    val resolvedSymbol = currencySymbol.ifBlank { CurrencyUtils.getActiveCurrencySymbol(ctx) }
+                    if (_binding != null && isAdded) {
+                        binding.tvHeaderSubtitle.text = String.format(
+                            Locale.US,
+                            "Total Projected: %s%.0f / mo • %d Tracked",
+                            resolvedSymbol,
+                            remaining.sumOf { it.amount },
+                            remaining.size
+                        )
+                    }
+                    onDataChangedListener?.invoke()
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED,
+                        targetWindow = dialog?.window
+                    )
+                    DuoAlertBanner.show(ctx, "Deleted '${sub.name}'")
+
+                    if (_binding != null && isAdded) {
+                        val rv = binding.rvSubscriptions
+                        rv.post {
+                            val animator = rv.itemAnimator
+                            if (animator != null) {
+                                animator.isRunning {
+                                    isAnimatingDelete = false
+                                    if (_binding != null && isAdded) loadSubscriptions()
+                                }
+                            } else {
+                                isAnimatingDelete = false
+                                if (_binding != null && isAdded) loadSubscriptions()
+                            }
+                        }
+                    } else {
+                        isAnimatingDelete = false
+                    }
+                } finally {
+                    inFlightSubIds.remove(sub.id)
+                }
             }
             .setNegativeButton("Cancel", null)
             .show()

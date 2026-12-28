@@ -6,28 +6,36 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.duorhythm.app.data.model.StudentSubject
 import com.duorhythm.app.data.model.SubjectAttendanceItem
 import com.duorhythm.app.databinding.ItemStudentSubjectBinding
 
 class StudentSubjectsAdapter(
-    private var subjects: List<StudentSubject>,
+    subjects: List<StudentSubject>,
     private var attendanceMap: Map<String, SubjectAttendanceItem> = emptyMap(),
     private var progressMap: Map<Long, Int> = emptyMap(),
     private val onSubjectClick: (StudentSubject) -> Unit,
     private val onDeleteClick: (StudentSubject) -> Unit
 ) : RecyclerView.Adapter<StudentSubjectsAdapter.SubjectViewHolder>() {
 
+    private val items: MutableList<StudentSubject> = subjects.toMutableList()
+
+    init {
+        setHasStableIds(true)
+    }
+
+    override fun getItemId(position: Int): Long {
+        return if (position in items.indices) items[position].id else RecyclerView.NO_ID
+    }
+
     fun updateList(
         newSubjects: List<StudentSubject>,
         newAttendance: Map<String, SubjectAttendanceItem> = attendanceMap,
         newProgress: Map<Long, Int> = progressMap
     ) {
-        subjects = newSubjects
-        attendanceMap = newAttendance
-        progressMap = newProgress
-        notifyDataSetChanged()
+        applyDiff(newSubjects, newAttendance, newProgress)
     }
 
     fun submitList(
@@ -36,11 +44,45 @@ class StudentSubjectsAdapter(
         newProgress: Map<Long, Int> = progressMap,
         commitCallback: (() -> Unit)? = null
     ) {
-        subjects = if (list != null) ArrayList(list) else emptyList()
+        val next = if (list != null) ArrayList(list) else emptyList()
+        applyDiff(next, newAttendance, newProgress)
+        commitCallback?.invoke()
+    }
+
+    private fun applyDiff(
+        newSubjects: List<StudentSubject>,
+        newAttendance: Map<String, SubjectAttendanceItem>,
+        newProgress: Map<Long, Int>
+    ) {
+        val mapsChanged = (newAttendance != attendanceMap || newProgress != progressMap)
+        val oldList = items.toList()
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldList.size
+            override fun getNewListSize(): Int = newSubjects.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldList[oldItemPosition].id == newSubjects[newItemPosition].id
+            }
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return !mapsChanged && oldList[oldItemPosition] == newSubjects[newItemPosition]
+            }
+        })
         attendanceMap = newAttendance
         progressMap = newProgress
-        notifyDataSetChanged()
-        commitCallback?.invoke()
+        items.clear()
+        items.addAll(newSubjects)
+        diff.dispatchUpdatesTo(this)
+    }
+
+    fun removeItemAnimated(position: Int): StudentSubject? {
+        if (position !in items.indices) return null
+        val removed = items.removeAt(position)
+        notifyItemRemoved(position)
+        return removed
+    }
+
+    fun removeByIdAnimated(id: Long): StudentSubject? {
+        val idx = items.indexOfFirst { it.id == id }
+        return if (idx >= 0) removeItemAnimated(idx) else null
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SubjectViewHolder {
@@ -49,15 +91,16 @@ class StudentSubjectsAdapter(
     }
 
     override fun onBindViewHolder(holder: SubjectViewHolder, position: Int) {
-        holder.bind(subjects[position])
+        holder.bind(items[position])
     }
 
-    override fun getItemCount(): Int = subjects.size
+    override fun getItemCount(): Int = items.size
 
     inner class SubjectViewHolder(private val binding: ItemStudentSubjectBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(subject: StudentSubject) {
+            binding.root.alpha = 1f
             binding.tvSubjectName.text = subject.name
             binding.tvSubjectCredits.text = "${subject.credits} Credits"
             binding.tvSubjectCode.text = if (subject.code.isNotEmpty()) subject.code else "SUBJECT"
@@ -111,6 +154,7 @@ class StudentSubjectsAdapter(
                 binding.tvSubjectProgress.text = "$progressPercentage% Progress"
             } else {
                 binding.layoutSubjectProgress.visibility = View.GONE
+                binding.pbSubjectProgress.progress = 0
             }
 
             binding.tvSubjectNotes.text = if (subject.notes.isNotBlank()) subject.notes else "Syllabus active • Tap to view homework and practicals."
@@ -129,11 +173,13 @@ class StudentSubjectsAdapter(
             binding.viewSubjectColor.background = pillDrawable
 
             binding.root.setOnClickListener {
-                onSubjectClick(subject)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) onSubjectClick(items[pos])
             }
 
             binding.btnDeleteSubject.setOnClickListener {
-                onDeleteClick(subject)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) onDeleteClick(items[pos])
             }
         }
     }

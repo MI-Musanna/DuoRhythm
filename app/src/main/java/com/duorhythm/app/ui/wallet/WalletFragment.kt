@@ -76,6 +76,7 @@ class WalletFragment : Fragment() {
     }
     private var transactionsJob: Job? = null
     private var reactiveSyncJob: Job? = null
+    private val inFlightDeleteBucketIds = mutableSetOf<Long>()
 
     private var currentCurrency = "BDT"
     private var currentRate = 1.0
@@ -233,10 +234,12 @@ class WalletFragment : Fragment() {
         binding.rvWalletBuckets.layoutManager = androidx.recyclerview.widget.GridLayoutManager(requireContext(), 2)
         binding.rvWalletBuckets.isNestedScrollingEnabled = false
         binding.rvWalletBuckets.adapter = bucketsAdapter
+        binding.rvWalletBuckets.itemAnimator = com.duorhythm.app.util.SmoothGapCollapseAnimator()
         AnimationUtils.applySlideUpLayoutAnimation(binding.rvWalletBuckets)
 
         binding.rvAccounts.layoutManager = LinearLayoutManager(requireContext())
         binding.rvAccounts.adapter = bucketsAdapter
+        binding.rvAccounts.itemAnimator = com.duorhythm.app.util.SmoothGapCollapseAnimator()
 
         // Subscriptions Preview Adapter
         subscriptionsPreviewAdapter = SubscriptionsPreviewAdapter(
@@ -806,28 +809,11 @@ class WalletFragment : Fragment() {
             setPinchZoom(false)
             setScaleEnabled(false)
 
-            xAxis.apply {
-                position = XAxis.XAxisPosition.BOTTOM
-                setDrawGridLines(false)
-                setDrawAxisLine(false)
-                textColor = ContextCompat.getColor(ctx, R.color.text_secondary)
-                textSize = 11f
-                typeface = Typeface.DEFAULT_BOLD
-                granularity = 1f
-                valueFormatter = IndexAxisValueFormatter(arrayOf("Inflow", "Spending"))
-                axisMinimum = -0.5f
-                axisMaximum = 1.5f
-            }
-
-            axisLeft.apply {
-                setDrawGridLines(true)
+            applyMonthlyCashFlowChartAxisStyling(
+                chart = this,
+                textColor = ContextCompat.getColor(ctx, R.color.text_secondary),
                 gridColor = Color.parseColor("#1594A3B8")
-                setDrawAxisLine(false)
-                textColor = ContextCompat.getColor(ctx, R.color.text_secondary)
-                textSize = 9f
-                axisMinimum = 0f
-            }
-            axisRight.isEnabled = false
+            )
 
             data = barData
             notifyDataSetChanged()
@@ -953,15 +939,43 @@ class WalletFragment : Fragment() {
     }
 
     private fun confirmDeleteBucket(bucket: WalletBucketItem) {
-        AlertDialog.Builder(requireContext())
+        val ctx = context ?: return
+        AlertDialog.Builder(ctx)
             .setTitle("Delete Category")
             .setMessage("Delete this category? Any linked transactions will also be cleared.")
             .setPositiveButton("Delete") { _, _ ->
-                dbHelper.deleteWalletBucket(bucket.id)
-                loadData()
-                WalletDataSyncManager.notifyChanged()
-                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(activity, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED)
-                com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Deleted '${bucket.name}'")
+                if (!inFlightDeleteBucketIds.add(bucket.id)) return@setPositiveButton
+                try {
+                    dbHelper.deleteWalletBucket(bucket.id)
+                    bucketsAdapter.removeByIdAnimated(bucket.id)
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                        activity,
+                        com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
+                    )
+                    com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Deleted '${bucket.name}'")
+                    if (_binding != null && isAdded) {
+                        val rv = binding.rvWalletBuckets
+                        rv.post {
+                            if (_binding == null || !isAdded) return@post
+                            val animator = rv.itemAnimator
+                            if (animator != null) {
+                                animator.isRunning {
+                                    if (_binding != null && isAdded) {
+                                        loadData()
+                                        WalletDataSyncManager.notifyChanged()
+                                    }
+                                }
+                            } else {
+                                loadData()
+                                WalletDataSyncManager.notifyChanged()
+                            }
+                        }
+                    } else {
+                        WalletDataSyncManager.notifyChanged()
+                    }
+                } finally {
+                    inFlightDeleteBucketIds.remove(bucket.id)
+                }
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -1435,5 +1449,39 @@ class WalletFragment : Fragment() {
         reactiveSyncJob = null
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        internal fun applyMonthlyCashFlowChartAxisStyling(
+            chart: com.github.mikephil.charting.charts.BarChart,
+            textColor: Int,
+            gridColor: Int
+        ) {
+            chart.clipChildren = false
+            chart.clipToPadding = false
+            chart.extraBottomOffset = 12f
+            chart.xAxis.apply {
+                position = XAxis.XAxisPosition.BOTTOM
+                setDrawGridLines(false)
+                setDrawAxisLine(false)
+                this.textColor = textColor
+                textSize = 11f
+                typeface = Typeface.DEFAULT_BOLD
+                granularity = 1f
+                yOffset = 6f
+                valueFormatter = IndexAxisValueFormatter(arrayOf("Inflow", "Spending"))
+                axisMinimum = -0.5f
+                axisMaximum = 1.5f
+            }
+            chart.axisLeft.apply {
+                setDrawGridLines(true)
+                this.gridColor = gridColor
+                setDrawAxisLine(false)
+                this.textColor = textColor
+                textSize = 9f
+                axisMinimum = 0f
+            }
+            chart.axisRight.isEnabled = false
+        }
     }
 }

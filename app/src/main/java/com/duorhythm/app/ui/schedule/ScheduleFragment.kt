@@ -47,6 +47,7 @@ class ScheduleFragment : Fragment() {
     private lateinit var dbHelper: DatabaseHelper
     private lateinit var timetableRepository: TimetableRepository
     private lateinit var classesAdapter: ClassesAdapter
+    private val inFlightDeleteClassIds = mutableSetOf<Long>()
     private val scheduleViewModel by lazy {
         androidx.lifecycle.ViewModelProvider(this)[ScheduleViewModel::class.java]
     }
@@ -137,13 +138,29 @@ class ScheduleFragment : Fragment() {
                     .setTitle("Delete Class")
                     .setMessage("Remove '${item.subjectName}' from timetable?")
                     .setPositiveButton("Delete") { _, _ ->
-                        timetableRepository.deleteClass(item.id)
-                        TimetableGlanceWidget.pushUpdate(requireContext())
-                        com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
-                            activity,
-                            com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
-                        )
-                        com.duorhythm.app.ui.custom.DuoAlertBanner.show(requireContext(), "Class deleted")
+                        if (!inFlightDeleteClassIds.add(item.id)) return@setPositiveButton
+                        try {
+                            val ctx = context ?: return@setPositiveButton
+                            timetableRepository.deleteClass(item.id)
+                            classesAdapter.removeByIdAnimated(item.id)
+                            val count = classesAdapter.itemCount
+                            if (_binding != null && isAdded) {
+                                val dayName = TimetableUtils.getDayFullName(selectedDay)
+                                binding.tvDaySummary.text = "$dayName • $count ${if (count == 1) "Class" else "Classes"}"
+                                if (count == 0) {
+                                    binding.rvClasses.visibility = View.GONE
+                                    binding.emptyScheduleView.visibility = View.VISIBLE
+                                }
+                            }
+                            TimetableGlanceWidget.pushUpdate(ctx.applicationContext)
+                            com.duorhythm.app.ui.views.ConfettiOverlayView.emit(
+                                activity,
+                                com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.ITEM_REMOVED
+                            )
+                            com.duorhythm.app.ui.custom.DuoAlertBanner.show(ctx, "Class deleted")
+                        } finally {
+                            inFlightDeleteClassIds.remove(item.id)
+                        }
                     }
                     .setNegativeButton("Cancel", null)
                     .show()
@@ -154,6 +171,7 @@ class ScheduleFragment : Fragment() {
         )
         binding.rvClasses.layoutManager = LinearLayoutManager(requireContext())
         binding.rvClasses.adapter = classesAdapter
+        binding.rvClasses.itemAnimator = com.duorhythm.app.util.SmoothGapCollapseAnimator()
         AnimationUtils.applySlideUpLayoutAnimation(binding.rvClasses)
 
         val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(

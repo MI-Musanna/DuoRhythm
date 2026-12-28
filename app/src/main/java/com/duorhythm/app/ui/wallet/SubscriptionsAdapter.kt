@@ -4,9 +4,9 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.duorhythm.app.databinding.ItemSubscriptionCardBinding
-import com.duorhythm.app.util.AnimationUtils
 import com.duorhythm.app.util.CurrencyUtils
 import com.duorhythm.app.util.DateRollValidator
 import com.duorhythm.app.util.SubscriptionStatus
@@ -16,7 +16,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class SubscriptionsAdapter(
-    private var subscriptions: List<SubscriptionEntity>,
+    subscriptions: List<SubscriptionEntity>,
     private var currencySymbol: String,
     private var currencyRate: Double,
     private val onEditClick: (SubscriptionEntity) -> Unit,
@@ -24,17 +24,59 @@ class SubscriptionsAdapter(
     private val onMarkPaidClick: (SubscriptionEntity) -> Unit
 ) : RecyclerView.Adapter<SubscriptionsAdapter.ViewHolder>() {
 
+    private val items: MutableList<SubscriptionEntity> = subscriptions.toMutableList()
+
+    init {
+        setHasStableIds(true)
+    }
+
+    override fun getItemId(position: Int): Long {
+        return if (position in items.indices) items[position].id else RecyclerView.NO_ID
+    }
+
+    fun getItemsSnapshot(): List<SubscriptionEntity> = items.toList()
+
     fun submitList(list: List<SubscriptionEntity>, commitCallback: (() -> Unit)? = null) {
-        subscriptions = list
-        notifyDataSetChanged()
+        applyDiff(list, currencySymbol, currencyRate)
         commitCallback?.invoke()
     }
 
     fun updateData(newList: List<SubscriptionEntity>, symbol: String, rate: Double) {
-        subscriptions = newList
+        applyDiff(newList, symbol, rate)
+    }
+
+    private fun applyDiff(newList: List<SubscriptionEntity>, symbol: String, rate: Double) {
+        val metaChanged = (symbol != currencySymbol || rate != currencyRate)
+        val oldList = items.toList()
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldList.size
+            override fun getNewListSize(): Int = newList.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldList[oldItemPosition].id == newList[newItemPosition].id
+            }
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val o = oldList[oldItemPosition]
+                val n = newList[newItemPosition]
+                return !metaChanged && o == n && o.accountName == n.accountName
+            }
+        })
         currencySymbol = symbol
         currencyRate = rate
-        notifyDataSetChanged()
+        items.clear()
+        items.addAll(newList)
+        diff.dispatchUpdatesTo(this)
+    }
+
+    fun removeItemAnimated(position: Int): SubscriptionEntity? {
+        if (position !in items.indices) return null
+        val removed = items.removeAt(position)
+        notifyItemRemoved(position)
+        return removed
+    }
+
+    fun removeByIdAnimated(id: Long): SubscriptionEntity? {
+        val idx = items.indexOfFirst { it.id == id }
+        return if (idx >= 0) removeItemAnimated(idx) else null
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -47,16 +89,16 @@ class SubscriptionsAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(subscriptions[position])
-        AnimationUtils.animateItemEntry(holder.itemView, position)
+        holder.bind(items[position])
     }
 
-    override fun getItemCount(): Int = subscriptions.size
+    override fun getItemCount(): Int = items.size
 
     inner class ViewHolder(private val binding: ItemSubscriptionCardBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(sub: SubscriptionEntity) {
+            binding.root.alpha = 1f
             binding.tvSubscriptionName.text = sub.name
 
             val daySuffix = { day: Int ->
@@ -154,19 +196,23 @@ class SubscriptionsAdapter(
             }
 
             binding.root.setOnClickListener {
-                onEditClick(sub)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) onEditClick(items[pos])
             }
 
             binding.btnMarkPaid.setOnClickListener {
-                onMarkPaidClick(sub)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) onMarkPaidClick(items[pos])
             }
 
             binding.btnEditSub.setOnClickListener {
-                onEditClick(sub)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) onEditClick(items[pos])
             }
 
             binding.btnDeleteSub.setOnClickListener {
-                onDeleteClick(sub)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) onDeleteClick(items[pos])
             }
         }
     }

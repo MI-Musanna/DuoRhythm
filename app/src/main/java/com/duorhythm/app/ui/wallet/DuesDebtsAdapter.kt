@@ -5,16 +5,16 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.duorhythm.app.R
 import com.duorhythm.app.data.model.DueDebtItem
 import com.duorhythm.app.databinding.ItemDueDebtBinding
-import com.duorhythm.app.util.AnimationUtils
 import com.duorhythm.app.util.CurrencyUtils
 import java.util.Locale
 
 class DuesDebtsAdapter(
-    private var items: List<DueDebtItem>,
+    items: List<DueDebtItem>,
     private var currencySymbol: String = "৳",
     private val onSettleClick: (DueDebtItem) -> Unit,
     private val onEditClick: (DueDebtItem) -> Unit,
@@ -22,17 +22,51 @@ class DuesDebtsAdapter(
     private val onItemClick: ((DueDebtItem) -> Unit)? = null
 ) : RecyclerView.Adapter<DuesDebtsAdapter.DueDebtViewHolder>() {
 
+    private val itemsList: MutableList<DueDebtItem> = items.toMutableList()
     private var bucketNamesById: Map<Long, String> = emptyMap()
+
+    init {
+        setHasStableIds(true)
+    }
+
+    override fun getItemId(position: Int): Long {
+        return if (position in itemsList.indices) itemsList[position].id else RecyclerView.NO_ID
+    }
 
     fun updateData(
         newItems: List<DueDebtItem>,
         newSymbol: String = currencySymbol,
         newBucketNames: Map<Long, String> = bucketNamesById
     ) {
-        items = newItems
+        val metaChanged = (newSymbol != currencySymbol || newBucketNames != bucketNamesById)
+        val oldList = itemsList.toList()
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldList.size
+            override fun getNewListSize(): Int = newItems.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldList[oldItemPosition].id == newItems[newItemPosition].id
+            }
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return !metaChanged && oldList[oldItemPosition] == newItems[newItemPosition]
+            }
+        })
         currencySymbol = newSymbol
         bucketNamesById = newBucketNames
-        notifyDataSetChanged()
+        itemsList.clear()
+        itemsList.addAll(newItems)
+        diff.dispatchUpdatesTo(this)
+    }
+
+    fun removeItemAnimated(position: Int): DueDebtItem? {
+        if (position !in itemsList.indices) return null
+        val removed = itemsList.removeAt(position)
+        notifyItemRemoved(position)
+        return removed
+    }
+
+    fun removeByIdAnimated(id: Long): DueDebtItem? {
+        val idx = itemsList.indexOfFirst { it.id == id }
+        return if (idx >= 0) removeItemAnimated(idx) else null
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DueDebtViewHolder {
@@ -41,16 +75,20 @@ class DuesDebtsAdapter(
     }
 
     override fun onBindViewHolder(holder: DueDebtViewHolder, position: Int) {
-        holder.bind(items[position])
-        AnimationUtils.animateItemEntry(holder.itemView, position)
+        holder.bind(itemsList[position])
     }
 
-    override fun getItemCount(): Int = items.size
+    override fun getItemCount(): Int = itemsList.size
 
     inner class DueDebtViewHolder(private val binding: ItemDueDebtBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: DueDebtItem) {
+            binding.root.alpha = 1f
+            binding.btnSettleDue.isEnabled = true
+            binding.btnSettleDue.alpha = 1f
+            binding.btnSettleDue.strokeWidth = 0
+            binding.btnSettleDue.strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
             binding.tvPersonName.text = item.personName
 
             val subtextParts = mutableListOf<String>()
@@ -101,10 +139,22 @@ class DuesDebtsAdapter(
                 }
             }
 
-            binding.btnSettleDue.setOnClickListener { onSettleClick(item) }
-            binding.btnEditDue.setOnClickListener { onEditClick(item) }
-            binding.btnDeleteDue.setOnClickListener { onDeleteClick(item) }
-            binding.root.setOnClickListener { onItemClick?.invoke(item) }
+            binding.btnSettleDue.setOnClickListener {
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in itemsList.indices) onSettleClick(itemsList[pos])
+            }
+            binding.btnEditDue.setOnClickListener {
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in itemsList.indices) onEditClick(itemsList[pos])
+            }
+            binding.btnDeleteDue.setOnClickListener {
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in itemsList.indices) onDeleteClick(itemsList[pos])
+            }
+            binding.root.setOnClickListener {
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in itemsList.indices) onItemClick?.invoke(itemsList[pos])
+            }
         }
     }
 }

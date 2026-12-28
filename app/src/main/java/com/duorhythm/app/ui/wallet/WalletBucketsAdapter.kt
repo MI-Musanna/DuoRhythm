@@ -4,7 +4,7 @@ import android.app.AlertDialog
 import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.duorhythm.app.R
 import com.duorhythm.app.data.model.WalletBucketItem
@@ -14,7 +14,7 @@ import com.duorhythm.app.util.AnimationUtils
 import java.util.Locale
 
 class WalletBucketsAdapter(
-    private var buckets: List<WalletBucketItem>,
+    buckets: List<WalletBucketItem>,
     private var currencySymbol: String,
     private var currencyRate: Double,
     private val onBucketClick: (WalletBucketItem) -> Unit,
@@ -22,11 +22,46 @@ class WalletBucketsAdapter(
     private val onDeleteBucketClick: (WalletBucketItem) -> Unit
 ) : RecyclerView.Adapter<WalletBucketsAdapter.BucketViewHolder>() {
 
+    private val items: MutableList<WalletBucketItem> = buckets.toMutableList()
+
+    init {
+        setHasStableIds(true)
+    }
+
+    override fun getItemId(position: Int): Long {
+        return if (position in items.indices) items[position].id else RecyclerView.NO_ID
+    }
+
     fun updateData(newBuckets: List<WalletBucketItem>, symbol: String, rate: Double) {
-        buckets = newBuckets
+        val metaChanged = (symbol != currencySymbol || rate != currencyRate)
+        val oldList = items.toList()
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldList.size
+            override fun getNewListSize(): Int = newBuckets.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldList[oldItemPosition].id == newBuckets[newItemPosition].id
+            }
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return !metaChanged && oldList[oldItemPosition] == newBuckets[newItemPosition]
+            }
+        })
         currencySymbol = symbol
         currencyRate = rate
-        notifyDataSetChanged()
+        items.clear()
+        items.addAll(newBuckets)
+        diff.dispatchUpdatesTo(this)
+    }
+
+    fun removeItemAnimated(position: Int): WalletBucketItem? {
+        if (position !in items.indices) return null
+        val removed = items.removeAt(position)
+        notifyItemRemoved(position)
+        return removed
+    }
+
+    fun removeByIdAnimated(id: Long): WalletBucketItem? {
+        val idx = items.indexOfFirst { it.id == id }
+        return if (idx >= 0) removeItemAnimated(idx) else null
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BucketViewHolder {
@@ -39,16 +74,17 @@ class WalletBucketsAdapter(
     }
 
     override fun onBindViewHolder(holder: BucketViewHolder, position: Int) {
-        holder.bind(buckets[position])
-        AnimationUtils.animateItemEntry(holder.itemView, position)
+        holder.bind(items[position])
     }
 
-    override fun getItemCount(): Int = buckets.size
+    override fun getItemCount(): Int = items.size
 
     inner class BucketViewHolder(private val binding: ItemWalletBucketBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(bucket: WalletBucketItem) {
+            binding.root.alpha = 1f
+            binding.root.isEnabled = true
             binding.tvBucketName.text = bucket.name
             binding.tvBucketAccounts.text = if (bucket.connectedAccounts.isNotBlank()) {
                 bucket.connectedAccounts
@@ -117,16 +153,25 @@ class WalletBucketsAdapter(
                 androidx.core.graphics.ColorUtils.setAlphaComponent(parsedColor, (255 * 0.40).toInt())
 
             binding.root.setOnClickListener {
-                onBucketClick(bucket)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) {
+                    onBucketClick(items[pos])
+                }
             }
 
             binding.root.setOnLongClickListener {
-                showBucketOptions(bucket)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) {
+                    showBucketOptions(items[pos])
+                }
                 true
             }
 
             binding.btnBucketOptions.setOnClickListener {
-                showBucketOptions(bucket)
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in items.indices) {
+                    showBucketOptions(items[pos])
+                }
             }
         }
 
