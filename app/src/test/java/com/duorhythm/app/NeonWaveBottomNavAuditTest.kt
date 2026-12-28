@@ -181,10 +181,9 @@ class NeonWaveBottomNavAuditTest {
         val dExtreme = NeonWaveBottomNavView.computeTravelDurationMs(10f)
 
         assertEquals("0-tab delta must return 0ms", 0L, d0)
-        assertTrue("1-tab hop duration must be >= 360ms, was $d1", d1 >= 360L)
-        assertTrue("2-tab hop duration must be >= 460ms, was $d2", d2 >= 460L)
-        assertTrue("4-tab jump duration must be >= 600ms, was $d4", d4 >= 600L)
-        assertTrue("Duration must be capped <= 640ms, was $dExtreme", dExtreme <= 640L)
+        assertTrue("1-tab hop duration must be >= 340ms, was $d1", d1 >= 340L)
+        assertTrue("4-tab jump duration must be <= 620ms, was $d4", d4 <= 620L)
+        assertTrue("Duration must be capped <= 620ms, was $dExtreme", dExtreme <= 620L)
         assertTrue("Duration must grow monotonically with distance", d1 < d2 && d2 < d4)
         assertEquals(d1, NeonWaveBottomNavView.computeTravelDurationMs(-1f))
     }
@@ -192,52 +191,69 @@ class NeonWaveBottomNavAuditTest {
     @Test
     fun wave07_edgeCornersStaySmoothAndUnpinchedOn360dp() {
         val bounds = RectF()
+        val positions = listOf(0f, 0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 3.5f, 4f)
         for (density in listOf(2f, 3f)) {
-            val widthPx = 336f * density
             val heightPx = 74f * density
-            val bodyTopPx = 14f * density
-            val cornerPx = 20f * density
-            val waveHeightPx = 10.0f * density
-            val waveHalfWidthPx = 26f * density
-            val strokeInsetPx = 3.5f * density
+            val bodyTopPx = 16f * density
+            val cornerPx = 24f * density
+            val waveHeightPx = 12.0f * density
+            val waveHalfWidthPx = 28f * density
+            val strokeInsetPx = 3.0f * density
 
-            val leftCorner = NeonWaveBottomNavView.computeEdgeCornerRadiusPx(
-                widthPx = widthPx,
-                peakX = 38.4f * density,
-                cornerRadiusPx = cornerPx,
-                waveHalfWidthPx = waveHalfWidthPx,
-                strokeInsetPx = strokeInsetPx,
-                isLeft = true,
-                density = density
-            )
-            val rightCorner = NeonWaveBottomNavView.computeEdgeCornerRadiusPx(
-                widthPx = widthPx,
-                peakX = 297.6f * density,
-                cornerRadiusPx = cornerPx,
-                waveHalfWidthPx = waveHalfWidthPx,
-                strokeInsetPx = strokeInsetPx,
-                isLeft = false,
-                density = density
-            )
-            assertTrue("Left corner pinched at density=$density: ${leftCorner / density}dp", leftCorner >= 12f * density)
-            assertTrue("Right corner pinched at density=$density: ${rightCorner / density}dp", rightCorner >= 12f * density)
+            for (widthDp in listOf(336f, 387f)) { // 360dp and 411dp screens minus 24dp horizontal margins
+                val widthPx = widthDp * density
+                val innerPadPx = 6f * density
+                val slotW = (widthPx - innerPadPx * 2f) / 5f
+                val firstCenter = innerPadPx + slotW * 0.5f
+                val lastCenter = firstCenter + 4f * slotW
 
-            for (peakDp in listOf(38.4f, 297.6f)) {
-                val path = NeonWaveBottomNavView.buildWavePath(
+                val leftCorner = NeonWaveBottomNavView.computeEdgeCornerRadiusPx(
                     widthPx = widthPx,
-                    heightPx = heightPx,
-                    peakX = peakDp * density,
+                    peakX = firstCenter,
                     cornerRadiusPx = cornerPx,
-                    bodyTopPx = bodyTopPx,
-                    waveHeightPx = waveHeightPx,
                     waveHalfWidthPx = waveHalfWidthPx,
-                    strokeInsetPx = strokeInsetPx
+                    strokeInsetPx = strokeInsetPx,
+                    isLeft = true,
+                    density = density
                 )
-                assertFalse(path.isEmpty)
-                path.computeBounds(bounds, true)
-                assertTrue(bounds.left.isFinite() && bounds.right.isFinite())
-                assertTrue(bounds.left >= strokeInsetPx - 1f && bounds.right <= widthPx - strokeInsetPx + 1f)
-                assertTrue(bounds.top >= 0f && bounds.bottom <= heightPx)
+                val rightCorner = NeonWaveBottomNavView.computeEdgeCornerRadiusPx(
+                    widthPx = widthPx,
+                    peakX = lastCenter,
+                    cornerRadiusPx = cornerPx,
+                    waveHalfWidthPx = waveHalfWidthPx,
+                    strokeInsetPx = strokeInsetPx,
+                    isLeft = false,
+                    density = density
+                )
+                assertTrue("Left corner pinched at w=${widthDp}dp d=$density: ${leftCorner / density}dp", leftCorner >= 12f * density)
+                assertTrue("Right corner pinched at w=${widthDp}dp d=$density: ${rightCorner / density}dp", rightCorner >= 12f * density)
+
+                for (pos in positions) {
+                    val peakX = firstCenter + pos * slotW
+                    val path = NeonWaveBottomNavView.buildWavePath(
+                        widthPx = widthPx,
+                        heightPx = heightPx,
+                        peakX = peakX,
+                        cornerRadiusPx = cornerPx,
+                        bodyTopPx = bodyTopPx,
+                        waveHeightPx = waveHeightPx,
+                        waveHalfWidthPx = waveHalfWidthPx,
+                        strokeInsetPx = strokeInsetPx,
+                        density = density
+                    )
+                    assertFalse(path.isEmpty)
+                    path.computeBounds(bounds, true)
+                    assertTrue(
+                        "X bounds invalid for w=$widthDp d=$density pos=$pos: $bounds",
+                        bounds.left.isFinite() && bounds.right.isFinite() &&
+                            bounds.left >= strokeInsetPx - 1f && bounds.right <= widthPx - strokeInsetPx + 1f
+                    )
+                    assertTrue(
+                        "Y bounds invalid for w=$widthDp d=$density pos=$pos: $bounds",
+                        bounds.top.isFinite() && bounds.bottom.isFinite() &&
+                            bounds.top >= 0f && bounds.bottom <= heightPx
+                    )
+                }
             }
         }
     }
@@ -261,20 +277,22 @@ class NeonWaveBottomNavAuditTest {
     }
 
     @Test
-    fun wave09_frameDeltaClampingAndSymmetricEaseInOutCubic() {
+    fun wave09_frameDeltaClampingAndSymmetricEaseInOutSine() {
         assertEquals(24f, NeonWaveBottomNavView.clampFrameDtMs(180f), 0.001f)
         assertEquals(24f, NeonWaveBottomNavView.clampFrameDtMs(500f), 0.001f)
         assertEquals(4f, NeonWaveBottomNavView.clampFrameDtMs(0f), 0.001f)
         assertEquals(4f, NeonWaveBottomNavView.clampFrameDtMs(1.5f), 0.001f)
         assertEquals(16.67f, NeonWaveBottomNavView.clampFrameDtMs(16.67f), 0.001f)
 
-        assertEquals(0f, NeonWaveBottomNavView.easeInOutCubic(0f), 0.001f)
-        assertEquals(0.5f, NeonWaveBottomNavView.easeInOutCubic(0.5f), 0.001f)
-        assertEquals(1f, NeonWaveBottomNavView.easeInOutCubic(1f), 0.001f)
-        assertEquals(0.0625f, NeonWaveBottomNavView.easeInOutCubic(0.25f), 0.001f)
-        assertEquals(0.9375f, NeonWaveBottomNavView.easeInOutCubic(0.75f), 0.001f)
-        assertEquals(0f, NeonWaveBottomNavView.easeInOutCubic(-0.5f), 0.001f)
-        assertEquals(1f, NeonWaveBottomNavView.easeInOutCubic(1.5f), 0.001f)
+        assertEquals(0f, NeonWaveBottomNavView.easeInOutSine(0f), 0.001f)
+        assertEquals(0.5f, NeonWaveBottomNavView.easeInOutSine(0.5f), 0.001f)
+        assertEquals(1f, NeonWaveBottomNavView.easeInOutSine(1f), 0.001f)
+        assertTrue(
+            "Launch at t=0.10 must be >= 0.02 (no dead start), was ${NeonWaveBottomNavView.easeInOutSine(0.10f)}",
+            NeonWaveBottomNavView.easeInOutSine(0.10f) >= 0.02f
+        )
+        assertEquals(0f, NeonWaveBottomNavView.easeInOutSine(-0.5f), 0.001f)
+        assertEquals(1f, NeonWaveBottomNavView.easeInOutSine(1.5f), 0.001f)
     }
 
     @Test
@@ -286,13 +304,22 @@ class NeonWaveBottomNavAuditTest {
         val reported = mutableListOf<Float>()
         nav.onPositionChangedListener = { pos -> reported.add(pos) }
 
-        // Start at Home (2), glide to Schedule (3)
+        // First frame responsiveness from Home (2) -> Schedule (3)
+        nav.setActivePosition(2, animated = false)
+        reported.clear()
+        nav.setActivePosition(3, animated = true)
+        assertTrue(nav.stepWaveProgress(16.67f))
+        assertTrue(
+            "First 16.67ms step must visibly move past 2.0f, was ${nav.getAnimatedPositionForTesting()}",
+            nav.getAnimatedPositionForTesting() > 2.005f
+        )
+
+        // Simulate a heavy 200ms ViewPager2 frame stall on the first step
         nav.setActivePosition(2, animated = false)
         reported.clear()
         nav.setActivePosition(3, animated = true)
         assertTrue("Wave glide must be active immediately after setActivePosition(animated=true)", nav.isAnimatingForTesting())
 
-        // Simulate a heavy 200ms ViewPager2 frame stall on the first step
         val stillRunningAfterStall = nav.stepWaveProgress(200f)
         assertTrue("Wave must still be animating after a 200ms stall", stillRunningAfterStall)
         assertTrue(
@@ -305,11 +332,18 @@ class NeonWaveBottomNavAuditTest {
         )
         assertTrue("onPositionChangedListener must be invoked on frame step", reported.isNotEmpty())
 
+        var finishTicks = 0
+        while (nav.stepWaveProgress(16.67f) && finishTicks < 100) {
+            finishTicks++
+        }
+        assertFalse(nav.isAnimatingForTesting())
+        assertEquals(3f, nav.getAnimatedPositionForTesting(), 0.0001f)
+
         // Now test clean 16.67ms frame progression from Wallet (0) -> Portal (4)
         nav.setActivePosition(0, animated = false)
         nav.setActivePosition(4, animated = true)
         val durationMs = nav.getWaveDurationMsForTesting()
-        assertTrue("4-tab duration must be in 600..640ms, was $durationMs", durationMs in 600L..640L)
+        assertTrue("4-tab duration must be in 520..620ms, was $durationMs", durationMs in 520L..620L)
 
         val halfSteps = (durationMs / 2f / 16.67f).toInt()
         for (i in 0 until halfSteps) {
@@ -358,5 +392,36 @@ class NeonWaveBottomNavAuditTest {
         nav.setActivePosition(4, animated = true)
         assertFalse("0f animator scale must snap without running glide", nav.isAnimatingForTesting())
         assertEquals(4f, nav.getAnimatedPositionForTesting(), 0.001f)
+    }
+
+    @Test
+    fun wave12_globalMotionEngineSkipsNeonWaveSubtree() {
+        val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
+        val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
+        val homeTab = root.findViewById<android.view.View>(R.id.nav_home)
+
+        // First attach custom touch listener marker via AnimationUtils
+        var touchHit = false
+        homeTab.setOnTouchListener { _, _ ->
+            touchHit = true
+            false
+        }
+
+        com.duorhythm.app.util.ViewAnimationExtensions.applySpringRecursively(root)
+
+        val ev = android.view.MotionEvent.obtain(0L, 0L, android.view.MotionEvent.ACTION_DOWN, 10f, 10f, 0)
+        homeTab.dispatchTouchEvent(ev)
+        ev.recycle()
+
+        assertTrue(
+            "ViewAnimationExtensions.applySpringRecursively must skip NeonWaveBottomNavView subtree and not overwrite tab touch listener",
+            touchHit
+        )
+        assertEquals(
+            "TAG_SPRING_ATTACHED must not be set on bottomNav tabs",
+            null,
+            homeTab.getTag(0x7F0A8888)
+        )
+        assertTrue(nav.childCount == 5)
     }
 }

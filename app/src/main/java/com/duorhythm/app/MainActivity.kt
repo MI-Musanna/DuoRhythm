@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     private var isImeVisible = false
     private var pagerScrollState = ViewPager2.SCROLL_STATE_IDLE
     private var pendingInstantNavSelect = false
+    private var pendingTabWorkRunnable: Runnable? = null
     private var cachedInactiveNavColor = Color.parseColor("#94A3B8")
     private var navTabs: List<NavTabConfig> = emptyList()
 
@@ -651,10 +652,6 @@ class MainActivity : AppCompatActivity() {
             closeTools()
         }
 
-        if (position == MainPagerAdapter.INDEX_HOME) {
-            (pagerAdapter.getFragment(MainPagerAdapter.INDEX_HOME) as? HomeFragment)?.loadDashboardData()
-        }
-
         val targetTabId = getTabIdForPosition(position)
 
         if (selectedPosition == position && hasInitializedTabs) {
@@ -665,13 +662,23 @@ class MainActivity : AppCompatActivity() {
         selectedPosition = position
         selectedTabId = targetTabId
 
+        // Launch the Neon Wave immediately on t = 0 before heavy reloads
         updateTabVisuals(position, animated = animated)
         hasInitializedTabs = true
-
         clearedTabBadgesThisSession.add(position)
-        refreshNavigationBadges()
 
-        updateSubtitleForPosition(position)
+        pendingTabWorkRunnable?.let { binding.bottomNav.removeCallbacks(it) }
+        val deferredWork = Runnable {
+            pendingTabWorkRunnable = null
+            if (isDestroyed || isFinishing || !::binding.isInitialized) return@Runnable
+            if (position == MainPagerAdapter.INDEX_HOME) {
+                (pagerAdapter.getFragment(MainPagerAdapter.INDEX_HOME) as? HomeFragment)?.loadDashboardData()
+            }
+            refreshNavigationBadges()
+            updateSubtitleForPosition(position)
+        }
+        pendingTabWorkRunnable = deferredWork
+        binding.bottomNav.post(deferredWork)
     }
 
     private fun updateSubtitleForPosition(position: Int) {
@@ -916,9 +923,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateNavAccentOnly(animate: Boolean) {
         val modeAccentColor = currentModeNavAccentColor()
+        updateNavTabRipples(modeAccentColor)
         binding.bottomNav.setAccentColor(modeAccentColor, animated = animate)
         if (!animate || !isNavAnimatorScalePositive()) {
             applyTabProgress(binding.bottomNav.getAnimatedPosition(), modeAccentColor)
+        }
+    }
+
+    private fun updateNavTabRipples(accentColor: Int) {
+        val rippleTint = ColorStateList.valueOf(
+            Color.argb(28, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+        )
+        for (tab in navTabs) {
+            val bg = tab.container.background
+            if (bg is android.graphics.drawable.RippleDrawable) {
+                bg.mutate()
+                (bg as android.graphics.drawable.RippleDrawable).setColor(rippleTint)
+            }
         }
     }
 
@@ -934,7 +955,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyTabProgress(animatedPosition: Float, accentColor: Int) {
         val density = resources.displayMetrics.density
-        val maxLiftPx = -3.5f * density
+        val maxLiftPx = -4.5f * density
         for (tab in navTabs) {
             val proximity = com.duorhythm.app.ui.views.NeonWaveBottomNavView.computeTabProximity(
                 tab.position,
@@ -988,6 +1009,7 @@ class MainActivity : AppCompatActivity() {
         val canAnimate = animated && isNavAnimatorScalePositive()
 
         binding.bottomNav.setAccentColor(modeAccentColor, animated = animateAccent)
+        updateNavTabRipples(modeAccentColor)
         binding.bottomNav.setActivePosition(activePos, animated = canAnimate)
         if (!canAnimate) {
             applyTabProgress(binding.bottomNav.getAnimatedPosition(), binding.bottomNav.getAccentColor())
@@ -1171,6 +1193,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (::binding.isInitialized) {
+            pendingTabWorkRunnable?.let { binding.bottomNav.removeCallbacks(it) }
+        }
+        pendingTabWorkRunnable = null
         if (instanceRef?.get() === this) {
             instanceRef = null
         }

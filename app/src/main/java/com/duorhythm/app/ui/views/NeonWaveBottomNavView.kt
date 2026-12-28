@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import com.duorhythm.app.R
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToLong
 
@@ -35,11 +36,11 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
     private val density = resources.displayMetrics.density
-    private val waveHeadroomPx = 14f * density
-    private val cornerRadiusPx = 20f * density
-    private val waveHeightPx = 10.0f * density
-    private val waveHalfWidthPx = 26f * density
-    private val strokeInsetPx = 3.5f * density
+    private val waveHeadroomPx = 16f * density
+    private val cornerRadiusPx = 24f * density
+    private val waveHeightPx = 12.0f * density
+    private val waveHalfWidthPx = 28f * density
+    private val strokeInsetPx = 3.0f * density
 
     private val capsuleFillColor = ContextCompat.getColor(context, R.color.surface_card)
     private val quietBorderColor = ContextCompat.getColor(context, R.color.border_glass_stroke)
@@ -83,25 +84,25 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     }
     private val outerHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 6f * density
+        strokeWidth = 3.2f * density
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val midHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 3f * density
+        strokeWidth = 1.8f * density
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 1.35f * density
+        strokeWidth = 1.45f * density
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val apexHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 1.55f * density
+        strokeWidth = 1.65f * density
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
@@ -168,7 +169,10 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         val nowNs = System.nanoTime()
         if (lastWaveFrameNs == 0L) {
             lastWaveFrameNs = nowNs
-            postOnAnimation(waveFrameRunnable)
+            // Gentle immediate launch step so frame #1 visibly starts the wave
+            if (stepWaveProgress(10f)) {
+                postOnAnimation(waveFrameRunnable)
+            }
             return
         }
         val rawDtMs = (nowNs - lastWaveFrameNs) / 1_000_000f
@@ -183,7 +187,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         waveElapsedMs += clampFrameDtMs(rawDtMs)
         val durationF = waveDurationMs.toFloat().coerceAtLeast(1f)
         val progress = (waveElapsedMs / durationF).coerceIn(0f, 1f)
-        val eased = easeInOutCubic(progress)
+        val eased = easeInOutSine(progress)
         animatedPosition = waveStartPos + (waveTargetPos - waveStartPos) * eased
 
         if (progress >= 1f) {
@@ -282,17 +286,17 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         lastShaderHeight = h
         lastShaderAccent = color
 
-        val spanWide = 62f * density
-        val spanMid = 50f * density
-        val spanCore = 56f * density
-        val apexSpan = 16f * density
+        val spanWide = 64f * density
+        val spanMid = 44f * density
+        val spanCore = 60f * density
+        val apexSpan = 20f * density
 
         outerHaloShader = LinearGradient(
             -spanWide, 0f, spanWide, 0f,
             intArrayOf(
-                withAlpha(color, 0),
-                withAlpha(color, 44),
-                withAlpha(color, 0)
+                withAlpha(color, 28),
+                withAlpha(color, 64),
+                withAlpha(color, 28)
             ),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
@@ -303,7 +307,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
             -spanMid, 0f, spanMid, 0f,
             intArrayOf(
                 withAlpha(color, 0),
-                withAlpha(color, 102),
+                withAlpha(color, 84),
                 withAlpha(color, 0)
             ),
             floatArrayOf(0f, 0.5f, 1f),
@@ -311,25 +315,25 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         )
         midHaloPaint.shader = midHaloShader
 
-        val dimBorder = withAlpha(quietBorderColor, 255)
+        val litPerimeter = withAlpha(blendColors(quietBorderColor, color, 0.52f), 255)
         borderShader = LinearGradient(
             -spanCore, 0f, spanCore, 0f,
             intArrayOf(
-                dimBorder,
+                litPerimeter,
                 withAlpha(color, 255),
-                dimBorder
+                litPerimeter
             ),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )
         borderPaint.shader = borderShader
 
-        val apexBlend = blendColors(color, Color.WHITE, 0.30f)
+        val apexBlend = blendColors(color, Color.WHITE, 0.35f)
         apexShader = LinearGradient(
             -apexSpan, 0f, apexSpan, 0f,
             intArrayOf(
                 Color.TRANSPARENT,
-                withAlpha(apexBlend, 225),
+                withAlpha(apexBlend, 235),
                 Color.TRANSPARENT
             ),
             floatArrayOf(0f, 0.5f, 1f),
@@ -337,16 +341,16 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         )
         apexHighlightPaint.shader = apexShader
 
+        // Whisper-subtle crest rim depth only (no heavy moving spotlight fog)
         sheenShader = RadialGradient(
             0f,
             waveHeadroomPx,
-            46f * density,
+            24f * density,
             intArrayOf(
-                withAlpha(color, 76),
-                withAlpha(color, 26),
+                withAlpha(color, 18),
                 Color.TRANSPARENT
             ),
-            floatArrayOf(0f, 0.48f, 1f),
+            floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
         )
         sheenPaint.shader = sheenShader
@@ -405,10 +409,10 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         canvas.drawPath(wavePath, midHaloPaint)
         // 3. Solid dark capsule fill
         canvas.drawPath(wavePath, fillPaint)
-        // 4. Translucent radial sheen clipped strictly inside the wave capsule
+        // 4. Whisper-subtle crest rim depth clipped strictly inside the wave capsule
         canvas.save()
         canvas.clipPath(wavePath)
-        canvas.drawCircle(peakX, waveHeadroomPx, 46f * density, sheenPaint)
+        canvas.drawCircle(peakX, waveHeadroomPx, 24f * density, sheenPaint)
         canvas.restore()
         // 5. Crisp perimeter outline + subtle white-mixed crest apex specular highlight
         canvas.drawPath(wavePath, borderPaint)
@@ -430,20 +434,15 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
 
         internal fun clampFrameDtMs(rawDtMs: Float): Float = rawDtMs.coerceIn(4f, 24f)
 
-        internal fun easeInOutCubic(t: Float): Float {
+        internal fun easeInOutSine(t: Float): Float {
             val c = t.coerceIn(0f, 1f)
-            return if (c < 0.5f) {
-                4f * c * c * c
-            } else {
-                val p = -2f * c + 2f
-                1f - (p * p * p) / 2f
-            }
+            return ((1.0 - cos(Math.PI * c)) * 0.5).toFloat()
         }
 
         internal fun computeTravelDurationMs(deltaTabs: Float): Long {
             val delta = abs(deltaTabs)
             if (delta < 0.001f) return 0L
-            return (280f + 90f * delta).roundToLong().coerceIn(360L, 640L)
+            return (260f + 85f * delta).roundToLong().coerceIn(340L, 600L)
         }
 
         internal fun computeTabProximity(tabPosition: Int, animatedPosition: Float): Float {
@@ -462,7 +461,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
             val left = strokeInsetPx.coerceAtLeast(0f)
             val right = (widthPx - strokeInsetPx).coerceAtLeast(left + 2f)
             val maxR = minOf(cornerRadiusPx, (right - left) * 0.25f).coerceAtLeast(2f)
-            val minTopCorner = maxR * 0.65f
+            val minTopCorner = minOf(maxR, 12f * density.coerceAtLeast(1f))
             val minShoulder = 4f * density.coerceAtLeast(1f)
             val clampedPeak = peakX.coerceIn(left + maxR * 0.55f, right - maxR * 0.55f)
             val leftAvail = (clampedPeak - (left + minTopCorner)).coerceAtLeast(minShoulder)
@@ -550,7 +549,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
             val bottom = (heightPx - strokeInsetPx).coerceAtLeast(top + 2f)
 
             val maxR = minOf(cornerRadiusPx, (bottom - top) * 0.5f, (right - left) * 0.25f).coerceAtLeast(2f)
-            val minTopCorner = maxR * 0.65f
+            val minTopCorner = minOf(maxR, 12f * density.coerceAtLeast(1f))
             val minShoulder = 4f * density.coerceAtLeast(1f)
             val clampedPeak = peakX.coerceIn(left + maxR * 0.55f, right - maxR * 0.55f)
             val leftAvail = (clampedPeak - (left + minTopCorner)).coerceAtLeast(minShoulder)
@@ -571,10 +570,10 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
 
             target.lineTo(waveStart, top)
 
-            val c1x = waveStart + leftHalf * 0.46f
-            val c2x = clampedPeak - leftHalf * 0.46f
-            val c3x = clampedPeak + rightHalf * 0.46f
-            val c4x = waveEnd - rightHalf * 0.46f
+            val c1x = waveStart + leftHalf * 0.48f
+            val c2x = clampedPeak - leftHalf * 0.48f
+            val c3x = clampedPeak + rightHalf * 0.48f
+            val c4x = waveEnd - rightHalf * 0.48f
 
             target.cubicTo(c1x, top, c2x, peakY, clampedPeak, peakY)
             target.cubicTo(c3x, peakY, c4x, top, waveEnd, top)

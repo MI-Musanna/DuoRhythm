@@ -54,7 +54,38 @@ object ViewAnimationExtensions {
     private const val TAG_LIFT_ATTACHED = 0x7F0A8889
     private const val TAG_SWITCH_ATTACHED = 0x7F0A8890
     private const val TAG_ANIMATOR_ATTACHED = 0x7F0A8891
+    private const val TAG_GLOBAL_MOTION_ATTACHED = 0x7F0A8892
+    private val processedInteractiveViews = java.util.WeakHashMap<View, Boolean>()
     private var isInstalled = false
+
+    private fun attachThrottledGlobalLayoutScan(decorView: View?) {
+        if (decorView == null || decorView.getTag(TAG_GLOBAL_MOTION_ATTACHED) == true) return
+        decorView.setTag(TAG_GLOBAL_MOTION_ATTACHED, true)
+        var isScanScheduled = false
+        val scanRunnable = Runnable {
+            isScanScheduled = false
+            applySpringRecursively(decorView)
+        }
+        val layoutListener = ViewTreeObserver.OnGlobalLayoutListener {
+            if (!isScanScheduled) {
+                isScanScheduled = true
+                decorView.post(scanRunnable)
+            }
+        }
+        decorView.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
+        decorView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) {
+                v.removeCallbacks(scanRunnable)
+                isScanScheduled = false
+                if (v.viewTreeObserver.isAlive) {
+                    v.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
+                }
+                v.setTag(TAG_GLOBAL_MOTION_ATTACHED, null)
+                v.removeOnAttachStateChangeListener(this)
+            }
+        })
+    }
 
     @JvmStatic
     fun installGlobalMotionEngine(application: Application) {
@@ -65,12 +96,7 @@ object ViewAnimationExtensions {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
                 val rootView = activity.window?.decorView ?: return
                 applySpringRecursively(rootView)
-
-                rootView.viewTreeObserver.addOnGlobalLayoutListener(
-                    ViewTreeObserver.OnGlobalLayoutListener {
-                        applySpringRecursively(rootView)
-                    }
-                )
+                attachThrottledGlobalLayoutScan(rootView)
 
                 if (activity is FragmentActivity) {
                     activity.supportFragmentManager.registerFragmentLifecycleCallbacks(
@@ -85,9 +111,7 @@ object ViewAnimationExtensions {
                                 if (f is DialogFragment) {
                                     f.dialog?.window?.decorView?.let { dialogDecor ->
                                         applySpringRecursively(dialogDecor)
-                                        dialogDecor.viewTreeObserver.addOnGlobalLayoutListener {
-                                            applySpringRecursively(dialogDecor)
-                                        }
+                                        attachThrottledGlobalLayoutScan(dialogDecor)
                                     }
                                 }
                             }
@@ -119,9 +143,7 @@ object ViewAnimationExtensions {
     fun attachToDialog(dialog: Dialog?) {
         dialog?.window?.decorView?.let { decor ->
             applySpringRecursively(decor)
-            decor.viewTreeObserver.addOnGlobalLayoutListener {
-                applySpringRecursively(decor)
-            }
+            attachThrottledGlobalLayoutScan(decor)
         }
     }
 
@@ -134,34 +156,44 @@ object ViewAnimationExtensions {
     fun applySpringRecursively(view: View?) {
         if (view == null) return
 
-        // Phase 2: Smooth Gap-Collapse Animator on every RecyclerView
-        if (view is RecyclerView && view.getTag(TAG_ANIMATOR_ATTACHED) != true) {
-            view.setTag(TAG_ANIMATOR_ATTACHED, true)
-            if (view.itemAnimator == null || view.itemAnimator is androidx.recyclerview.widget.DefaultItemAnimator) {
-                view.itemAnimator = SmoothGapCollapseAnimator()
+        // Never overwrite NeonWaveBottomNavView tab touch listeners or traverse its subtree
+        if (view is com.duorhythm.app.ui.views.NeonWaveBottomNavView ||
+            view.id == com.duorhythm.app.R.id.bottomNav
+        ) {
+            return
+        }
+
+        if (processedInteractiveViews[view] != true) {
+            // Phase 2: Smooth Gap-Collapse Animator on every RecyclerView
+            if (view is RecyclerView && view.getTag(TAG_ANIMATOR_ATTACHED) != true) {
+                view.setTag(TAG_ANIMATOR_ATTACHED, true)
+                if (view.itemAnimator == null || view.itemAnimator is androidx.recyclerview.widget.DefaultItemAnimator) {
+                    view.itemAnimator = SmoothGapCollapseAnimator()
+                }
             }
-        }
 
-        // Phase 2: Spring-Stretch Bounce on all Toggle Switches
-        if (view is CompoundButton) {
-            addSpringSwitchEffect(view)
-        }
+            // Phase 2: Spring-Stretch Bounce on all Toggle Switches
+            if (view is CompoundButton) {
+                addSpringSwitchEffect(view)
+            }
 
-        // Phase 2: Long-Press Sink-then-Lift on interactive MaterialCardViews
-        if (view is MaterialCardView && (view.isClickable || view.isLongClickable)) {
-            addLongPressLiftEffect(view)
-        }
+            // Phase 2: Long-Press Sink-then-Lift on interactive MaterialCardViews
+            if (view is MaterialCardView && (view.isClickable || view.isLongClickable)) {
+                addLongPressLiftEffect(view)
+            }
 
-        // Phase 1: Tactile Sink & Spring Press on buttons, pills, and icons
-        val isInteractiveControl = (
-            view is MaterialButton ||
-            (view is MaterialCardView && view.isClickable) ||
-            (view.isClickable && view !is EditText && view !is ViewGroup && view !is CompoundButton) ||
-            (view is ViewGroup && view.isClickable && view.childCount <= 4)
-        )
+            // Phase 1: Tactile Sink & Spring Press on buttons, pills, and icons
+            val isInteractiveControl = (
+                view is MaterialButton ||
+                (view is MaterialCardView && view.isClickable) ||
+                (view.isClickable && view !is EditText && view !is ViewGroup && view !is CompoundButton) ||
+                (view is ViewGroup && view.isClickable && view.childCount <= 4)
+            )
 
-        if (isInteractiveControl && view !is MaterialCardView) {
-            addSpringPressEffect(view)
+            if (isInteractiveControl && view !is MaterialCardView) {
+                addSpringPressEffect(view)
+            }
+            processedInteractiveViews[view] = true
         }
 
         if (view is ViewGroup) {
