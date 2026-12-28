@@ -14,7 +14,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.provider.Settings
 import android.util.AttributeSet
-import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
@@ -38,7 +37,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val waveHeadroomPx = 14f * density
     private val cornerRadiusPx = 20f * density
-    private val waveHeightPx = 9.5f * density
+    private val waveHeightPx = 10.0f * density
     private val waveHalfWidthPx = 26f * density
     private val strokeInsetPx = 3.5f * density
 
@@ -49,10 +48,18 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     private var activePosition = 2
     private var animatedPosition = 2f
     private var hasNotifiedInitialLayout = false
-    private var positionAnimator: ValueAnimator? = null
+
+    // Zero-allocation frame-stepped glide state (clamped dt via postOnAnimation)
+    private var isWaveAnimating = false
+    private var waveStartPos = 0f
+    private var waveTargetPos = 0f
+    private var waveElapsedMs = 0f
+    private var waveDurationMs = 360L
+    private var lastWaveFrameNs = 0L
+    private val waveFrameRunnable = Runnable { onWaveFrameTick() }
+
     private var colorAnimator: ValueAnimator? = null
     private val argbEvaluator = ArgbEvaluator()
-    private val waveInterpolator = PathInterpolator(0.32f, 0.0f, 0.20f, 1.0f)
 
     var onPositionChangedListener: ((animatedPosition: Float) -> Unit)? = null
     var onAccentColorChangedListener: ((accentColor: Int) -> Unit)? = null
@@ -120,7 +127,11 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     internal fun getAnimatedPositionForTesting(): Float = animatedPosition
 
     internal fun isAnimatingForTesting(): Boolean =
-        (positionAnimator?.isRunning == true) || (colorAnimator?.isRunning == true)
+        isWaveAnimating || (colorAnimator?.isRunning == true)
+
+    internal fun getWaveElapsedMsForTesting(): Float = waveElapsedMs
+
+    internal fun getWaveDurationMsForTesting(): Long = waveDurationMs
 
     fun setActivePosition(position: Int, animated: Boolean = true) {
         val maxIdx = (childCount - 1).coerceAtLeast(0)
@@ -132,34 +143,66 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         }
 
         val targetF = target.toFloat()
-        val canAnimate = animated && isAnimatorScalePositive()
-        positionAnimator?.cancel()
-        positionAnimator = null
+        removeCallbacks(waveFrameRunnable)
+        isWaveAnimating = false
 
-        if (!canAnimate || width <= 0 || animatedPosition == targetF) {
+        if (!animated || !isAnimatorScalePositive() || width <= 0 || abs(animatedPosition - targetF) < 0.001f) {
             animatedPosition = targetF
             onPositionChangedListener?.invoke(animatedPosition)
             invalidate()
             return
         }
 
-        val deltaTabs = abs(targetF - animatedPosition)
-        positionAnimator = ValueAnimator.ofFloat(animatedPosition, targetF).apply {
-            duration = computeTravelDurationMs(deltaTabs)
-            interpolator = waveInterpolator
-            addUpdateListener { anim ->
-                animatedPosition = anim.animatedValue as Float
-                onPositionChangedListener?.invoke(animatedPosition)
-                invalidate()
-            }
-            start()
+        // Smoothly redirect from current visual position; wait for first real frame after page draw
+        waveStartPos = animatedPosition
+        waveTargetPos = targetF
+        waveElapsedMs = 0f
+        waveDurationMs = computeTravelDurationMs(targetF - waveStartPos)
+        lastWaveFrameNs = 0L
+        isWaveAnimating = true
+        postOnAnimation(waveFrameRunnable)
+    }
+
+    private fun onWaveFrameTick() {
+        if (!isWaveAnimating) return
+        val nowNs = System.nanoTime()
+        if (lastWaveFrameNs == 0L) {
+            lastWaveFrameNs = nowNs
+            postOnAnimation(waveFrameRunnable)
+            return
         }
+        val rawDtMs = (nowNs - lastWaveFrameNs) / 1_000_000f
+        lastWaveFrameNs = nowNs
+        if (stepWaveProgress(rawDtMs)) {
+            postOnAnimation(waveFrameRunnable)
+        }
+    }
+
+    internal fun stepWaveProgress(rawDtMs: Float): Boolean {
+        if (!isWaveAnimating) return false
+        waveElapsedMs += clampFrameDtMs(rawDtMs)
+        val durationF = waveDurationMs.toFloat().coerceAtLeast(1f)
+        val progress = (waveElapsedMs / durationF).coerceIn(0f, 1f)
+        val eased = easeInOutCubic(progress)
+        animatedPosition = waveStartPos + (waveTargetPos - waveStartPos) * eased
+
+        if (progress >= 1f) {
+            animatedPosition = waveTargetPos
+            isWaveAnimating = false
+            onPositionChangedListener?.invoke(animatedPosition)
+            invalidate()
+            return false
+        }
+
+        onPositionChangedListener?.invoke(animatedPosition)
+        invalidate()
+        return true
     }
 
     fun setSwipePosition(fractionalPosition: Float) {
         val maxIdx = (childCount - 1).coerceAtLeast(0).toFloat()
-        positionAnimator?.cancel()
-        positionAnimator = null
+        removeCallbacks(waveFrameRunnable)
+        isWaveAnimating = false
         animatedPosition = fractionalPosition.coerceIn(0f, maxIdx)
         onPositionChangedListener?.invoke(animatedPosition)
         invalidate()
@@ -375,8 +418,8 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
-        positionAnimator?.cancel()
-        positionAnimator = null
+        removeCallbacks(waveFrameRunnable)
+        isWaveAnimating = false
         colorAnimator?.cancel()
         colorAnimator = null
         super.onDetachedFromWindow()
@@ -385,8 +428,22 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     companion object {
         private val tempArcRect = RectF()
 
+        internal fun clampFrameDtMs(rawDtMs: Float): Float = rawDtMs.coerceIn(4f, 24f)
+
+        internal fun easeInOutCubic(t: Float): Float {
+            val c = t.coerceIn(0f, 1f)
+            return if (c < 0.5f) {
+                4f * c * c * c
+            } else {
+                val p = -2f * c + 2f
+                1f - (p * p * p) / 2f
+            }
+        }
+
         internal fun computeTravelDurationMs(deltaTabs: Float): Long {
-            return (380f + 75f * abs(deltaTabs)).roundToLong().coerceIn(380L, 680L)
+            val delta = abs(deltaTabs)
+            if (delta < 0.001f) return 0L
+            return (280f + 90f * delta).roundToLong().coerceIn(360L, 640L)
         }
 
         internal fun computeTabProximity(tabPosition: Int, animatedPosition: Float): Float {
