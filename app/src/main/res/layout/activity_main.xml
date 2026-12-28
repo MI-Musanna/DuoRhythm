@@ -14,10 +14,10 @@
         android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/surface_card"
-        android:elevation="4dp"
+        android:background="@color/surface_dock"
+        android:elevation="0dp"
         android:stateListAnimator="@null"
-        app:elevation="4dp">
+        app:elevation="0dp">
 
         <FrameLayout
             android:layout_width="match_parent"

@@ -2,13 +2,13 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#FF14171F" />
+            <solid android:color="@color/surface_dock" />
         </shape>
     </item>
     <item android:gravity="bottom">
         <shape android:shape="rectangle">
             <size android:height="1dp" />
-            <solid android:color="#2B303E" />
+            <solid android:color="#181C26" />
         </shape>
     </item>
 </layer-list>
