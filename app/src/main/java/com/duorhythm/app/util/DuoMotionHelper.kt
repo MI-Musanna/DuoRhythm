@@ -75,12 +75,15 @@ object DuoMotionHelper {
         val h = viewport.height
         if (w <= 0 || h <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
 
+        var snapshotBitmap: Bitmap? = null
+        var snapshotView: ImageView? = null
+        var ringOverlay: RevealWaveRingView? = null
         try {
-            val snapshotBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            snapshotBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(snapshotBitmap)
             viewport.draw(canvas)
 
-            val snapshotView = ImageView(viewport.context).apply {
+            val snapImg = ImageView(viewport.context).apply {
                 layoutParams = ViewGroup.LayoutParams(w, h)
                 x = viewport.x
                 y = viewport.y
@@ -90,6 +93,7 @@ object DuoMotionHelper {
                 isClickable = false
                 isFocusable = false
             }
+            snapshotView = snapImg
 
             val cx: Float
             val cy: Float
@@ -112,7 +116,7 @@ object DuoMotionHelper {
             ).toFloat()
 
             val accentHex = if (isWorkMode) "#10B981" else "#38BDF8"
-            val ringOverlay = RevealWaveRingView(viewport.context, cx, cy, finalRadius, Color.parseColor(accentHex)).apply {
+            val ringView = RevealWaveRingView(viewport.context, cx, cy, finalRadius, Color.parseColor(accentHex)).apply {
                 layoutParams = ViewGroup.LayoutParams(w, h)
                 x = viewport.x
                 y = viewport.y
@@ -120,16 +124,33 @@ object DuoMotionHelper {
                 isClickable = false
                 isFocusable = false
             }
+            ringOverlay = ringView
 
+            val bmpRef = snapshotBitmap
             val viewportIndex = parent.indexOfChild(viewport).coerceAtLeast(0)
-            parent.addView(snapshotView, viewportIndex)
-            parent.addView(ringOverlay)
+            parent.addView(snapImg, viewportIndex)
+            parent.addView(ringView)
+
+            var cleaned = false
+            var detachListener: View.OnAttachStateChangeListener? = null
+            fun cleanupOverlays() {
+                if (cleaned) return
+                cleaned = true
+                detachListener?.let { viewport.removeOnAttachStateChangeListener(it) }
+                parent.removeView(snapImg)
+                parent.removeView(ringView)
+                if (!bmpRef.isRecycled) bmpRef.recycle()
+            }
+
+            detachListener = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {}
+                override fun onViewDetachedFromWindow(v: View) = cleanupOverlays()
+            }
+            viewport.addOnAttachStateChangeListener(detachListener)
 
             viewport.post {
                 if (!viewport.isAttachedToWindow) {
-                    parent.removeView(snapshotView)
-                    parent.removeView(ringOverlay)
-                    if (!snapshotBitmap.isRecycled) snapshotBitmap.recycle()
+                    cleanupOverlays()
                     return@post
                 }
                 try {
@@ -151,33 +172,31 @@ object DuoMotionHelper {
                         duration = durationMs
                         interpolator = interp
                         addUpdateListener { anim ->
-                            ringOverlay.updateRadius(anim.animatedValue as Float)
+                            ringView.updateRadius(anim.animatedValue as Float)
                         }
                     }
 
                     AnimatorSet().apply {
                         playTogether(reveal, ringAnim)
                         addListener(object : AnimatorListenerAdapter() {
-                            private var cleaned = false
-                            private fun cleanup() {
-                                if (cleaned) return
-                                cleaned = true
-                                parent.removeView(snapshotView)
-                                parent.removeView(ringOverlay)
-                                if (!snapshotBitmap.isRecycled) snapshotBitmap.recycle()
-                            }
-                            override fun onAnimationEnd(animation: Animator) = cleanup()
-                            override fun onAnimationCancel(animation: Animator) = cleanup()
+                            override fun onAnimationEnd(animation: Animator) = cleanupOverlays()
+                            override fun onAnimationCancel(animation: Animator) = cleanupOverlays()
                         })
                         start()
                     }
                 } catch (_: Exception) {
-                    parent.removeView(snapshotView)
-                    parent.removeView(ringOverlay)
-                    if (!snapshotBitmap.isRecycled) snapshotBitmap.recycle()
+                    cleanupOverlays()
                 }
             }
-        } catch (_: Exception) {}
+        } catch (_: OutOfMemoryError) {
+            snapshotView?.let { parent.removeView(it) }
+            ringOverlay?.let { parent.removeView(it) }
+            snapshotBitmap?.let { if (!it.isRecycled) it.recycle() }
+        } catch (_: Exception) {
+            snapshotView?.let { parent.removeView(it) }
+            ringOverlay?.let { parent.removeView(it) }
+            snapshotBitmap?.let { if (!it.isRecycled) it.recycle() }
+        }
     }
 
     fun triggerViewportCircularReveal(viewport: View?, cxRatio: Float = 0.84f, cyDp: Float = 42f) {

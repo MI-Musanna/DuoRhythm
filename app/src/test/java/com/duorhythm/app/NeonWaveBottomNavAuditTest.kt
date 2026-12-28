@@ -173,19 +173,54 @@ class NeonWaveBottomNavAuditTest {
     }
 
     @Test
-    fun wave06_distanceBasedDurationBoundsAndMonotonic() {
-        val d0 = NeonWaveBottomNavView.computeTravelDurationMs(0f)
-        val d1 = NeonWaveBottomNavView.computeTravelDurationMs(1f)
-        val d2 = NeonWaveBottomNavView.computeTravelDurationMs(2f)
-        val d4 = NeonWaveBottomNavView.computeTravelDurationMs(4f)
-        val dExtreme = NeonWaveBottomNavView.computeTravelDurationMs(10f)
+    fun wave06_oceanWaveTwoPhaseSinkJumpRise() {
+        val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
+        val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
+        nav.layout(0, 0, 1080, 222)
 
-        assertEquals("0-tab delta must return 0ms", 0L, d0)
-        assertTrue("1-tab hop duration must be >= 340ms, was $d1", d1 >= 340L)
-        assertTrue("4-tab jump duration must be <= 620ms, was $d4", d4 <= 620L)
-        assertTrue("Duration must be capped <= 620ms, was $dExtreme", dExtreme <= 620L)
-        assertTrue("Duration must grow monotonically with distance", d1 < d2 && d2 < d4)
-        assertEquals(d1, NeonWaveBottomNavView.computeTravelDurationMs(-1f))
+        nav.setActivePosition(0, animated = false)
+        assertEquals(NeonWaveBottomNavView.WavePhase.IDLE, nav.getWavePhase())
+        assertEquals(0f, nav.getAnimatedPosition(), 0.001f)
+        assertEquals(1f, nav.getWaveAmplitude(), 0.001f)
+
+        nav.setActivePosition(4, animated = true)
+        assertEquals(NeonWaveBottomNavView.WavePhase.SINKING, nav.getWavePhase())
+        assertEquals(0f, nav.getAnimatedPosition(), 0.001f)
+
+        // Step through SINKING phase: amplitude decreases monotonically, crest locked at 0f
+        var prevAmp = nav.getWaveAmplitude()
+        var guard = 0
+        while (nav.getWavePhase() == NeonWaveBottomNavView.WavePhase.SINKING && guard < 40) {
+            assertTrue(nav.stepWaveProgress(16.67f))
+            guard++
+            if (nav.getWavePhase() == NeonWaveBottomNavView.WavePhase.SINKING) {
+                assertEquals("Crest must stay locked at 0 during SINKING", 0f, nav.getAnimatedPosition(), 0.001f)
+                assertTrue("Amplitude must decrease monotonically during SINKING", nav.getWaveAmplitude() < prevAmp)
+                prevAmp = nav.getWaveAmplitude()
+            }
+        }
+
+        // Crossing end of SINKING jumps crest directly to 4f at amplitude == 0f and enters RISING
+        assertEquals(NeonWaveBottomNavView.WavePhase.RISING, nav.getWavePhase())
+        assertEquals(4f, nav.getAnimatedPosition(), 0.001f)
+        assertEquals(0f, nav.getWaveAmplitude(), 0.001f)
+
+        // Step through RISING phase: amplitude increases monotonically from 0f -> 1f at crest 4f
+        prevAmp = 0f
+        guard = 0
+        while (nav.getWavePhase() == NeonWaveBottomNavView.WavePhase.RISING && guard < 40) {
+            val running = nav.stepWaveProgress(16.67f)
+            guard++
+            assertEquals("Crest must stay locked at 4 during RISING", 4f, nav.getAnimatedPosition(), 0.001f)
+            assertTrue("Amplitude must increase monotonically during RISING", nav.getWaveAmplitude() > prevAmp)
+            prevAmp = nav.getWaveAmplitude()
+            if (!running) break
+        }
+
+        assertEquals(NeonWaveBottomNavView.WavePhase.IDLE, nav.getWavePhase())
+        assertEquals(4f, nav.getAnimatedPosition(), 0.0001f)
+        assertEquals(1f, nav.getWaveAmplitude(), 0.0001f)
+        assertFalse(nav.isAnimatingForTesting())
     }
 
     @Test
@@ -228,6 +263,46 @@ class NeonWaveBottomNavAuditTest {
                 assertTrue("Left corner pinched at w=${widthDp}dp d=$density: ${leftCorner / density}dp", leftCorner >= 12f * density)
                 assertTrue("Right corner pinched at w=${widthDp}dp d=$density: ${rightCorner / density}dp", rightCorner >= 12f * density)
 
+                // Flat-state geometry (waveHeightPx = 0f) must stay completely flat with >= 20dp rounded corners
+                val flatLeftR = NeonWaveBottomNavView.computeEdgeCornerRadiusPx(
+                    widthPx = widthPx,
+                    peakX = firstCenter,
+                    cornerRadiusPx = cornerPx,
+                    waveHalfWidthPx = waveHalfWidthPx,
+                    strokeInsetPx = strokeInsetPx,
+                    isLeft = true,
+                    density = density,
+                    waveHeightPx = 0f
+                )
+                val flatRightR = NeonWaveBottomNavView.computeEdgeCornerRadiusPx(
+                    widthPx = widthPx,
+                    peakX = lastCenter,
+                    cornerRadiusPx = cornerPx,
+                    waveHalfWidthPx = waveHalfWidthPx,
+                    strokeInsetPx = strokeInsetPx,
+                    isLeft = false,
+                    density = density,
+                    waveHeightPx = 0f
+                )
+                assertTrue("Flat left corner must be >= 20dp, was ${flatLeftR / density}dp", flatLeftR >= 20f * density)
+                assertTrue("Flat right corner must be >= 20dp, was ${flatRightR / density}dp", flatRightR >= 20f * density)
+
+                val flatPath = NeonWaveBottomNavView.buildWavePath(
+                    widthPx = widthPx,
+                    heightPx = heightPx,
+                    peakX = firstCenter,
+                    cornerRadiusPx = cornerPx,
+                    bodyTopPx = bodyTopPx,
+                    waveHeightPx = 0f,
+                    waveHalfWidthPx = waveHalfWidthPx,
+                    strokeInsetPx = strokeInsetPx,
+                    density = density
+                )
+                assertFalse(flatPath.isEmpty)
+                flatPath.computeBounds(bounds, true)
+                assertEquals("Flat top edge must sit exactly at bodyTopPx", bodyTopPx, bounds.top, 0.5f)
+                assertTrue(bounds.left >= strokeInsetPx - 1f && bounds.right <= widthPx - strokeInsetPx + 1f)
+
                 for (pos in positions) {
                     val peakX = firstCenter + pos * slotW
                     val path = NeonWaveBottomNavView.buildWavePath(
@@ -259,27 +334,31 @@ class NeonWaveBottomNavAuditTest {
     }
 
     @Test
-    fun wave08_progressCallbackAndTabProximityLockstep() {
+    fun wave08_progressCallbackAndTabActivationIsolation() {
         val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
         val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
         val reported = mutableListOf<Float>()
+        val stateReported = mutableListOf<Pair<Float, Float>>()
         nav.onPositionChangedListener = { pos -> reported.add(pos) }
+        nav.onWaveStateChangedListener = { pos, amp -> stateReported.add(pos to amp) }
 
         nav.setActivePosition(4, animated = false)
         assertEquals(4f, reported.last(), 0.001f)
+        assertEquals(4f to 1f, stateReported.last())
 
         nav.setSwipePosition(2.35f)
         assertEquals(2.35f, reported.last(), 0.001f)
 
-        assertEquals(1f, NeonWaveBottomNavView.computeTabProximity(2, 2.0f), 0.001f)
-        assertEquals(0f, NeonWaveBottomNavView.computeTabProximity(1, 2.0f), 0.001f)
-        assertEquals(0.6f, NeonWaveBottomNavView.computeTabProximity(1, 1.4f), 0.001f)
+        assertEquals(0.75f, NeonWaveBottomNavView.computeTabActivation(2, 2.0f, 0.75f), 0.001f)
+        assertEquals(0f, NeonWaveBottomNavView.computeTabActivation(1, 2.0f, 0.75f), 0.001f)
+        assertEquals(0f, NeonWaveBottomNavView.computeTabActivation(3, 2.0f, 0.75f), 0.001f)
+        assertEquals(0f, NeonWaveBottomNavView.computeTabActivation(2, 2.0f, 0f), 0.001f)
     }
 
     @Test
     fun wave09_frameDeltaClampingAndSymmetricEaseInOutSine() {
-        assertEquals(24f, NeonWaveBottomNavView.clampFrameDtMs(180f), 0.001f)
-        assertEquals(24f, NeonWaveBottomNavView.clampFrameDtMs(500f), 0.001f)
+        assertEquals(32f, NeonWaveBottomNavView.clampFrameDtMs(180f), 0.001f)
+        assertEquals(32f, NeonWaveBottomNavView.clampFrameDtMs(500f), 0.001f)
         assertEquals(4f, NeonWaveBottomNavView.clampFrameDtMs(0f), 0.001f)
         assertEquals(4f, NeonWaveBottomNavView.clampFrameDtMs(1.5f), 0.001f)
         assertEquals(16.67f, NeonWaveBottomNavView.clampFrameDtMs(16.67f), 0.001f)
@@ -291,73 +370,66 @@ class NeonWaveBottomNavAuditTest {
             "Launch at t=0.10 must be >= 0.02 (no dead start), was ${NeonWaveBottomNavView.easeInOutSine(0.10f)}",
             NeonWaveBottomNavView.easeInOutSine(0.10f) >= 0.02f
         )
-        assertEquals(0f, NeonWaveBottomNavView.easeInOutSine(-0.5f), 0.001f)
-        assertEquals(1f, NeonWaveBottomNavView.easeInOutSine(1.5f), 0.001f)
+        assertEquals(0f, NeonWaveBottomNavView.easeOutCubic(0f), 0.001f)
+        assertEquals(0.875f, NeonWaveBottomNavView.easeOutCubic(0.5f), 0.001f)
+        assertEquals(1f, NeonWaveBottomNavView.easeOutCubic(1f), 0.001f)
     }
 
     @Test
-    fun wave10_frameStepperClampsStallAndGlidesSmoothly() {
+    fun wave10_midFlightInterruptionAndReversalSafety() {
         val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
         val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
         nav.layout(0, 0, 1080, 222)
 
-        val reported = mutableListOf<Float>()
-        nav.onPositionChangedListener = { pos -> reported.add(pos) }
-
-        // First frame responsiveness from Home (2) -> Schedule (3)
-        nav.setActivePosition(2, animated = false)
-        reported.clear()
-        nav.setActivePosition(3, animated = true)
-        assertTrue(nav.stepWaveProgress(16.67f))
-        assertTrue(
-            "First 16.67ms step must visibly move past 2.0f, was ${nav.getAnimatedPositionForTesting()}",
-            nav.getAnimatedPositionForTesting() > 2.005f
-        )
-
-        // Simulate a heavy 200ms ViewPager2 frame stall on the first step
-        nav.setActivePosition(2, animated = false)
-        reported.clear()
-        nav.setActivePosition(3, animated = true)
-        assertTrue("Wave glide must be active immediately after setActivePosition(animated=true)", nav.isAnimatingForTesting())
-
-        val stillRunningAfterStall = nav.stepWaveProgress(200f)
-        assertTrue("Wave must still be animating after a 200ms stall", stillRunningAfterStall)
-        assertTrue(
-            "Elapsed ms must clamp stall to <= 24ms, was ${nav.getWaveElapsedMsForTesting()}",
-            nav.getWaveElapsedMsForTesting() <= 24.001f
-        )
-        assertTrue(
-            "Animated position must stay visibly near start tab (2f) after stall, was ${nav.getAnimatedPositionForTesting()}",
-            nav.getAnimatedPositionForTesting() < 2.05f
-        )
-        assertTrue("onPositionChangedListener must be invoked on frame step", reported.isNotEmpty())
-
-        var finishTicks = 0
-        while (nav.stepWaveProgress(16.67f) && finishTicks < 100) {
-            finishTicks++
-        }
-        assertFalse(nav.isAnimatingForTesting())
-        assertEquals(3f, nav.getAnimatedPositionForTesting(), 0.0001f)
-
-        // Now test clean 16.67ms frame progression from Wallet (0) -> Portal (4)
+        // Case A: Interrupt during RISING at tab 4 (~0.45f) toward tab 2
         nav.setActivePosition(0, animated = false)
         nav.setActivePosition(4, animated = true)
-        val durationMs = nav.getWaveDurationMsForTesting()
-        assertTrue("4-tab duration must be in 520..620ms, was $durationMs", durationMs in 520L..620L)
-
-        val halfSteps = (durationMs / 2f / 16.67f).toInt()
-        for (i in 0 until halfSteps) {
-            assertTrue(nav.stepWaveProgress(16.67f))
+        var guard = 0
+        while (nav.getWavePhase() == NeonWaveBottomNavView.WavePhase.SINKING && guard < 40) {
+            nav.stepWaveProgress(16.67f)
+            guard++
         }
-        val midPos = nav.getAnimatedPositionForTesting()
-        assertTrue("Midpoint position must be near 2.0f, was $midPos", midPos in 1.5f..2.5f)
-
-        var ticks = 0
-        while (nav.stepWaveProgress(16.67f) && ticks < 100) {
-            ticks++
+        assertEquals(NeonWaveBottomNavView.WavePhase.RISING, nav.getWavePhase())
+        while (nav.getWaveAmplitude() < 0.40f && guard < 80) {
+            nav.stepWaveProgress(16.67f)
+            guard++
         }
-        assertFalse("Wave must stop animating upon completion", nav.isAnimatingForTesting())
-        assertEquals(4f, nav.getAnimatedPositionForTesting(), 0.0001f)
+        val ampBeforeInterrupt = nav.getWaveAmplitude()
+        assertTrue("Expected partial rising amplitude, was $ampBeforeInterrupt", ampBeforeInterrupt in 0.35f..0.75f)
+
+        nav.setActivePosition(2, animated = true)
+        assertEquals(NeonWaveBottomNavView.WavePhase.SINKING, nav.getWavePhase())
+        assertEquals("Sinking must start from current partial amplitude without jump", ampBeforeInterrupt, nav.getWaveAmplitude(), 0.001f)
+        assertEquals(4f, nav.getAnimatedPosition(), 0.001f)
+
+        guard = 0
+        while (nav.stepWaveProgress(16.67f) && guard < 100) {
+            guard++
+        }
+        assertEquals(NeonWaveBottomNavView.WavePhase.IDLE, nav.getWavePhase())
+        assertEquals(2f, nav.getAnimatedPosition(), 0.0001f)
+        assertEquals(1f, nav.getWaveAmplitude(), 0.0001f)
+
+        // Case B: Reverse back to tab 0 while SINKING away from 0
+        nav.setActivePosition(0, animated = false)
+        nav.setActivePosition(4, animated = true)
+        nav.stepWaveProgress(24f)
+        nav.stepWaveProgress(24f)
+        val midSinkAmp = nav.getWaveAmplitude()
+        assertTrue("Expected partial sinking amplitude, was $midSinkAmp", midSinkAmp in 0.15f..0.90f)
+
+        nav.setActivePosition(0, animated = true)
+        assertEquals(NeonWaveBottomNavView.WavePhase.RISING, nav.getWavePhase())
+        assertEquals(0f, nav.getAnimatedPosition(), 0.001f)
+        assertEquals(midSinkAmp, nav.getWaveAmplitude(), 0.001f)
+
+        guard = 0
+        while (nav.stepWaveProgress(16.67f) && guard < 100) {
+            guard++
+        }
+        assertEquals(NeonWaveBottomNavView.WavePhase.IDLE, nav.getWavePhase())
+        assertEquals(0f, nav.getAnimatedPosition(), 0.0001f)
+        assertEquals(1f, nav.getWaveAmplitude(), 0.0001f)
     }
 
     @Test
@@ -366,7 +438,7 @@ class NeonWaveBottomNavAuditTest {
         val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
         nav.layout(0, 0, 1080, 222)
 
-        // 0.5x system scale must STILL run full real-time clamped-dt glide
+        // 0.5x system scale must STILL run full real-time clamped-dt ocean wave
         Settings.Global.putFloat(
             context.contentResolver,
             Settings.Global.ANIMATOR_DURATION_SCALE,
@@ -374,14 +446,10 @@ class NeonWaveBottomNavAuditTest {
         )
         nav.setActivePosition(2, animated = false)
         nav.setActivePosition(0, animated = true)
-        assertTrue("0.5x animator scale must still glide instead of snapping", nav.isAnimatingForTesting())
-        assertEquals(
-            "0.5x scale duration must match real-time 2-tab duration",
-            NeonWaveBottomNavView.computeTravelDurationMs(2f),
-            nav.getWaveDurationMsForTesting()
-        )
+        assertTrue("0.5x animator scale must still animate", nav.isAnimatingForTesting())
+        assertEquals(NeonWaveBottomNavView.WavePhase.SINKING, nav.getWavePhase())
         assertTrue(nav.stepWaveProgress(16.67f))
-        assertTrue(nav.getAnimatedPositionForTesting() > 1.9f)
+        assertTrue(nav.getWaveAmplitude() < 1f)
 
         // 0f system scale (Remove Animations) MUST snap immediately
         Settings.Global.putFloat(
@@ -391,7 +459,9 @@ class NeonWaveBottomNavAuditTest {
         )
         nav.setActivePosition(4, animated = true)
         assertFalse("0f animator scale must snap without running glide", nav.isAnimatingForTesting())
-        assertEquals(4f, nav.getAnimatedPositionForTesting(), 0.001f)
+        assertEquals(NeonWaveBottomNavView.WavePhase.IDLE, nav.getWavePhase())
+        assertEquals(4f, nav.getAnimatedPosition(), 0.001f)
+        assertEquals(1f, nav.getWaveAmplitude(), 0.001f)
     }
 
     @Test

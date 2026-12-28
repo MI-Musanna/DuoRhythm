@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
@@ -21,6 +22,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.viewpager2.widget.ViewPager2
 import com.duorhythm.app.automation.SmartAutomationManager
@@ -113,14 +115,20 @@ class MainActivity : AppCompatActivity() {
 
         try {
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                window.attributes = window.attributes.apply {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 window.statusBarColor = Color.TRANSPARENT
                 window.navigationBarColor = Color.TRANSPARENT
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    // Keep status bar icons light (white) on dark navy/obsidian
-                    window.decorView.systemUiVisibility = window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-                }
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isStatusBarContrastEnforced = false
+                window.isNavigationBarContrastEnforced = false
+            }
+            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
             window.setBackgroundDrawableResource(R.drawable.bg_ambient_canvas)
             binding = ActivityMainBinding.inflate(layoutInflater)
             setContentView(binding.root)
@@ -483,9 +491,9 @@ class MainActivity : AppCompatActivity() {
         lastViewportRevealMs = now
         val anchor = explicitAnchor ?: findVisibleWorkspaceToggleButton(binding.mainViewPager, isWorkMode)
         val cxRatio = if (fromPortal) (if (isWorkMode) 0.74f else 0.26f) else (if (isWorkMode) 0.89f else 0.77f)
-        val cyDp = if (fromPortal) 34f else 44f
+        val cyDp = if (fromPortal) 128f else 138f
         com.duorhythm.app.util.DuoMotionHelper.triggerViewportCircularReveal(
-            viewport = binding.mainViewPager,
+            viewport = binding.coordinatorLayout,
             isWorkMode = isWorkMode,
             anchorView = anchor,
             fallbackCxRatio = cxRatio,
@@ -566,8 +574,8 @@ class MainActivity : AppCompatActivity() {
 
                 isImeVisible = insets.isVisible(WindowInsetsCompat.Type.ime()) && imeInsets.bottom > 0
 
-                // Keep solid opaque top bar padded below status bar and landscape cutouts
-                binding.appBarLayout.setPadding(horizontalBars.left, systemBars.top, horizontalBars.right, topPad)
+                // Keep solid opaque top bar padded below status bar and display cutouts
+                binding.appBarLayout.setPadding(horizontalBars.left, horizontalBars.top, horizontalBars.right, topPad)
 
                 // Keep opaque bottom dock padded cleanly above gesture or 3-button nav bar and side cutouts
                 binding.bottomNavContainer.setPadding(
@@ -662,11 +670,13 @@ class MainActivity : AppCompatActivity() {
         selectedPosition = position
         selectedTabId = targetTabId
 
-        // Launch the Neon Wave immediately on t = 0 before heavy reloads
+        // Launch the Neon Wave immediately on t = 0 and update lightweight header text right away
         updateTabVisuals(position, animated = animated)
         hasInitializedTabs = true
         clearedTabBadgesThisSession.add(position)
+        updateSubtitleForPosition(position)
 
+        // Defer heavy SQLite badge/dashboard queries until after the 155ms SINK & flat jump
         pendingTabWorkRunnable?.let { binding.bottomNav.removeCallbacks(it) }
         val deferredWork = Runnable {
             pendingTabWorkRunnable = null
@@ -675,10 +685,9 @@ class MainActivity : AppCompatActivity() {
                 (pagerAdapter.getFragment(MainPagerAdapter.INDEX_HOME) as? HomeFragment)?.loadDashboardData()
             }
             refreshNavigationBadges()
-            updateSubtitleForPosition(position)
         }
         pendingTabWorkRunnable = deferredWork
-        binding.bottomNav.post(deferredWork)
+        binding.bottomNav.postDelayed(deferredWork, 180L)
     }
 
     private fun updateSubtitleForPosition(position: Int) {
@@ -900,11 +909,15 @@ class MainActivity : AppCompatActivity() {
             tab.iconWrap.animate().cancel()
         }
 
-        binding.bottomNav.onPositionChangedListener = { pos ->
-            applyTabProgress(pos, binding.bottomNav.getAccentColor())
+        binding.bottomNav.onWaveStateChangedListener = { crestPos, amp ->
+            applyTabProgress(crestPos, amp, binding.bottomNav.getAccentColor())
         }
         binding.bottomNav.onAccentColorChangedListener = { color ->
-            applyTabProgress(binding.bottomNav.getAnimatedPosition(), color)
+            applyTabProgress(
+                binding.bottomNav.getAnimatedPosition(),
+                binding.bottomNav.getWaveAmplitude(),
+                color
+            )
         }
 
         selectedPosition = resolvedPos
@@ -926,7 +939,11 @@ class MainActivity : AppCompatActivity() {
         updateNavTabRipples(modeAccentColor)
         binding.bottomNav.setAccentColor(modeAccentColor, animated = animate)
         if (!animate || !isNavAnimatorScalePositive()) {
-            applyTabProgress(binding.bottomNav.getAnimatedPosition(), modeAccentColor)
+            applyTabProgress(
+                binding.bottomNav.getAnimatedPosition(),
+                binding.bottomNav.getWaveAmplitude(),
+                modeAccentColor
+            )
         }
     }
 
@@ -938,7 +955,7 @@ class MainActivity : AppCompatActivity() {
             val bg = tab.container.background
             if (bg is android.graphics.drawable.RippleDrawable) {
                 bg.mutate()
-                (bg as android.graphics.drawable.RippleDrawable).setColor(rippleTint)
+                bg.setColor(rippleTint)
             }
         }
     }
@@ -953,20 +970,21 @@ class MainActivity : AppCompatActivity() {
         return Color.argb(a, r, g, b)
     }
 
-    private fun applyTabProgress(animatedPosition: Float, accentColor: Int) {
+    private fun applyTabProgress(crestPosition: Float, waveAmplitude: Float, accentColor: Int) {
         val density = resources.displayMetrics.density
         val maxLiftPx = -4.5f * density
         for (tab in navTabs) {
-            val proximity = com.duorhythm.app.ui.views.NeonWaveBottomNavView.computeTabProximity(
+            val activation = com.duorhythm.app.ui.views.NeonWaveBottomNavView.computeTabActivation(
                 tab.position,
-                animatedPosition
+                crestPosition,
+                waveAmplitude
             )
-            val blendedColor = blendArgb(cachedInactiveNavColor, accentColor, proximity)
+            val blendedColor = blendArgb(cachedInactiveNavColor, accentColor, activation)
             tab.icon.imageTintList = ColorStateList.valueOf(blendedColor)
             tab.label.visibility = View.VISIBLE
             tab.label.translationY = 0f
             tab.label.setTextColor(blendedColor)
-            tab.iconWrap.translationY = maxLiftPx * proximity
+            tab.iconWrap.translationY = maxLiftPx * activation
         }
     }
 
@@ -1012,7 +1030,11 @@ class MainActivity : AppCompatActivity() {
         updateNavTabRipples(modeAccentColor)
         binding.bottomNav.setActivePosition(activePos, animated = canAnimate)
         if (!canAnimate) {
-            applyTabProgress(binding.bottomNav.getAnimatedPosition(), binding.bottomNav.getAccentColor())
+            applyTabProgress(
+                binding.bottomNav.getAnimatedPosition(),
+                binding.bottomNav.getWaveAmplitude(),
+                binding.bottomNav.getAccentColor()
+            )
         }
     }
 

@@ -21,19 +21,26 @@ import com.duorhythm.app.R
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
  * Custom hardware-accelerated Neon Wave bottom navigation capsule (minSdk 24 safe).
- * Draws a continuous dark rounded capsule whose top edge rises into a smooth glowing
- * cubic-Bezier wave crest over the active tab, with zero BlurMaskFilter, zero concave
- * Outline, and zero per-frame shader allocations via Matrix translation.
+ * Uses a crisp 2-phase vertical ocean-wave transition on tab switches:
+ *   SINKING (flatten crest to 0 at old tab) -> jump invisibly while flat -> RISING (0 -> 1 at new tab).
+ * Zero BlurMaskFilter, zero concave Outline, and zero per-frame shader allocations via Matrix translation.
  */
 class NeonWaveBottomNavView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) : LinearLayout(context, attrs, defStyleAttr) {
+
+    enum class WavePhase {
+        IDLE,
+        SINKING,
+        RISING
+    }
 
     private val density = resources.displayMetrics.density
     private val waveHeadroomPx = 16f * density
@@ -47,15 +54,17 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     private var accentColor = ContextCompat.getColor(context, R.color.accent_cyan_primary)
 
     private var activePosition = 2
-    private var animatedPosition = 2f
     private var hasNotifiedInitialLayout = false
 
-    // Zero-allocation frame-stepped glide state (clamped dt via postOnAnimation)
+    // 2-phase vertical ocean-wave state (zero per-frame allocations via postOnAnimation)
+    private var phase = WavePhase.IDLE
+    private var crestPosition = 2f
+    private var waveAmplitude = 1f
+    private var targetTabPos = 2
+    private var phaseStartAmplitude = 1f
+    private var phaseElapsedMs = 0f
+    private var phaseDurationMs = SINK_DURATION_MS.toLong()
     private var isWaveAnimating = false
-    private var waveStartPos = 0f
-    private var waveTargetPos = 0f
-    private var waveElapsedMs = 0f
-    private var waveDurationMs = 360L
     private var lastWaveFrameNs = 0L
     private val waveFrameRunnable = Runnable { onWaveFrameTick() }
 
@@ -63,6 +72,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     private val argbEvaluator = ArgbEvaluator()
 
     var onPositionChangedListener: ((animatedPosition: Float) -> Unit)? = null
+    var onWaveStateChangedListener: ((crestPosition: Float, waveAmplitude: Float) -> Unit)? = null
     var onAccentColorChangedListener: ((accentColor: Int) -> Unit)? = null
 
     // Pre-allocated drawing primitives (zero allocations per frame in onDraw)
@@ -78,6 +88,18 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = capsuleFillColor
+    }
+    private val baseHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.2f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val baseBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.45f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -121,18 +143,23 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
 
     fun getActivePosition(): Int = activePosition
 
-    fun getAnimatedPosition(): Float = animatedPosition
+    fun getAnimatedPosition(): Float = crestPosition
+
+    fun getWaveAmplitude(): Float = waveAmplitude
+
+    fun getWavePhase(): WavePhase = phase
 
     fun getAccentColor(): Int = accentColor
 
-    internal fun getAnimatedPositionForTesting(): Float = animatedPosition
+    internal fun getAnimatedPositionForTesting(): Float = crestPosition
 
     internal fun isAnimatingForTesting(): Boolean =
         isWaveAnimating || (colorAnimator?.isRunning == true)
 
-    internal fun getWaveElapsedMsForTesting(): Float = waveElapsedMs
-
-    internal fun getWaveDurationMsForTesting(): Long = waveDurationMs
+    private fun notifyWaveState() {
+        onPositionChangedListener?.invoke(crestPosition)
+        onWaveStateChangedListener?.invoke(crestPosition, waveAmplitude)
+    }
 
     fun setActivePosition(position: Int, animated: Boolean = true) {
         val maxIdx = (childCount - 1).coerceAtLeast(0)
@@ -143,23 +170,58 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
             getChildAt(i).isSelected = (i == target)
         }
 
-        val targetF = target.toFloat()
-        removeCallbacks(waveFrameRunnable)
-        isWaveAnimating = false
-
-        if (!animated || !isAnimatorScalePositive() || width <= 0 || abs(animatedPosition - targetF) < 0.001f) {
-            animatedPosition = targetF
-            onPositionChangedListener?.invoke(animatedPosition)
+        if (!animated || !isAnimatorScalePositive() || width <= 0) {
+            removeCallbacks(waveFrameRunnable)
+            isWaveAnimating = false
+            phase = WavePhase.IDLE
+            crestPosition = target.toFloat()
+            targetTabPos = target
+            waveAmplitude = 1f
+            notifyWaveState()
             invalidate()
             return
         }
 
-        // Smoothly redirect from current visual position; wait for first real frame after page draw
-        waveStartPos = animatedPosition
-        waveTargetPos = targetF
-        waveElapsedMs = 0f
-        waveDurationMs = computeTravelDurationMs(targetF - waveStartPos)
+        val currentCrestTab = crestPosition.roundToInt()
+
+        if (phase == WavePhase.IDLE && target == currentCrestTab) {
+            if (waveAmplitude < 0.999f) {
+                waveAmplitude = 1f
+                notifyWaveState()
+                invalidate()
+            }
+            return
+        }
+
+        if ((phase == WavePhase.SINKING || phase == WavePhase.RISING) && target == currentCrestTab) {
+            // Smoothly reverse or continue rising back to 1f at current tab
+            phase = WavePhase.RISING
+            targetTabPos = target
+            phaseStartAmplitude = waveAmplitude
+            phaseElapsedMs = 0f
+            phaseDurationMs = (RISE_DURATION_MS * (1f - waveAmplitude)).roundToLong().coerceAtLeast(60L)
+            if (!isWaveAnimating) {
+                lastWaveFrameNs = 0L
+                isWaveAnimating = true
+                postOnAnimation(waveFrameRunnable)
+            }
+            return
+        }
+
+        if (phase == WavePhase.SINKING) {
+            // Already flattening — redirect flat destination without interrupting sink
+            targetTabPos = target
+            return
+        }
+
+        // Start SINKING from current amplitude (IDLE=1f or partial RISING)
+        phase = WavePhase.SINKING
+        targetTabPos = target
+        phaseStartAmplitude = waveAmplitude
+        phaseElapsedMs = 0f
+        phaseDurationMs = (SINK_DURATION_MS * waveAmplitude).roundToLong().coerceAtLeast(60L)
         lastWaveFrameNs = 0L
+        removeCallbacks(waveFrameRunnable)
         isWaveAnimating = true
         postOnAnimation(waveFrameRunnable)
     }
@@ -169,7 +231,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         val nowNs = System.nanoTime()
         if (lastWaveFrameNs == 0L) {
             lastWaveFrameNs = nowNs
-            // Gentle immediate launch step so frame #1 visibly starts the wave
+            // Gentle immediate launch step so frame #1 visibly starts sinking/rising
             if (stepWaveProgress(10f)) {
                 postOnAnimation(waveFrameRunnable)
             }
@@ -183,32 +245,55 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     }
 
     internal fun stepWaveProgress(rawDtMs: Float): Boolean {
-        if (!isWaveAnimating) return false
-        waveElapsedMs += clampFrameDtMs(rawDtMs)
-        val durationF = waveDurationMs.toFloat().coerceAtLeast(1f)
-        val progress = (waveElapsedMs / durationF).coerceIn(0f, 1f)
-        val eased = easeInOutSine(progress)
-        animatedPosition = waveStartPos + (waveTargetPos - waveStartPos) * eased
+        if (!isWaveAnimating || phase == WavePhase.IDLE) return false
+        phaseElapsedMs += clampFrameDtMs(rawDtMs)
+        val durationF = phaseDurationMs.toFloat().coerceAtLeast(1f)
+        val p = (phaseElapsedMs / durationF).coerceIn(0f, 1f)
 
-        if (progress >= 1f) {
-            animatedPosition = waveTargetPos
-            isWaveAnimating = false
-            onPositionChangedListener?.invoke(animatedPosition)
-            invalidate()
-            return false
+        when (phase) {
+            WavePhase.SINKING -> {
+                if (p >= 1f) {
+                    waveAmplitude = 0f
+                    crestPosition = targetTabPos.toFloat()
+                    phase = WavePhase.RISING
+                    phaseStartAmplitude = 0f
+                    phaseElapsedMs = 0f
+                    phaseDurationMs = RISE_DURATION_MS.toLong()
+                    notifyWaveState()
+                    invalidate()
+                    return true
+                }
+                waveAmplitude = (phaseStartAmplitude * (1f - easeInOutSine(p))).coerceIn(0f, 1f)
+                notifyWaveState()
+                invalidate()
+                return true
+            }
+            WavePhase.RISING -> {
+                if (p >= 1f) {
+                    waveAmplitude = 1f
+                    phase = WavePhase.IDLE
+                    isWaveAnimating = false
+                    notifyWaveState()
+                    invalidate()
+                    return false
+                }
+                waveAmplitude = (phaseStartAmplitude + (1f - phaseStartAmplitude) * easeOutCubic(p)).coerceIn(0f, 1f)
+                notifyWaveState()
+                invalidate()
+                return true
+            }
+            WavePhase.IDLE -> return false
         }
-
-        onPositionChangedListener?.invoke(animatedPosition)
-        invalidate()
-        return true
     }
 
     fun setSwipePosition(fractionalPosition: Float) {
         val maxIdx = (childCount - 1).coerceAtLeast(0).toFloat()
         removeCallbacks(waveFrameRunnable)
         isWaveAnimating = false
-        animatedPosition = fractionalPosition.coerceIn(0f, maxIdx)
-        onPositionChangedListener?.invoke(animatedPosition)
+        phase = WavePhase.IDLE
+        waveAmplitude = 1f
+        crestPosition = fractionalPosition.coerceIn(0f, maxIdx)
+        notifyWaveState()
         invalidate()
     }
 
@@ -255,7 +340,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     private fun resolvePeakX(w: Float): Float {
         if (childCount <= 0) return w * 0.5f
         val maxIdx = childCount - 1
-        val clampedPos = animatedPosition.coerceIn(0f, maxIdx.toFloat())
+        val clampedPos = crestPosition.coerceIn(0f, maxIdx.toFloat())
         val lowIdx = floor(clampedPos.toDouble()).toInt().coerceIn(0, maxIdx)
         val highIdx = (lowIdx + 1).coerceIn(0, maxIdx)
         val frac = clampedPos - lowIdx
@@ -286,17 +371,22 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         lastShaderHeight = h
         lastShaderAccent = color
 
+        // Uniform base wireframe perimeter (stays crisp even when flat at amplitude == 0)
+        baseHaloPaint.color = withAlpha(color, 28)
+        baseBorderPaint.color = withAlpha(blendColors(quietBorderColor, color, 0.52f), 255)
+
         val spanWide = 64f * density
         val spanMid = 44f * density
         val spanCore = 60f * density
         val apexSpan = 20f * density
 
+        // Crest-localized overlays scaled smoothly by waveAmplitude
         outerHaloShader = LinearGradient(
             -spanWide, 0f, spanWide, 0f,
             intArrayOf(
-                withAlpha(color, 28),
-                withAlpha(color, 64),
-                withAlpha(color, 28)
+                withAlpha(color, 0),
+                withAlpha(color, 36),
+                withAlpha(color, 0)
             ),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
@@ -315,13 +405,12 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         )
         midHaloPaint.shader = midHaloShader
 
-        val litPerimeter = withAlpha(blendColors(quietBorderColor, color, 0.52f), 255)
         borderShader = LinearGradient(
             -spanCore, 0f, spanCore, 0f,
             intArrayOf(
-                litPerimeter,
+                withAlpha(color, 0),
                 withAlpha(color, 255),
-                litPerimeter
+                withAlpha(color, 0)
             ),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
@@ -341,7 +430,7 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         )
         apexHighlightPaint.shader = apexShader
 
-        // Whisper-subtle crest rim depth only (no heavy moving spotlight fog)
+        // Whisper-subtle crest rim depth only (no heavy spotlight fog)
         sheenShader = RadialGradient(
             0f,
             waveHeadroomPx,
@@ -369,7 +458,18 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         }
         if (!hasNotifiedInitialLayout && width > 0) {
             hasNotifiedInitialLayout = true
-            onPositionChangedListener?.invoke(animatedPosition)
+            notifyWaveState()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!isWaveAnimating && (phase != WavePhase.IDLE || waveAmplitude < 0.999f)) {
+            phase = WavePhase.IDLE
+            crestPosition = activePosition.toFloat()
+            waveAmplitude = 1f
+            notifyWaveState()
+            invalidate()
         }
     }
 
@@ -378,16 +478,9 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         val h = height
         if (w <= 0 || h <= 0) return
 
+        val amp = waveAmplitude.coerceIn(0f, 1f)
         val peakX = resolvePeakX(w.toFloat())
         ensureShaders(w, h, accentColor)
-
-        // Zero-allocation horizontal translation of all cached shaders
-        shaderMatrix.setTranslate(peakX, 0f)
-        outerHaloShader?.setLocalMatrix(shaderMatrix)
-        midHaloShader?.setLocalMatrix(shaderMatrix)
-        borderShader?.setLocalMatrix(shaderMatrix)
-        apexShader?.setLocalMatrix(shaderMatrix)
-        sheenShader?.setLocalMatrix(shaderMatrix)
 
         populateWavePath(
             target = wavePath,
@@ -397,26 +490,51 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
             peakX = peakX,
             cornerRadiusPx = cornerRadiusPx,
             bodyTopPx = waveHeadroomPx,
-            waveHeightPx = waveHeightPx,
+            waveHeightPx = waveHeightPx * amp,
             waveHalfWidthPx = waveHalfWidthPx,
             strokeInsetPx = strokeInsetPx,
             density = density
         )
 
-        // 1. Wide outer halo
-        canvas.drawPath(wavePath, outerHaloPaint)
-        // 2. Mid outer halo
-        canvas.drawPath(wavePath, midHaloPaint)
-        // 3. Solid dark capsule fill
+        // 1. Uniform outer halo + solid dark capsule fill
+        canvas.drawPath(wavePath, baseHaloPaint)
         canvas.drawPath(wavePath, fillPaint)
-        // 4. Whisper-subtle crest rim depth clipped strictly inside the wave capsule
-        canvas.save()
-        canvas.clipPath(wavePath)
-        canvas.drawCircle(peakX, waveHeadroomPx, 24f * density, sheenPaint)
-        canvas.restore()
-        // 5. Crisp perimeter outline + subtle white-mixed crest apex specular highlight
-        canvas.drawPath(wavePath, borderPaint)
-        canvas.drawPath(apexPath, apexHighlightPaint)
+
+        // 2. Amplitude-scaled crest glow & whisper rim depth
+        if (amp > 0.01f) {
+            val ampAlpha = (255f * amp).toInt().coerceIn(0, 255)
+            shaderMatrix.setTranslate(peakX, 0f)
+            outerHaloShader?.setLocalMatrix(shaderMatrix)
+            midHaloShader?.setLocalMatrix(shaderMatrix)
+            borderShader?.setLocalMatrix(shaderMatrix)
+            apexShader?.setLocalMatrix(shaderMatrix)
+            sheenShader?.setLocalMatrix(shaderMatrix)
+
+            outerHaloPaint.alpha = ampAlpha
+            midHaloPaint.alpha = ampAlpha
+            borderPaint.alpha = ampAlpha
+            apexHighlightPaint.alpha = ampAlpha
+            sheenPaint.alpha = ampAlpha
+
+            canvas.drawPath(wavePath, outerHaloPaint)
+            canvas.drawPath(wavePath, midHaloPaint)
+
+            canvas.save()
+            canvas.clipPath(wavePath)
+            canvas.drawCircle(peakX, waveHeadroomPx, 24f * density, sheenPaint)
+            canvas.restore()
+        }
+
+        // 3. Uniform quiet-accent perimeter wireframe border
+        canvas.drawPath(wavePath, baseBorderPaint)
+
+        // 4. Crest highlight + specular apex line (invisible when flat)
+        if (amp > 0.01f) {
+            canvas.drawPath(wavePath, borderPaint)
+            if (!apexPath.isEmpty) {
+                canvas.drawPath(apexPath, apexHighlightPaint)
+            }
+        }
 
         super.onDraw(canvas)
     }
@@ -430,19 +548,33 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
     }
 
     companion object {
+        internal const val SINK_DURATION_MS = 155f
+        internal const val RISE_DURATION_MS = 225f
         private val tempArcRect = RectF()
 
-        internal fun clampFrameDtMs(rawDtMs: Float): Float = rawDtMs.coerceIn(4f, 24f)
+        internal fun clampFrameDtMs(rawDtMs: Float): Float = rawDtMs.coerceIn(4f, 32f)
 
         internal fun easeInOutSine(t: Float): Float {
             val c = t.coerceIn(0f, 1f)
             return ((1.0 - cos(Math.PI * c)) * 0.5).toFloat()
         }
 
-        internal fun computeTravelDurationMs(deltaTabs: Float): Long {
-            val delta = abs(deltaTabs)
-            if (delta < 0.001f) return 0L
-            return (260f + 85f * delta).roundToLong().coerceIn(340L, 600L)
+        internal fun easeOutCubic(t: Float): Float {
+            val c = t.coerceIn(0f, 1f)
+            val inv = 1f - c
+            return 1f - inv * inv * inv
+        }
+
+        internal fun computeTabActivation(
+            tabIndex: Int,
+            crestPosition: Float,
+            waveAmplitude: Float
+        ): Float {
+            return if (tabIndex == crestPosition.roundToInt()) {
+                waveAmplitude.coerceIn(0f, 1f)
+            } else {
+                0f
+            }
         }
 
         internal fun computeTabProximity(tabPosition: Int, animatedPosition: Float): Float {
@@ -456,11 +588,15 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
             waveHalfWidthPx: Float,
             strokeInsetPx: Float,
             isLeft: Boolean,
-            density: Float = 1f
+            density: Float = 1f,
+            waveHeightPx: Float = 12f * density
         ): Float {
             val left = strokeInsetPx.coerceAtLeast(0f)
             val right = (widthPx - strokeInsetPx).coerceAtLeast(left + 2f)
             val maxR = minOf(cornerRadiusPx, (right - left) * 0.25f).coerceAtLeast(2f)
+            if (waveHeightPx <= 0.01f) {
+                return maxR
+            }
             val minTopCorner = minOf(maxR, 12f * density.coerceAtLeast(1f))
             val minShoulder = 4f * density.coerceAtLeast(1f)
             val clampedPeak = peakX.coerceIn(left + maxR * 0.55f, right - maxR * 0.55f)
@@ -496,8 +632,8 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         }
 
         /**
-         * Pure testable helper returning a closed rounded capsule contour with a smooth
-         * cubic-Bezier bell crest centered at [peakX].
+         * Pure testable helper returning a closed rounded capsule contour.
+         * Renders a perfectly flat rounded rectangle when [waveHeightPx] <= 0.01f.
          */
         internal fun buildWavePath(
             widthPx: Float,
@@ -549,6 +685,12 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
             val bottom = (heightPx - strokeInsetPx).coerceAtLeast(top + 2f)
 
             val maxR = minOf(cornerRadiusPx, (bottom - top) * 0.5f, (right - left) * 0.25f).coerceAtLeast(2f)
+
+            if (waveHeightPx <= 0.01f) {
+                target.addRoundRect(left, top, right, bottom, maxR, maxR, Path.Direction.CW)
+                return
+            }
+
             val minTopCorner = minOf(maxR, 12f * density.coerceAtLeast(1f))
             val minShoulder = 4f * density.coerceAtLeast(1f)
             val clampedPeak = peakX.coerceIn(left + maxR * 0.55f, right - maxR * 0.55f)

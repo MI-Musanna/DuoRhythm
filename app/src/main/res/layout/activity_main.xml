@@ -14,7 +14,7 @@
         android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#FF0A0B0E"
+        android:background="@color/surface_card"
         android:elevation="4dp"
         android:stateListAnimator="@null"
         app:elevation="4dp">
