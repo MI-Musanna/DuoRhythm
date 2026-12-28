@@ -53,6 +53,9 @@ class MainActivity : AppCompatActivity() {
     private var isToolsActive = false
     private var isImeVisible = false
     private var pagerScrollState = ViewPager2.SCROLL_STATE_IDLE
+    private var pendingInstantNavSelect = false
+    private var cachedInactiveNavColor = Color.parseColor("#94A3B8")
+    private var navTabs: List<NavTabConfig> = emptyList()
 
     private val requestNotificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -294,12 +297,10 @@ class MainActivity : AppCompatActivity() {
         val destination = intent?.getStringExtra("EXTRA_DEEP_LINK_DESTINATION") ?: return
         when (destination) {
             "DESTINATION_SCHEDULE" -> {
-                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_SCHEDULE, false)
-                updateTabVisuals(MainPagerAdapter.INDEX_SCHEDULE, animated = false)
+                selectInstantNavPosition(MainPagerAdapter.INDEX_SCHEDULE)
             }
             "DESTINATION_PORTAL_EXAMS" -> {
-                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_PORTAL, false)
-                updateTabVisuals(MainPagerAdapter.INDEX_PORTAL, animated = false)
+                selectInstantNavPosition(MainPagerAdapter.INDEX_PORTAL)
                 supportFragmentManager.setFragmentResult("REQUEST_PORTAL_TAB", androidx.core.os.bundleOf("TARGET_TAB" to 1))
             }
         }
@@ -308,19 +309,32 @@ class MainActivity : AppCompatActivity() {
     private fun handleShortcutIntent(intent: Intent?) {
         when (intent?.getStringExtra("EXTRA_ACTION_SHORTCUT")) {
             "RECORD_EXPENSE" -> {
-                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_WALLET, false)
-                updateTabVisuals(MainPagerAdapter.INDEX_WALLET, animated = false)
+                selectInstantNavPosition(MainPagerAdapter.INDEX_WALLET)
                 openAddTransactionDialog()
             }
             "NEW_TASK" -> {
-                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_TASKS, false)
-                updateTabVisuals(MainPagerAdapter.INDEX_TASKS, animated = false)
+                selectInstantNavPosition(MainPagerAdapter.INDEX_TASKS)
                 openAddTaskDialog()
             }
             "SHOW_SCHEDULE" -> {
-                binding.mainViewPager.setCurrentItem(MainPagerAdapter.INDEX_SCHEDULE, false)
-                updateTabVisuals(MainPagerAdapter.INDEX_SCHEDULE, animated = false)
+                selectInstantNavPosition(MainPagerAdapter.INDEX_SCHEDULE)
             }
+        }
+    }
+
+    private fun selectInstantNavPosition(targetPosition: Int) {
+        if (binding.mainViewPager.currentItem != targetPosition) {
+            pendingInstantNavSelect = true
+            try {
+                binding.mainViewPager.setCurrentItem(targetPosition, false)
+            } finally {
+                pendingInstantNavSelect = false
+            }
+        } else if (selectedPosition != targetPosition) {
+            selectedPosition = targetPosition
+            selectedTabId = getTabIdForPosition(targetPosition)
+            updateTabVisuals(targetPosition, animated = false)
+            updateSubtitleForPosition(targetPosition)
         }
     }
 
@@ -495,10 +509,7 @@ class MainActivity : AppCompatActivity() {
         }
         updateSubtitleForPosition(currentPos)
 
-        val targetTab = getTabIdForPosition(currentPos)
-        selectedPosition = currentPos
-        selectedTabId = targetTab
-        updateTabVisuals(currentPos, animated = false, animateAccent = true)
+        updateNavAccentOnly(animate = true)
 
         // Notify fragments to refresh accent palettes
         supportFragmentManager.fragments.forEach { fragment ->
@@ -650,7 +661,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val animated = hasInitializedTabs
+        val animated = hasInitializedTabs && !pendingInstantNavSelect
         selectedPosition = position
         selectedTabId = targetTabId
 
@@ -870,11 +881,72 @@ class MainActivity : AppCompatActivity() {
         )
 
         val resolvedPos = initialPosition.coerceIn(0, 4)
+        cachedInactiveNavColor = ContextCompat.getColor(this, R.color.text_secondary)
+        navTabs = listOf(
+            NavTabConfig(MainPagerAdapter.INDEX_WALLET, R.id.nav_wallet, binding.navWallet, binding.iconWrapWallet, binding.ivNavWallet, binding.tvNavWallet),
+            NavTabConfig(MainPagerAdapter.INDEX_TASKS, R.id.nav_tasks, binding.navTasks, binding.iconWrapTasks, binding.ivNavTasks, binding.tvNavTasks),
+            NavTabConfig(MainPagerAdapter.INDEX_HOME, R.id.nav_home, binding.navHome, binding.iconWrapHome, binding.ivNavHome, binding.tvNavHome),
+            NavTabConfig(MainPagerAdapter.INDEX_SCHEDULE, R.id.nav_schedule, binding.navSchedule, binding.iconWrapSchedule, binding.ivNavSchedule, binding.tvNavSchedule),
+            NavTabConfig(MainPagerAdapter.INDEX_PORTAL, R.id.nav_portal, binding.navPortal, binding.iconWrapPortal, binding.ivNavPortal, binding.tvNavPortal)
+        )
+        for (tab in navTabs) {
+            tab.iconWrap.animate().cancel()
+        }
+
+        binding.bottomNav.onPositionChangedListener = { pos ->
+            applyTabProgress(pos, binding.bottomNav.getAccentColor())
+        }
+        binding.bottomNav.onAccentColorChangedListener = { color ->
+            applyTabProgress(binding.bottomNav.getAnimatedPosition(), color)
+        }
+
         selectedPosition = resolvedPos
         selectedTabId = getTabIdForPosition(resolvedPos)
         updateTabVisuals(resolvedPos, animated = false)
         hasInitializedTabs = true
         updateSubtitleForPosition(resolvedPos)
+    }
+
+    private fun currentModeNavAccentColor(): Int {
+        return ContextCompat.getColor(
+            this,
+            if (isStudent) R.color.accent_cyan_primary else R.color.accent_emerald_work
+        )
+    }
+
+    private fun updateNavAccentOnly(animate: Boolean) {
+        val modeAccentColor = currentModeNavAccentColor()
+        binding.bottomNav.setAccentColor(modeAccentColor, animated = animate)
+        if (!animate || !isNavAnimatorScalePositive()) {
+            applyTabProgress(binding.bottomNav.getAnimatedPosition(), modeAccentColor)
+        }
+    }
+
+    private fun blendArgb(from: Int, to: Int, fraction: Float): Int {
+        val t = fraction.coerceIn(0f, 1f)
+        val inv = 1f - t
+        val a = (Color.alpha(from) * inv + Color.alpha(to) * t).toInt().coerceIn(0, 255)
+        val r = (Color.red(from) * inv + Color.red(to) * t).toInt().coerceIn(0, 255)
+        val g = (Color.green(from) * inv + Color.green(to) * t).toInt().coerceIn(0, 255)
+        val b = (Color.blue(from) * inv + Color.blue(to) * t).toInt().coerceIn(0, 255)
+        return Color.argb(a, r, g, b)
+    }
+
+    private fun applyTabProgress(animatedPosition: Float, accentColor: Int) {
+        val density = resources.displayMetrics.density
+        val maxLiftPx = -3.5f * density
+        for (tab in navTabs) {
+            val proximity = com.duorhythm.app.ui.views.NeonWaveBottomNavView.computeTabProximity(
+                tab.position,
+                animatedPosition
+            )
+            val blendedColor = blendArgb(cachedInactiveNavColor, accentColor, proximity)
+            tab.icon.imageTintList = ColorStateList.valueOf(blendedColor)
+            tab.label.visibility = View.VISIBLE
+            tab.label.translationY = 0f
+            tab.label.setTextColor(blendedColor)
+            tab.iconWrap.translationY = maxLiftPx * proximity
+        }
     }
 
     fun selectNavTab(tabOrMenuItemId: Int) {
@@ -910,48 +982,15 @@ class MainActivity : AppCompatActivity() {
     private fun updateTabVisuals(
         activePos: Int,
         animated: Boolean = true,
-        animateAccent: Boolean = animated
+        animateAccent: Boolean = false
     ) {
-        val density = resources.displayMetrics.density
-        val liftPx = -3.5f * density
-        val modeAccentColor = ContextCompat.getColor(
-            this,
-            if (isStudent) R.color.accent_cyan_primary else R.color.accent_emerald_work
-        )
-        val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
+        val modeAccentColor = currentModeNavAccentColor()
         val canAnimate = animated && isNavAnimatorScalePositive()
 
         binding.bottomNav.setAccentColor(modeAccentColor, animated = animateAccent)
         binding.bottomNav.setActivePosition(activePos, animated = canAnimate)
-
-        val tabs = listOf(
-            NavTabConfig(MainPagerAdapter.INDEX_WALLET, R.id.nav_wallet, binding.navWallet, binding.iconWrapWallet, binding.ivNavWallet, binding.tvNavWallet),
-            NavTabConfig(MainPagerAdapter.INDEX_TASKS, R.id.nav_tasks, binding.navTasks, binding.iconWrapTasks, binding.ivNavTasks, binding.tvNavTasks),
-            NavTabConfig(MainPagerAdapter.INDEX_HOME, R.id.nav_home, binding.navHome, binding.iconWrapHome, binding.ivNavHome, binding.tvNavHome),
-            NavTabConfig(MainPagerAdapter.INDEX_SCHEDULE, R.id.nav_schedule, binding.navSchedule, binding.iconWrapSchedule, binding.ivNavSchedule, binding.tvNavSchedule),
-            NavTabConfig(MainPagerAdapter.INDEX_PORTAL, R.id.nav_portal, binding.navPortal, binding.iconWrapPortal, binding.ivNavPortal, binding.tvNavPortal)
-        )
-
-        for (tab in tabs) {
-            val isActive = tab.position == activePos
-            tab.container.isSelected = isActive
-            val tintColor = if (isActive) modeAccentColor else inactiveColor
-            tab.icon.imageTintList = ColorStateList.valueOf(tintColor)
-            tab.label.visibility = View.VISIBLE
-            tab.label.translationY = 0f
-            tab.label.setTextColor(tintColor)
-
-            val targetLift = if (isActive) liftPx else 0f
-            tab.iconWrap.animate().cancel()
-            if (canAnimate) {
-                tab.iconWrap.animate()
-                    .translationY(targetLift)
-                    .setDuration(220L)
-                    .setInterpolator(FastOutSlowInInterpolator())
-                    .start()
-            } else {
-                tab.iconWrap.translationY = targetLift
-            }
+        if (!canAnimate) {
+            applyTabProgress(binding.bottomNav.getAnimatedPosition(), binding.bottomNav.getAccentColor())
         }
     }
 

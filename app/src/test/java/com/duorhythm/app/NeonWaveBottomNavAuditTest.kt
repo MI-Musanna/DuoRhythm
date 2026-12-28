@@ -171,4 +171,89 @@ class NeonWaveBottomNavAuditTest {
         assertEquals(workColor, nav.getAccentColor())
         assertEquals(3, nav.getActivePosition())
     }
+
+    @Test
+    fun wave06_distanceBasedDurationBoundsAndMonotonic() {
+        val d1 = NeonWaveBottomNavView.computeTravelDurationMs(1f)
+        val d2 = NeonWaveBottomNavView.computeTravelDurationMs(2f)
+        val d4 = NeonWaveBottomNavView.computeTravelDurationMs(4f)
+        val dExtreme = NeonWaveBottomNavView.computeTravelDurationMs(10f)
+
+        assertTrue("1-tab hop duration must be >= 440ms, was $d1", d1 >= 440L)
+        assertTrue("4-tab jump duration must be >= 640ms, was $d4", d4 >= 640L)
+        assertTrue("Duration must be capped <= 720ms, was $dExtreme", dExtreme <= 720L)
+        assertTrue("Duration must grow monotonically with distance", d1 < d2 && d2 < d4)
+        assertEquals(d1, NeonWaveBottomNavView.computeTravelDurationMs(-1f))
+    }
+
+    @Test
+    fun wave07_edgeCornersStaySmoothAndUnpinchedOn360dp() {
+        val bounds = RectF()
+        for (density in listOf(2f, 3f)) {
+            val widthPx = 336f * density
+            val heightPx = 74f * density
+            val bodyTopPx = 14f * density
+            val cornerPx = 20f * density
+            val waveHeightPx = 9.5f * density
+            val waveHalfWidthPx = 26f * density
+            val strokeInsetPx = 3.5f * density
+
+            val leftCorner = NeonWaveBottomNavView.computeEdgeCornerRadiusPx(
+                widthPx = widthPx,
+                peakX = 38.4f * density,
+                cornerRadiusPx = cornerPx,
+                waveHalfWidthPx = waveHalfWidthPx,
+                strokeInsetPx = strokeInsetPx,
+                isLeft = true,
+                density = density
+            )
+            val rightCorner = NeonWaveBottomNavView.computeEdgeCornerRadiusPx(
+                widthPx = widthPx,
+                peakX = 297.6f * density,
+                cornerRadiusPx = cornerPx,
+                waveHalfWidthPx = waveHalfWidthPx,
+                strokeInsetPx = strokeInsetPx,
+                isLeft = false,
+                density = density
+            )
+            assertTrue("Left corner pinched at density=$density: ${leftCorner / density}dp", leftCorner >= 12f * density)
+            assertTrue("Right corner pinched at density=$density: ${rightCorner / density}dp", rightCorner >= 12f * density)
+
+            for (peakDp in listOf(38.4f, 297.6f)) {
+                val path = NeonWaveBottomNavView.buildWavePath(
+                    widthPx = widthPx,
+                    heightPx = heightPx,
+                    peakX = peakDp * density,
+                    cornerRadiusPx = cornerPx,
+                    bodyTopPx = bodyTopPx,
+                    waveHeightPx = waveHeightPx,
+                    waveHalfWidthPx = waveHalfWidthPx,
+                    strokeInsetPx = strokeInsetPx
+                )
+                assertFalse(path.isEmpty)
+                path.computeBounds(bounds, true)
+                assertTrue(bounds.left.isFinite() && bounds.right.isFinite())
+                assertTrue(bounds.left >= strokeInsetPx - 1f && bounds.right <= widthPx - strokeInsetPx + 1f)
+                assertTrue(bounds.top >= 0f && bounds.bottom <= heightPx)
+            }
+        }
+    }
+
+    @Test
+    fun wave08_progressCallbackAndTabProximityLockstep() {
+        val root = LayoutInflater.from(themedCtx).inflate(R.layout.activity_main, null)
+        val nav = root.findViewById<NeonWaveBottomNavView>(R.id.bottomNav)
+        val reported = mutableListOf<Float>()
+        nav.onPositionChangedListener = { pos -> reported.add(pos) }
+
+        nav.setActivePosition(4, animated = false)
+        assertEquals(4f, reported.last(), 0.001f)
+
+        nav.setSwipePosition(2.35f)
+        assertEquals(2.35f, reported.last(), 0.001f)
+
+        assertEquals(1f, NeonWaveBottomNavView.computeTabProximity(2, 2.0f), 0.001f)
+        assertEquals(0f, NeonWaveBottomNavView.computeTabProximity(1, 2.0f), 0.001f)
+        assertEquals(0.6f, NeonWaveBottomNavView.computeTabProximity(1, 1.4f), 0.001f)
+    }
 }
