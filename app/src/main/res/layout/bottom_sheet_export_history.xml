@@ -51,7 +51,14 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:text="SELECT"
-            android:textColor="#38BDF8" />
+            android:textColor="#38BDF8"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
     </RelativeLayout>
 
     <LinearLayout
@@ -86,21 +93,42 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSelectAllBatch"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="SELECT ALL"
-            android:textColor="#38BDF8" />
+            android:text="Select All"
+            android:textColor="#38BDF8"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDeleteBatch"
             style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="36dp"
             android:layout_marginStart="8dp"
             android:backgroundTint="#EF4444"
-            android:text="DELETE"
+            android:text="Delete"
             android:textColor="#FFFFFF"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp" />
     </LinearLayout>
 
     <com.duorhythm.app.ui.custom.DuoEmptyStateView

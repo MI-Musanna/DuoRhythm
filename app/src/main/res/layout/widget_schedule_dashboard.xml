@@ -70,7 +70,12 @@
                         android:text="NEXT UP"
                         android:textColor="#38BDF8"
                         android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <TextView
                         android:id="@+id/tvClass1Room"
@@ -124,7 +129,12 @@
                         android:text="UPCOMING"
                         android:textColor="#94A3B8"
                         android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <TextView
                         android:id="@+id/tvClass2Room"
@@ -194,7 +204,12 @@
                         android:text="TODAY"
                         android:textColor="#38BDF8"
                         android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <TextView
                         android:id="@+id/tvExam1Room"
@@ -240,7 +255,12 @@
                         android:text="IN 3 DAYS"
                         android:textColor="#F59E0B"
                         android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <TextView
                         android:id="@+id/tvExam2Room"

@@ -22,7 +22,7 @@ object PermissionRationaleDialogs {
         binding.tvRationaleSubtitle.text = "Alarms & Briefings"
         binding.tvRationaleMessage.text =
             "DuoRhythm needs notification permission to deliver 15-minute timetable alarms, smart morning/evening daily agendas, and upcoming subscription countdown reminders."
-        binding.btnRationaleAllow.text = "Allow Notifications"
+        binding.btnRationaleAllow.text = "Allow"
 
         AnimationUtils.attachTactileFeedback(binding.btnRationaleAllow, binding.btnRationaleDismiss)
 
@@ -90,7 +90,7 @@ object PermissionRationaleDialogs {
         binding.tvRationaleSubtitle.text = "Do Not Disturb Access"
         binding.tvRationaleMessage.text =
             "To automatically switch your phone to Silent or Vibrate mode when your timetable lectures start, and automatically restore normal volume when class finishes, Android requires Notification Policy access.\n\nFocus on your lectures without disruptive rings or manual hassle."
-        binding.btnRationaleAllow.text = "Grant DND Access"
+        binding.btnRationaleAllow.text = "Grant Access"
 
         AnimationUtils.attachTactileFeedback(binding.btnRationaleAllow, binding.btnRationaleDismiss)
 

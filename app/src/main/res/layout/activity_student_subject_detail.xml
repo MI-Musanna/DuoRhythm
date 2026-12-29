@@ -80,7 +80,12 @@
                             android:text="3 Credits"
                             android:textColor="@color/badge_credit_text"
                             android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:gravity="center" />
 
                         <TextView
                             android:id="@+id/tvDetailSubjectCode"
@@ -92,7 +97,12 @@
                             android:text="ENG-101"
                             android:textColor="@color/badge_code_text"
                             android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:gravity="center" />
                     </LinearLayout>
 
                     <!-- Instructor Info Row -->
@@ -170,13 +180,22 @@
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="34dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                             android:text="Edit Course Info"
                             app:icon="@drawable/ic_edit"
                             app:iconSize="14dp"
                             android:textColor="@color/primary"
-                            android:textSize="12sp" />
+                            android:textSize="12sp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:paddingTop="0dp"
+                            android:paddingBottom="0dp"
+                            android:minHeight="0dp"
+                            android:minWidth="0dp" />
                     </LinearLayout>
 
                 </LinearLayout>
@@ -220,11 +239,20 @@
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                             android:text="+ Attach Syllabus PDF"
                             android:textColor="@color/primary"
-                            android:textSize="11sp" />
+                            android:textSize="11sp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:paddingTop="0dp"
+                            android:paddingBottom="0dp"
+                            android:minHeight="0dp"
+                            android:minWidth="0dp" />
                     </LinearLayout>
 
                     <TextView
@@ -242,15 +270,24 @@
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
                         android:layout_marginTop="8dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:text="View Syllabus Document"
                         app:icon="@drawable/ic_article"
                         app:iconSize="14dp"
                         app:iconTint="@color/primary"
                         android:textColor="@color/primary"
                         android:textSize="11sp"
-                        android:visibility="gone" />
+                        android:visibility="gone"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -280,7 +317,14 @@
                     android:text="+ Add Document"
                     android:textColor="@color/primary"
                     android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp" />
             </LinearLayout>
 
             <HorizontalScrollView
@@ -303,28 +347,40 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:text="All" />
+                        android:text="All"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textAllCaps="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipDocFilterPdfs"
                         style="@style/Widget.MaterialComponents.Chip.Choice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📄 PDFs" />
+                        android:text="📄 PDFs"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textAllCaps="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipDocFilterImages"
                         style="@style/Widget.MaterialComponents.Chip.Choice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🖼️ Images" />
+                        android:text="🖼️ Images"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textAllCaps="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipDocFilterDocs"
                         style="@style/Widget.MaterialComponents.Chip.Choice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📝 Text/Docs" />
+                        android:text="📝 Text/Docs"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textAllCaps="false" />
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
 
@@ -377,7 +433,18 @@
                         android:textColor="#0A0B0E"
                         android:textSize="10.5sp"
                         android:textStyle="bold"
-                        app:cornerRadius="17dp" />
+                        app:cornerRadius="17dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp" />
                 </RelativeLayout>
 
                 <!-- Dynamic Category Filter Scroll Strip -->

@@ -34,7 +34,12 @@
                 android:text="SEMESTER FINAL"
                 android:textColor="@color/primary"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
 
             <View
                 android:layout_width="0dp"
@@ -107,7 +112,11 @@
             android:textColor="@color/text_primary"
             android:textSize="12sp"
             android:textStyle="bold"
-            app:drawableTint="@color/primary" />
+            app:drawableTint="@color/primary"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
         <!-- Dates Row -->
         <LinearLayout
@@ -212,10 +221,19 @@
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="Mark as Done"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:minHeight="0dp"
+                android:minWidth="0dp" />
         </LinearLayout>
 
     </LinearLayout>

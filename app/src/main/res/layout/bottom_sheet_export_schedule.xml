@@ -102,7 +102,10 @@
                 android:layout_height="wrap_content"
                 android:text="Sat"
                 android:textColor="#FFFFFF"
-                app:chipBackgroundColor="@color/bg_chip_selector" />
+                app:chipBackgroundColor="@color/bg_chip_selector"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipSun"
@@ -111,7 +114,10 @@
                 android:layout_height="wrap_content"
                 android:text="Sun"
                 android:textColor="#FFFFFF"
-                app:chipBackgroundColor="@color/bg_chip_selector" />
+                app:chipBackgroundColor="@color/bg_chip_selector"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipMon"
@@ -120,7 +126,10 @@
                 android:layout_height="wrap_content"
                 android:text="Mon"
                 android:textColor="#FFFFFF"
-                app:chipBackgroundColor="@color/bg_chip_selector" />
+                app:chipBackgroundColor="@color/bg_chip_selector"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipTue"
@@ -129,7 +138,10 @@
                 android:layout_height="wrap_content"
                 android:text="Tue"
                 android:textColor="#FFFFFF"
-                app:chipBackgroundColor="@color/bg_chip_selector" />
+                app:chipBackgroundColor="@color/bg_chip_selector"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipWed"
@@ -138,7 +150,10 @@
                 android:layout_height="wrap_content"
                 android:text="Wed"
                 android:textColor="#FFFFFF"
-                app:chipBackgroundColor="@color/bg_chip_selector" />
+                app:chipBackgroundColor="@color/bg_chip_selector"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipThu"
@@ -147,7 +162,10 @@
                 android:layout_height="wrap_content"
                 android:text="Thu"
                 android:textColor="#FFFFFF"
-                app:chipBackgroundColor="@color/bg_chip_selector" />
+                app:chipBackgroundColor="@color/bg_chip_selector"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
@@ -172,29 +190,61 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancelScheduleExport"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="48dp"
-            android:text="CANCEL"
-            android:textColor="#94A3B8" />
+            android:text="Cancel"
+            android:textColor="#94A3B8"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShareSchedule"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:strokeColor="#38BDF8"
-            android:text="SHARE"
-            android:textColor="#38BDF8" />
+            android:text="Share"
+            android:textColor="#38BDF8"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveSchedule"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:backgroundTint="#38BDF8"
-            android:text="SAVE IMAGE"
+            android:text="Save"
             android:textColor="#0F172A"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp" />
     </LinearLayout>
 </LinearLayout>

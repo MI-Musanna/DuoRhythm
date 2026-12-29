@@ -53,12 +53,17 @@
         android:layout_width="wrap_content"
         android:layout_height="40dp"
         android:layout_marginTop="14dp"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
         android:text="+ Add Item"
         android:textColor="@color/primary"
         android:textSize="13sp"
         app:cornerRadius="20dp"
-        app:strokeColor="@color/specular_stroke" />
+        app:strokeColor="@color/specular_stroke"
+        android:textAllCaps="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="0dp" />
 
 </LinearLayout>

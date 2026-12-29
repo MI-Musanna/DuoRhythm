@@ -94,7 +94,12 @@
                     android:text="SLOT 1"
                     android:textColor="@color/primary"
                     android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <View
                     android:layout_width="0dp"
@@ -112,7 +117,12 @@
                     android:textColor="@color/white"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <TextView
                     android:id="@+id/btnSwitchSlot1"
@@ -125,7 +135,12 @@
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
             </LinearLayout>
 
             <TextView
@@ -193,7 +208,12 @@
                     android:text="SLOT 2"
                     android:textColor="@color/primary"
                     android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <View
                     android:layout_width="0dp"
@@ -211,7 +231,12 @@
                     android:textColor="@color/white"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <TextView
                     android:id="@+id/btnSwitchSlot2"
@@ -224,7 +249,12 @@
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
             </LinearLayout>
 
             <TextView
@@ -292,7 +322,12 @@
                     android:text="SLOT 3"
                     android:textColor="@color/primary"
                     android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <View
                     android:layout_width="0dp"
@@ -310,7 +345,12 @@
                     android:textColor="@color/white"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <TextView
                     android:id="@+id/btnSwitchSlot3"
@@ -323,7 +363,12 @@
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
             </LinearLayout>
 
             <TextView

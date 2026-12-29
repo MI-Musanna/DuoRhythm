@@ -200,12 +200,17 @@
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:text="Attach Spec / File"
                         android:textSize="12sp"
                         app:icon="@drawable/ic_attach_file"
-                        app:iconSize="16dp" />
+                        app:iconSize="16dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
 
                     <TextView
                         android:id="@+id/tvOrderAttachmentPreview"
@@ -243,7 +248,14 @@
             android:layout_height="48dp"
             android:text="Create Work Order"
             android:textStyle="bold"
-            app:cornerRadius="24dp" />
+            app:cornerRadius="24dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
     </LinearLayout>
 
 </LinearLayout>

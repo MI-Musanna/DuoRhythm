@@ -56,7 +56,12 @@
             android:text="IN PROGRESS"
             android:textColor="#38BDF8"
             android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:gravity="center" />
     </LinearLayout>
 
     <TextView
@@ -91,11 +96,18 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:backgroundTint="#10B981"
-            android:text="✓ MARK COMPLETE &amp; DEPOSIT"
+            android:text="Complete &amp; Deposit"
             android:textColor="#0A0B0E"
             android:textSize="12sp"
             android:textStyle="bold"
-            app:cornerRadius="22dp" />
+            app:cornerRadius="22dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -114,7 +126,14 @@
                 android:textColor="#38BDF8"
                 android:textSize="12sp"
                 app:cornerRadius="20dp"
-                app:strokeColor="#1E3A5F" />
+                app:strokeColor="#1E3A5F"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDeleteOrder"
@@ -127,7 +146,14 @@
                 android:textColor="#EF4444"
                 android:textSize="12sp"
                 app:cornerRadius="20dp"
-                app:strokeColor="#7F1D1D" />
+                app:strokeColor="#7F1D1D"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

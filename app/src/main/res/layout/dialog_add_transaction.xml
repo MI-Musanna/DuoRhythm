@@ -33,7 +33,7 @@
             <!-- 1. Type Toggle: Income / Expense / Transfer -->
             <com.google.android.material.button.MaterialButtonToggleGroup
                 android:id="@+id/toggleTxType"
-                android:layout_width="wrap_content"
+            android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 app:checkedButton="@id/btnTypeIncome"
@@ -42,38 +42,62 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTypeIncome"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+            android:layout_width="0dp"
                     android:layout_height="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                     android:paddingHorizontal="14dp"
-                    android:text="▲ INCOME"
+            android:text="Income"
                     android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:layout_weight="1"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTypeExpense"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+            android:layout_width="0dp"
                     android:layout_height="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                     android:paddingHorizontal="14dp"
-                    android:text="▼ EXPENSE"
+            android:text="Expense"
                     android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:layout_weight="1"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTypeTransfer"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+            android:layout_width="0dp"
                     android:layout_height="38dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                     android:paddingHorizontal="14dp"
-                    android:text="⇄ TRANSFER"
+            android:text="Transfer"
                     android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:layout_weight="1"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <!-- 2. Prominent Amount Input (Auto-Focus Ready) -->
@@ -183,7 +207,10 @@
                 app:chipIcon="@drawable/ic_add"
                 app:chipIconTint="#0284C7"
                 app:chipStrokeColor="#0284C7"
-                app:chipStrokeWidth="1dp" />
+                app:chipStrokeWidth="1dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <!-- Hidden legacy spinners for zero-regression ViewBinding safety -->
             <Spinner
@@ -306,7 +333,14 @@
             android:layout_height="48dp"
             android:text="Save Record"
             android:textStyle="bold"
-            app:cornerRadius="24dp" />
+            app:cornerRadius="24dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
     </LinearLayout>
 
 </LinearLayout>

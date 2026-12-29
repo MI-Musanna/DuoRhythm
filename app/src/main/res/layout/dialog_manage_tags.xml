@@ -102,7 +102,14 @@
             android:textSize="12sp"
             android:textStyle="bold"
             app:backgroundTint="#0284C7"
-            app:cornerRadius="12dp" />
+            app:cornerRadius="12dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
     </LinearLayout>
 
     <!-- Tag List -->

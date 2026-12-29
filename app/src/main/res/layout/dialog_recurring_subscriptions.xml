@@ -52,16 +52,20 @@
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
                 android:text="+ Add"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="#0F172A"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="#38BDF8"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
         <!-- Subscriptions List -->

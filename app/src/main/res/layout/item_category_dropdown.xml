@@ -48,7 +48,12 @@
             android:textColor="#38BDF8"
             android:textSize="8.5sp"
             android:textStyle="bold"
-            android:visibility="gone" />
+            android:visibility="gone"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:gravity="center" />
     </LinearLayout>
 
     <ImageView

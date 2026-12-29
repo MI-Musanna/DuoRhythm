@@ -45,7 +45,12 @@
         android:textSize="10sp"
         android:textStyle="bold"
         app:layout_constraintStart_toEndOf="@id/ivScheduleIcon"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="0dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:gravity="center" />
 
     <!-- Class Type Badge (e.g. LECTURE, LAB) -->
     <TextView
@@ -63,7 +68,12 @@
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/tvScheduleStatusBadge"
         app:layout_constraintStart_toEndOf="@id/tvScheduleStatusBadge"
-        app:layout_constraintTop_toTopOf="@id/tvScheduleStatusBadge" />
+        app:layout_constraintTop_toTopOf="@id/tvScheduleStatusBadge"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="0dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:gravity="center" />
 
     <!-- Strict Constraint Subject Name / Title -->
     <TextView
@@ -122,7 +132,12 @@
             android:text="Schedule →"
             android:textColor="#38BDF8"
             android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:gravity="center" />
 
         <TextView
             android:id="@+id/tvCarouselPosition"

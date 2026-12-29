@@ -1045,7 +1045,7 @@ object UpdateManager {
             val targetRelease = if (isBetaChannel) beta else stable
 
             fun configureCheckAgain() {
-                btnActionRelease?.text = "CHECK AGAIN"
+                btnActionRelease?.text = "Check Again"
                 btnActionRelease?.isEnabled = true
                 btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
                 btnActionRelease?.setTextColor(Color.parseColor("#E2E8F0"))
@@ -1091,7 +1091,7 @@ object UpdateManager {
                         targetRelease.bodyText.ifBlank { "New ${if (isBetaChannel) "Beta Preview" else "Stable"} update available." }
                     )
 
-                    btnActionRelease?.text = "UPDATE NOW"
+                    btnActionRelease?.text = "Update Now"
                     btnActionRelease?.isEnabled = true
                     btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
                     btnActionRelease?.setTextColor(Color.parseColor("#0A0B0E"))

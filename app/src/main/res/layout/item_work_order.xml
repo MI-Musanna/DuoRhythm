@@ -43,7 +43,12 @@
                 tools:text="IN_PROGRESS"
                 android:textColor="@color/accent_amber"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
 
             <ImageButton
                 android:id="@+id/btnDeleteOrder"
@@ -161,8 +166,8 @@
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
                 android:text="Next Status ➔"
                 android:textColor="@color/text_primary"
@@ -170,7 +175,12 @@
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
                 app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
     </LinearLayout>

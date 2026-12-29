@@ -67,7 +67,12 @@
                     tools:text="3 Credits"
                     android:textColor="@color/badge_credit_text"
                     android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <TextView
                     android:id="@+id/tvSubjectCode"
@@ -79,7 +84,12 @@
                     tools:text="CS-204"
                     android:textColor="@color/badge_code_text"
                     android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <ImageButton
                     android:id="@+id/btnDeleteSubject"
@@ -113,7 +123,12 @@
                     tools:text="Prof. Smith"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/badgeAttendance"

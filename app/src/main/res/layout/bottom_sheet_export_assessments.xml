@@ -128,29 +128,61 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancelExamExport"
             style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="48dp"
-            android:text="CANCEL"
-            android:textColor="#94A3B8" />
+            android:text="Cancel"
+            android:textColor="#94A3B8"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShareExams"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:strokeColor="#F59E0B"
-            android:text="SHARE"
-            android:textColor="#F59E0B" />
+            android:text="Share"
+            android:textColor="#F59E0B"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveImage"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:backgroundTint="#F59E0B"
-            android:text="SAVE IMAGE"
+            android:text="Save"
             android:textColor="#0F172A"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp" />
     </LinearLayout>
 </LinearLayout>

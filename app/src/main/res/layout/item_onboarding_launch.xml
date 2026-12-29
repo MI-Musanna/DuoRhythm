@@ -3,15 +3,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipToPadding="false"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingVertical="36dp">
+        android:paddingTop="32dp"
+        android:paddingBottom="40dp">
 
         <View
             android:layout_width="match_parent"
@@ -129,16 +132,20 @@
                         android:layout_height="40dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:text="★ Star on GitHub"
-                        android:textAllCaps="false"
+    android:textAllCaps="false"
                         android:textColor="@color/primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
                         app:cornerRadius="10dp"
                         app:strokeColor="@color/primary"
-                        app:strokeWidth="1dp" />
+                        app:strokeWidth="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnContact"
@@ -147,34 +154,55 @@
                         android:layout_height="40dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:text="Contact"
-                        android:textAllCaps="false"
+    android:textAllCaps="false"
                         android:textColor="@color/primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
                         app:cornerRadius="10dp"
                         app:strokeColor="@color/primary"
-                        app:strokeWidth="1dp" />
+                        app:strokeWidth="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnReportBug"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/DuoRhythmOutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="40dp"
                     android:layout_marginTop="10dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+                    android:layout_marginBottom="6dp"
+    android:ellipsize="end"
+    android:includeFontPadding="false"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:lineSpacingExtra="0dp"
+    android:maxLines="1"
                     android:text="Report a Bug"
-                    android:textAllCaps="false"
+    android:textAllCaps="false"
                     android:textColor="#F87171"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     app:cornerRadius="10dp"
                     app:strokeColor="#F87171"
                     app:strokeWidth="1dp" />
+
+                <TextView
+                    android:id="@+id/tvBugReportSignInNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:text="Opens GitHub Issues (sign-in required)"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

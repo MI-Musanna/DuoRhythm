@@ -161,7 +161,12 @@
                         android:text="Launch →"
                         android:textColor="#F43F5E"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -237,7 +242,12 @@
                         android:text="Calculate →"
                         android:textColor="#EAB308"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -313,7 +323,12 @@
                         android:text="Convert →"
                         android:textColor="@color/accent_cyan_primary"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -389,7 +404,12 @@
                         android:text="Configure →"
                         android:textColor="@color/accent_emerald_work"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -465,7 +485,12 @@
                         android:text="Open Log →"
                         android:textColor="@color/accent_cyan_glow"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

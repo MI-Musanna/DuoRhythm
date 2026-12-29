@@ -68,7 +68,12 @@
                     android:text="PDF"
                     android:textColor="#0284C7"
                     android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
             </LinearLayout>
 
             <TextView

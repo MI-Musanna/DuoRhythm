@@ -99,16 +99,19 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_chip_unselected"
                 android:clickable="false"
-                android:ellipsize="end"
+    android:ellipsize="end"
                 android:focusable="false"
                 android:fontFeatureSettings="tnum"
-                android:maxLines="1"
+    android:maxLines="1"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:text="Upcoming"
                 android:textColor="#CBD5E1"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:gravity="center" />
 
             <View
                 android:layout_width="0dp"
@@ -121,21 +124,24 @@
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:maxLines="1"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:maxLines="1"
                 android:minWidth="0dp"
                 android:minHeight="38dp"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="0dp"
                 android:text="Mark Paid"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="#0F172A"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="#38BDF8"
                 app:cornerRadius="19dp"
-                app:strokeWidth="0dp" />
+                app:strokeWidth="0dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <ImageButton
                 android:id="@+id/btnEditSub"

@@ -3,14 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipToPadding="false"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingVertical="16dp">
+        android:paddingTop="16dp"
+        android:paddingBottom="40dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -53,17 +56,21 @@
                 android:layout_height="40dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="Student"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="#0A0B0E"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/accent_cyan_primary"
                 app:cornerRadius="10dp"
                 app:strokeColor="@color/accent_cyan_primary"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnModeWork"
@@ -72,17 +79,21 @@
                 android:layout_height="40dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="Work"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/surface_card"
                 app:cornerRadius="10dp"
                 app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
         <!-- Base Currency Selector -->
@@ -108,16 +119,20 @@
                 android:layout_height="38dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="BDT (৳)"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="10dp"
                 app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCurrencyUsd"
@@ -126,16 +141,20 @@
                 android:layout_height="38dp"
                 android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="USD ($)"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="10dp"
                 app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCurrencyEur"
@@ -144,16 +163,20 @@
                 android:layout_height="38dp"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="EUR (€)"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="10dp"
                 app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
         <!-- Avatar Picker + Name Row -->
@@ -446,14 +469,19 @@
         <!-- Restore from Backup Option -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRestoreFromBackupPage"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/DuoRhythmOutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="16dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
+            android:layout_marginBottom="16dp"
+    android:ellipsize="end"
+    android:includeFontPadding="false"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:lineSpacingExtra="0dp"
+    android:maxLines="1"
             android:text="Restore from Backup"
-            android:textAllCaps="false"
+    android:textAllCaps="false"
             android:textColor="@color/primary"
             android:textSize="13sp"
             android:textStyle="bold"

@@ -15,6 +15,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -91,6 +92,7 @@ class OnboardingActivity : AppCompatActivity() {
 
     private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
         override fun onPageSelected(position: Int) {
+            hideSoftKeyboard()
             updateChromeForPage(position)
             if (position == PAGE_PERMISSIONS) {
                 refreshPermissionStates()
@@ -169,6 +171,18 @@ class OnboardingActivity : AppCompatActivity() {
         }
     }
 
+    private fun hideSoftKeyboard() {
+        val focused = currentFocus
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        if (focused != null) {
+            imm?.hideSoftInputFromWindow(focused.windowToken, 0)
+            focused.clearFocus()
+        } else {
+            imm?.hideSoftInputFromWindow(window.decorView.windowToken, 0)
+        }
+        WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
+    }
+
     private fun applySystemBarAndImeInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.onboardingContainer) { view, windowInsets ->
             val sysBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -177,10 +191,20 @@ class OnboardingActivity : AppCompatActivity() {
             val insetLeft = maxOf(sysBars.left, cutout.left)
             val insetTop = maxOf(sysBars.top, cutout.top)
             val insetRight = maxOf(sysBars.right, cutout.right)
-            val insetBottom = maxOf(sysBars.bottom, ime.bottom)
+            val insetBottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                maxOf(sysBars.bottom, ime.bottom)
+            } else {
+                sysBars.bottom
+            }
             view.setPadding(insetLeft, insetTop, insetRight, insetBottom)
-            windowInsets
+            ViewCompat.onApplyWindowInsets(view, windowInsets)
         }
+        binding.dockOnboarding.setPadding(
+            binding.dockOnboarding.paddingLeft,
+            binding.dockOnboarding.paddingTop,
+            binding.dockOnboarding.paddingRight,
+            (16f * resources.displayMetrics.density).toInt()
+        )
     }
 
     private fun setupViewPager() {
@@ -198,6 +222,7 @@ class OnboardingActivity : AppCompatActivity() {
         )
 
         binding.btnOnboardingSkip.setOnClickListener {
+            hideSoftKeyboard()
             if (isProfileDraftValid(showFeedback = false)) {
                 completeOnboardingAndLaunch()
             } else {
@@ -206,6 +231,7 @@ class OnboardingActivity : AppCompatActivity() {
         }
 
         binding.btnOnboardingBack.setOnClickListener {
+            hideSoftKeyboard()
             val current = binding.viewPagerOnboarding.currentItem
             if (current > 0) {
                 binding.viewPagerOnboarding.setCurrentItem(current - 1, true)
@@ -213,6 +239,7 @@ class OnboardingActivity : AppCompatActivity() {
         }
 
         binding.btnOnboardingNext.setOnClickListener {
+            hideSoftKeyboard()
             val current = binding.viewPagerOnboarding.currentItem
             when {
                 current == PAGE_PROFILE -> {
@@ -264,7 +291,7 @@ class OnboardingActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
 
         binding.tvOnboardingStep.text = "${safePos + 1} / $PAGE_COUNT"
-        binding.btnOnboardingBack.visibility = if (safePos == 0) View.INVISIBLE else View.VISIBLE
+        binding.btnOnboardingBack.visibility = if (safePos == 0) View.GONE else View.VISIBLE
         binding.btnOnboardingNext.text = when (safePos) {
             0 -> "Get Started"
             PAGE_LAUNCH -> "Launch DuoRhythm"

@@ -54,12 +54,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
                 android:text="Resume Classes Now"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="#0B1120"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="#38BDF8"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditPauseDates"
@@ -67,12 +73,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:layout_marginTop="10dp"
-                android:text="Change Pause Dates / Reason"
-                android:textAllCaps="false"
+            android:text="Edit Pause Dates"
+    android:textAllCaps="false"
                 android:textColor="#E2E8F0"
                 android:textSize="13sp"
                 app:cornerRadius="12dp"
-                app:strokeColor="#2B303E" />
+                app:strokeColor="#2B303E"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
         <!-- Duration & Reason Picker Panel -->
@@ -110,7 +122,10 @@
                     app:chipBackgroundColor="#1C2230"
                     app:chipCornerRadius="12dp"
                     app:chipStrokeColor="#38BDF8"
-                    app:chipStrokeWidth="1dp" />
+                    app:chipStrokeWidth="1dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAllCaps="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipDurationFiveDays"
@@ -122,7 +137,10 @@
                     app:chipBackgroundColor="#1C2230"
                     app:chipCornerRadius="12dp"
                     app:chipStrokeColor="#2B303E"
-                    app:chipStrokeWidth="1dp" />
+                    app:chipStrokeWidth="1dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAllCaps="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipDurationCustomEnd"
@@ -134,7 +152,10 @@
                     app:chipBackgroundColor="#1C2230"
                     app:chipCornerRadius="12dp"
                     app:chipStrokeColor="#2B303E"
-                    app:chipStrokeWidth="1dp" />
+                    app:chipStrokeWidth="1dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAllCaps="false" />
             </com.google.android.material.chip.ChipGroup>
 
             <!-- Reason Chips (shown for multi-day durations) -->
@@ -174,7 +195,10 @@
                         app:chipBackgroundColor="#1C2230"
                         app:chipCornerRadius="12dp"
                         app:chipStrokeColor="#F59E0B"
-                        app:chipStrokeWidth="1dp" />
+                        app:chipStrokeWidth="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textAllCaps="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipReasonExamPrep"
@@ -186,7 +210,10 @@
                         app:chipBackgroundColor="#1C2230"
                         app:chipCornerRadius="12dp"
                         app:chipStrokeColor="#2B303E"
-                        app:chipStrokeWidth="1dp" />
+                        app:chipStrokeWidth="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textAllCaps="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipReasonPersonalLeave"
@@ -198,7 +225,10 @@
                         app:chipBackgroundColor="#1C2230"
                         app:chipCornerRadius="12dp"
                         app:chipStrokeColor="#2B303E"
-                        app:chipStrokeWidth="1dp" />
+                        app:chipStrokeWidth="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textAllCaps="false" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipReasonCustom"
@@ -210,7 +240,10 @@
                         app:chipBackgroundColor="#14171F"
                         app:chipCornerRadius="12dp"
                         app:chipStrokeColor="#38BDF8"
-                        app:chipStrokeWidth="1dp" />
+                        app:chipStrokeWidth="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textAllCaps="false" />
                 </com.google.android.material.chip.ChipGroup>
 
                 <!-- Inline Custom Break Reason Input -->
@@ -250,12 +283,18 @@
                 android:layout_height="46dp"
                 android:layout_marginTop="18dp"
                 android:text="Confirm Pause"
-                android:textAllCaps="false"
+    android:textAllCaps="false"
                 android:textColor="#0B1120"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="#F59E0B"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

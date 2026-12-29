@@ -94,7 +94,12 @@
                     android:textSize="11sp"
                     android:textStyle="bold"
                     tools:text="INCOME"
-                    tools:textColor="@color/income_green" />
+                    tools:textColor="@color/income_green"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -326,7 +331,14 @@
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
                 app:strokeColor="#38BDF8"
-                app:strokeWidth="1.2dp" />
+                app:strokeWidth="1.2dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSummaryClose"
@@ -338,7 +350,14 @@
                 android:text="CLOSE"
                 android:textColor="#060B14"
                 android:textStyle="bold"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
     </LinearLayout>

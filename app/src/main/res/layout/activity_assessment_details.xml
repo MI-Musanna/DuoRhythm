@@ -42,7 +42,12 @@
                 android:paddingVertical="4dp"
                 android:textColor="@color/primary"
                 android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
 
             <TextView
                 android:id="@+id/tvAssessmentRoom"

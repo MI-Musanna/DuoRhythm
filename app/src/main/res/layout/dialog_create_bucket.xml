@@ -148,14 +148,19 @@
                 android:layout_height="46dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="Cancel"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
                 app:cornerRadius="14dp"
                 app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveBucket"
@@ -163,14 +168,19 @@
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1.3"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="+ Create Account"
                 android:textColor="@color/white"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="#06B6D4"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
     </LinearLayout>

@@ -66,7 +66,14 @@
                 android:textColor="#0A0B0E"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                app:cornerRadius="18dp" />
+                app:cornerRadius="18dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <ImageView
                 android:id="@+id/btnExportSchedule"
@@ -119,15 +126,24 @@
             android:layout_width="wrap_content"
             android:layout_height="30dp"
             android:layout_marginStart="8dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
             android:paddingHorizontal="10dp"
             android:text="Skip Day"
             android:textColor="#94A3B8"
             android:textSize="10.5sp"
             android:textStyle="bold"
             app:cornerRadius="12dp"
-            app:strokeColor="#2B303E" />
+            app:strokeColor="#2B303E"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:paddingTop="0dp"
+            android:paddingBottom="0dp"
+            android:minHeight="0dp"
+            android:minWidth="0dp" />
     </LinearLayout>
 
     <!-- Smart Exam Override Status Banner -->
@@ -183,15 +199,24 @@
                 android:layout_width="wrap_content"
                 android:layout_height="32dp"
                 android:layout_marginStart="8dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="10dp"
                 android:text="Exam Week"
                 android:textColor="#FBBF24"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 app:cornerRadius="10dp"
-                app:strokeColor="#F59E0B" />
+                app:strokeColor="#F59E0B"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:minHeight="0dp"
+                android:minWidth="0dp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

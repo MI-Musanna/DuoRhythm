@@ -20,6 +20,9 @@
 
         <item name="bottomSheetDialogTheme">@style/CustomBottomSheetDialog</item>
         <item name="materialCardViewStyle">@style/CardElevationRounded</item>
+        <item name="materialButtonStyle">@style/DuoRhythmMaterialButton</item>
+        <item name="materialButtonOutlinedStyle">@style/DuoRhythmOutlinedButton</item>
+        <item name="borderlessButtonStyle">@style/DuoRhythmTextButton</item>
         <item name="android:textViewStyle">@style/DuoRhythmTextView</item>
         <item name="android:editTextStyle">@style/DuoRhythmEditText</item>
         <item name="editTextStyle">@style/DuoRhythmEditText</item>
@@ -49,7 +52,60 @@
         <item name="cardBackgroundColor">@color/surface_card_slate</item>
     </style>
 
-    <style name="GlassPillButton" parent="Widget.MaterialComponents.Button.OutlinedButton">
+    <style name="DuoRhythmMaterialButton" parent="Widget.MaterialComponents.Button">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingExtra">0dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="DuoRhythmOutlinedButton" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingExtra">0dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="DuoRhythmTextButton" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingExtra">0dp</item>
+        <item name="android:paddingLeft">10dp</item>
+        <item name="android:paddingRight">10dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="DuoRhythmPillText" parent="DuoRhythmTextView">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingExtra">0dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="GlassPillButton" parent="DuoRhythmOutlinedButton">
         <item name="cornerRadius">999dp</item>
         <item name="strokeWidth">1dp</item>
         <item name="strokeColor">@color/border_glass_stroke</item>

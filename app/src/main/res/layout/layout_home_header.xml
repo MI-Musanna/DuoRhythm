@@ -90,9 +90,9 @@
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="32dp"
-                android:minHeight="32dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:minHeight="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="0dp"
                 android:text="Student"
@@ -101,16 +101,24 @@
                 android:textStyle="bold"
                 app:backgroundTint="#0284C7"
                 app:strokeWidth="0dp"
-                app:cornerRadius="16dp" />
+                app:cornerRadius="16dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:minWidth="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnHomeProfileWork"
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="32dp"
-                android:minHeight="32dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:minHeight="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="0dp"
                 android:text="Work"
@@ -119,7 +127,15 @@
                 android:textStyle="bold"
                 app:backgroundTint="@android:color/transparent"
                 app:strokeWidth="0dp"
-                app:cornerRadius="16dp" />
+                app:cornerRadius="16dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:minWidth="0dp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
     </FrameLayout>
 </LinearLayout>

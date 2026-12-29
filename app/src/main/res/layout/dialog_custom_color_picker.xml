@@ -97,20 +97,41 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancelColor"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="48dp"
-                android:text="CANCEL"
-                android:textColor="#94A3B8" />
+            android:text="Cancel"
+                android:textColor="#94A3B8"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnApplyColor"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:text="SELECT COLOR"
+            android:layout_marginStart="6dp"
+            android:text="Select"
                 android:textColor="@android:color/black"
                 app:backgroundTint="#06B6D4"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:layout_weight="1.25"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

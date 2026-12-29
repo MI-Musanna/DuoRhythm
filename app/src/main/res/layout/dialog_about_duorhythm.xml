@@ -68,7 +68,12 @@
                         android:paddingVertical="2dp"
                         android:text="v1.5.0-beta"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="10sp"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </LinearLayout>
 
                 <TextView

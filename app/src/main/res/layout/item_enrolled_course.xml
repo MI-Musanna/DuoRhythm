@@ -66,7 +66,12 @@
                 android:textColor="@color/badge_credit_text"
                 android:textSize="10sp"
                 android:textStyle="bold"
-                tools:text="3 Credits" />
+                tools:text="3 Credits"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
 
             <TextView
                 android:id="@+id/tvCourseCode"
@@ -78,7 +83,12 @@
                 android:textColor="@color/badge_code_text"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                tools:text="CS-28531" />
+                tools:text="CS-28531"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
 
             <ImageButton
                 android:id="@+id/btnDeleteCourse"
@@ -115,7 +125,12 @@
                 android:textSize="11sp"
                 app:drawableStartCompat="@drawable/ic_contacts"
                 app:drawableTint="@color/text_secondary"
-                tools:text="Prof. Johir Ahemmod" />
+                tools:text="Prof. Johir Ahemmod"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
 
             <View
                 android:layout_width="0dp"
@@ -132,7 +147,12 @@
                 android:textColor="@color/badge_neutral_text"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                tools:text="85% Attendance" />
+                tools:text="85% Attendance"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
         </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

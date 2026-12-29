@@ -139,7 +139,12 @@
                         android:text="NEXT UP"
                         android:textColor="#38BDF8"
                         android:textSize="8.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <FrameLayout
                         android:layout_width="0dp"
@@ -156,7 +161,12 @@
                         android:text="Room 402"
                         android:textColor="#38BDF8"
                         android:textSize="8.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </LinearLayout>
 
                 <TextView
@@ -208,7 +218,12 @@
                         android:text="UPCOMING"
                         android:textColor="#64748B"
                         android:textSize="8.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <FrameLayout
                         android:layout_width="0dp"
@@ -225,7 +240,12 @@
                         android:text="Lab 204"
                         android:textColor="#38BDF8"
                         android:textSize="8.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </LinearLayout>
 
                 <TextView
@@ -316,7 +336,12 @@
                         android:text="IN 3 DAYS"
                         android:textColor="#F59E0B"
                         android:textSize="8.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <FrameLayout
                         android:layout_width="0dp"
@@ -333,7 +358,12 @@
                         android:text="Hall A"
                         android:textColor="#F59E0B"
                         android:textSize="8.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </LinearLayout>
 
                 <TextView
@@ -385,7 +415,12 @@
                         android:text="IN 6 DAYS"
                         android:textColor="#F59E0B"
                         android:textSize="8.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <FrameLayout
                         android:layout_width="0dp"
@@ -402,7 +437,12 @@
                         android:text="Room 305"
                         android:textColor="#F59E0B"
                         android:textSize="8.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </LinearLayout>
 
                 <TextView

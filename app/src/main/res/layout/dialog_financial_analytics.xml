@@ -84,13 +84,18 @@
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="📊 Bar Trend"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+                android:text="Bar Trend"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:strokeColor="@color/card_stroke" />
+                app:strokeColor="@color/card_stroke"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnModeCategoryPie"
@@ -98,13 +103,18 @@
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="🥧 Category Pie"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+                android:text="Category Pie"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:strokeColor="@color/card_stroke" />
+                app:strokeColor="@color/card_stroke"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <!-- 2. Timeframe Filter Chips: [ Daily | Weekly | Monthly | Yearly ] -->
@@ -126,14 +136,20 @@
                     style="@style/Widget.MaterialComponents.Chip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Daily" />
+                    android:text="Daily"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAllCaps="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipWeekly"
                     style="@style/Widget.MaterialComponents.Chip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Weekly" />
+                    android:text="Weekly"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAllCaps="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipMonthly"
@@ -141,14 +157,20 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="Monthly" />
+                    android:text="Monthly"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAllCaps="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipYearly"
                     style="@style/Widget.MaterialComponents.Chip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Yearly" />
+                    android:text="Yearly"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAllCaps="false" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
 

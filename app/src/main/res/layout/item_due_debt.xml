@@ -74,7 +74,12 @@
                         android:textColor="#34D399"
                         android:textSize="10sp"
                         android:textStyle="bold"
-                        tools:text="THEY OWE ME" />
+                        tools:text="THEY OWE ME"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </LinearLayout>
 
                 <TextView
@@ -150,15 +155,24 @@
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
                 android:text="✓ Mark as Settled"
                 android:textColor="@color/white"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 app:backgroundTint="#059669"
-                app:cornerRadius="10dp" />
+                app:cornerRadius="10dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:minHeight="0dp"
+                android:minWidth="0dp" />
         </LinearLayout>
 
     </LinearLayout>

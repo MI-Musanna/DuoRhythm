@@ -19,7 +19,7 @@
     <!-- Mode Selector -->
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/togglePomoMode"
-        android:layout_width="wrap_content"
+            android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="14dp"
@@ -29,32 +29,56 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPomoFocus"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="36dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
             android:text="25m Focus"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:paddingLeft="6dp"
+            android:paddingRight="6dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPomoShortBreak"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="36dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
             android:text="5m Break"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:paddingLeft="6dp"
+            android:paddingRight="6dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPomoLongBreak"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="36dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
             android:text="15m Break"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:layout_weight="1"
+            android:paddingLeft="6dp"
+            android:paddingRight="6dp" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
 
     <!-- Big Countdown Timer Display -->
@@ -108,7 +132,14 @@
             android:layout_weight="1"
             android:backgroundTint="@color/accent_rose"
             android:text="Start"
-            android:textSize="14sp" />
+            android:textSize="14sp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPomoReset"
@@ -117,7 +148,14 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:text="Reset"
-            android:textSize="14sp" />
+            android:textSize="14sp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
     </LinearLayout>
 
 </LinearLayout>

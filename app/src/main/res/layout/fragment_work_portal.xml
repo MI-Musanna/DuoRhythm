@@ -43,7 +43,11 @@
                 android:text="WORK"
                 android:textColor="#FFFFFF"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end" />
         </LinearLayout>
 
         <!-- Symmetrical 1-Line Work Metric Bar (Replaces 4 clunky boxes & Net 15/30) -->
@@ -127,7 +131,14 @@
                 android:textColor="#0A0B0E"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                app:cornerRadius="18dp" />
+                app:cornerRadius="18dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </RelativeLayout>
 
         <!-- THE DIRECT ORDERS LIST CONTAINER -->
@@ -171,7 +182,18 @@
                 android:text="+ CONTACT"
                 android:textColor="#10B981"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:minHeight="0dp"
+                android:minWidth="0dp" />
         </RelativeLayout>
 
         <androidx.recyclerview.widget.RecyclerView

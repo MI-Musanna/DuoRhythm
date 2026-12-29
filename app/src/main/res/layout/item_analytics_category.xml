@@ -38,7 +38,12 @@
         android:paddingVertical="2dp"
         android:textColor="@color/text_secondary"
         android:textSize="11sp"
-        tools:text="34.5%" />
+        tools:text="34.5%"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="0dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:gravity="center" />
 
     <!-- Total Amount -->
     <TextView

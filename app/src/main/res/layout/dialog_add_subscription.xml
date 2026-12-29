@@ -111,12 +111,19 @@
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Fixed Due Date"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+            android:text="Fixed Date"
                 android:textColor="@color/white"
                 android:textSize="12sp"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDueRange"
@@ -124,12 +131,19 @@
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Date Window / Range"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+            android:text="Date Window"
                 android:textColor="@color/white"
                 android:textSize="12sp"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <!-- Fixed Due Day Container -->
@@ -259,12 +273,17 @@
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="Monthly"
                 android:textColor="@color/white"
                 android:textSize="12sp"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCycleYearly"
@@ -272,12 +291,17 @@
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="Yearly"
                 android:textColor="@color/white"
                 android:textSize="12sp"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <!-- Save Button -->
@@ -292,7 +316,14 @@
             android:textSize="14sp"
             android:textStyle="bold"
             app:backgroundTint="#0284C7"
-            app:cornerRadius="16dp" />
+            app:cornerRadius="16dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
 
     </LinearLayout>
 

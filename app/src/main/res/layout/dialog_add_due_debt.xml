@@ -34,7 +34,7 @@
         <!-- 1. Type Toggle: I Lent (They Owe Me) vs I Borrowed (I Owe) -->
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/toggleDueType"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             app:checkedButton="@id/btnTypeLent"
@@ -43,26 +43,42 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTypeLent"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="38dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
-                android:text="▲ I Lent (They Owe)"
+            android:text="I Lent"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:layout_weight="1"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTypeBorrowed"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="38dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
-                android:text="▼ I Borrowed (I Owe)"
+            android:text="I Borrowed"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:layout_weight="1"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <!-- 2. Amount Input -->
@@ -200,7 +216,14 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginTop="16dp"
-            android:text="Save Record" />
+            android:text="Save Record"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

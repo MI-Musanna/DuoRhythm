@@ -77,14 +77,20 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Daily" />
+                android:text="Daily"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipSheetWeekly"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Weekly" />
+                android:text="Weekly"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipSheetMonthly"
@@ -92,14 +98,20 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="Monthly" />
+                android:text="Monthly"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipSheetYearly"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Yearly" />
+                android:text="Yearly"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
         </com.google.android.material.chip.ChipGroup>
 
         <!-- 3. Cashflow Summary Banner (Income, Expense, Net) -->
@@ -225,14 +237,19 @@
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="📊 Cashflow Trend"
                 android:textColor="@color/white"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="#0284C7"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="12dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSheetModeCategoryPie"
@@ -240,13 +257,18 @@
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="🥧 Category Distribution"
                 android:textColor="#94A3B8"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="12dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
         <!-- 5. Dynamic Chart Container -->

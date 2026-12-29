@@ -105,7 +105,11 @@
                 android:text="Stable"
                 android:textColor="#7DD3FC"
                 android:textSize="12.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/btnChannelBeta"
@@ -181,7 +185,12 @@
                     android:text="UP TO DATE"
                     android:textColor="#10B981"
                     android:textSize="10.5sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <!-- Legacy View ID retained GONE to prevent redundant dual-badge clutter -->
                 <TextView
@@ -245,14 +254,19 @@
                 android:layout_height="44dp"
                 android:layout_marginEnd="5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="CLOSE"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+            android:text="Close"
                 android:textColor="#94A3B8"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
-                app:strokeColor="#2B303E" />
+                app:strokeColor="#2B303E"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnActionBeta"
@@ -262,13 +276,18 @@
                 android:layout_marginStart="5dp"
                 android:layout_weight="1"
                 android:backgroundTint="#1E293B"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="CHECK AGAIN"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+            android:text="Check Again"
                 android:textColor="#E2E8F0"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="12dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
         <!-- Legacy secondary channel views retained GONE for compatibility -->
@@ -301,7 +320,14 @@
                     android:id="@+id/btnActionStable"
                     android:layout_width="match_parent"
                     android:layout_height="40dp"
-                    android:text="INSTALL UPDATE" />
+            android:text="Install Update"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

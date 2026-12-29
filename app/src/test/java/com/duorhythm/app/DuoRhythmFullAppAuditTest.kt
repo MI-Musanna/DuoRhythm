@@ -1300,8 +1300,8 @@ class DuoRhythmFullAppAuditTest {
         val vUpdater = inflater.inflate(R.layout.dialog_modern_updater, null)
         val btnActionBeta = vUpdater.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnActionBeta)
         assertNotNull(btnActionBeta)
-        assertTrue("Action button must default to enabled CHECK AGAIN", btnActionBeta.isEnabled)
-        assertEquals("CHECK AGAIN", btnActionBeta.text.toString())
+        assertTrue("Action button must default to enabled Check Again", btnActionBeta.isEnabled)
+        assertEquals("Check Again", btnActionBeta.text.toString())
         assertEquals("UP TO DATE", vUpdater.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
         assertEquals(View.GONE, vUpdater.findViewById<View>(R.id.badgeBetaInstalled)?.visibility)
 
@@ -1453,7 +1453,7 @@ class DuoRhythmFullAppAuditTest {
         assertEquals(expectedStatusPill, tvStatusPill?.text?.toString())
         assertEquals("Legacy duplicate badge must stay GONE", View.GONE, badgeBeta?.visibility)
         assertTrue("Action button must allow re-checking when already up to date", btnActionBeta?.isEnabled == true)
-        assertEquals("CHECK AGAIN", btnActionBeta?.text?.toString())
+        assertEquals("Check Again", btnActionBeta?.text?.toString())
         latestDialog.dismiss()
 
         // 3. Verify isChecking resets to false on exception and DuoAlertBanner reports error
@@ -1697,7 +1697,7 @@ class DuoRhythmFullAppAuditTest {
         assertEquals(View.GONE, updateDlg.findViewById<View>(R.id.badgeBetaInstalled)?.visibility)
         val installBtn = updateDlg.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnActionBeta)
         assertTrue(installBtn?.isEnabled == true)
-        assertEquals("UPDATE NOW", installBtn?.text?.toString())
+        assertEquals("Update Now", installBtn?.text?.toString())
         updateDlg.dismiss()
 
         // (c) DB v12+ & Strict per-profile isolation for Portal, Directory Contacts, Group Links, WorkOrders & Reactive Flows
@@ -3258,8 +3258,8 @@ class DuoRhythmFullAppAuditTest {
         assertNotNull(whatsNewDlg.findViewById<View>(R.id.tvWhatsNewVersionPill))
         assertNotNull(whatsNewDlg.findViewById<View>(R.id.cbDontShowAgain))
         assertNotNull(whatsNewDlg.findViewById<View>(R.id.tvViewOnGitHub))
-        assertEquals("CLOSE", whatsNewDlg.findViewById<android.widget.TextView>(R.id.btnCloseWhatsNew)?.text?.toString())
-        assertEquals("AWESOME!", whatsNewDlg.findViewById<android.widget.TextView>(R.id.btnDismissWhatsNew)?.text?.toString())
+        assertEquals("Close", whatsNewDlg.findViewById<android.widget.TextView>(R.id.btnCloseWhatsNew)?.text?.toString())
+        assertEquals("Awesome!", whatsNewDlg.findViewById<android.widget.TextView>(R.id.btnDismissWhatsNew)?.text?.toString())
         val whatsNewBody = whatsNewDlg.findViewById<android.widget.TextView>(R.id.tvWhatsNewBody)
         assertNull("What's New body must never ellipsize mid-sentence", whatsNewBody?.ellipsize)
         whatsNewDlg.dismiss()
@@ -3279,8 +3279,8 @@ class DuoRhythmFullAppAuditTest {
         assertNotNull(releasesDlg.findViewById<View>(R.id.ivReleasesAppIcon))
         assertEquals("UPDATE READY", releasesDlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
         assertEquals(View.GONE, releasesDlg.findViewById<View>(R.id.badgeBetaInstalled)?.visibility)
-        assertEquals("CLOSE", releasesDlg.findViewById<android.widget.TextView>(R.id.btnCloseReleases)?.text?.toString())
-        assertEquals("UPDATE NOW", releasesDlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
+        assertEquals("Close", releasesDlg.findViewById<android.widget.TextView>(R.id.btnCloseReleases)?.text?.toString())
+        assertEquals("Update Now", releasesDlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
         assertNull(releasesDlg.findViewById<android.widget.TextView>(R.id.tvReleaseNotesPreview)?.ellipsize)
         releasesDlg.dismiss()
 
@@ -3296,8 +3296,8 @@ class DuoRhythmFullAppAuditTest {
         assertNotNull(autoView.findViewById<View>(R.id.ivAutoUpdateAppIcon))
         assertNotNull(autoView.findViewById<View>(R.id.cbDontShowAutoUpdate))
         assertNotNull(autoView.findViewById<View>(R.id.tvAutoUpdateGitHub))
-        assertEquals("NOT NOW", autoView.findViewById<android.widget.TextView>(R.id.btnUpdateLater)?.text?.toString())
-        assertEquals("UPDATE NOW", autoView.findViewById<android.widget.TextView>(R.id.btnUpdateNow)?.text?.toString())
+        assertEquals("Not Now", autoView.findViewById<android.widget.TextView>(R.id.btnUpdateLater)?.text?.toString())
+        assertEquals("Update Now", autoView.findViewById<android.widget.TextView>(R.id.btnUpdateNow)?.text?.toString())
         assertNull(autoView.findViewById<android.widget.TextView>(R.id.tvAutoUpdateBody)?.ellipsize)
 
         // 4. Verify condenseUserChangelog preserves complete long user sentences with ZERO dangling "..." truncation
@@ -3540,13 +3540,13 @@ class DuoRhythmFullAppAuditTest {
         val dlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()!!
         assertEquals("Official Stable", dlg.findViewById<android.widget.TextView>(R.id.tvBetaLabel)?.text?.toString())
         assertEquals("UP TO DATE", dlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
-        assertEquals("CHECK AGAIN", dlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
+        assertEquals("Check Again", dlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
 
         dlg.findViewById<View>(R.id.btnChannelBeta)?.performClick()
         assertEquals(UpdateManager.CHANNEL_BETA, UpdateManager.getUpdateChannel(activity))
         assertEquals("Beta Preview", dlg.findViewById<android.widget.TextView>(R.id.tvBetaLabel)?.text?.toString())
         assertEquals("UPDATE READY", dlg.findViewById<android.widget.TextView>(R.id.tvUpdateStatusPill)?.text?.toString())
-        assertEquals("UPDATE NOW", dlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
+        assertEquals("Update Now", dlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
 
         dlg.findViewById<View>(R.id.btnChannelStable)?.performClick()
         assertEquals(UpdateManager.CHANNEL_STABLE, UpdateManager.getUpdateChannel(activity))
@@ -3567,7 +3567,7 @@ class DuoRhythmFullAppAuditTest {
             aheadDlg.findViewById<android.widget.TextView>(R.id.tvReleaseNotesPreview)?.text?.toString()
                 ?.contains("No uninstall needed") == true
         )
-        assertEquals("CHECK AGAIN", aheadDlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
+        assertEquals("Check Again", aheadDlg.findViewById<android.widget.TextView>(R.id.btnActionBeta)?.text?.toString())
         aheadDlg.dismiss()
     }
 

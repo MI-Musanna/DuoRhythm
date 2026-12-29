@@ -160,7 +160,14 @@
         android:layout_marginTop="16dp"
         android:text="Save Changes"
         android:textSize="14sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:textAllCaps="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="0dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnDeleteSubject"
@@ -170,6 +177,13 @@
         android:layout_marginTop="4dp"
         android:text="Delete Course"
         android:textColor="@color/expense_red"
-        android:textSize="13sp" />
+        android:textSize="13sp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:textAllCaps="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="0dp" />
 
 </LinearLayout>

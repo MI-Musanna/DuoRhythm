@@ -70,8 +70,8 @@
             android:layout_width="wrap_content"
             android:layout_height="34dp"
             android:layout_marginEnd="6dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
             android:paddingHorizontal="10dp"
             android:text="Sync"
             app:icon="@drawable/ic_sync"
@@ -81,7 +81,16 @@
             android:textSize="11sp"
             android:textStyle="bold"
             app:backgroundTint="@color/primary"
-            app:cornerRadius="10dp" />
+            app:cornerRadius="10dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:paddingTop="0dp"
+            android:paddingBottom="0dp"
+            android:minHeight="0dp"
+            android:minWidth="0dp" />
 
         <!-- Close Button -->
         <ImageButton
@@ -202,8 +211,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="7"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -212,7 +221,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKey8"
@@ -221,8 +239,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="8"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -231,7 +249,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKey9"
@@ -240,8 +267,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="9"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -250,7 +277,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKeyDel"
@@ -259,8 +295,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="⌫"
                 android:textColor="#EF4444"
                 android:textSize="17sp"
@@ -269,7 +305,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="#40EF4444" />
+                app:rippleColor="#40EF4444"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
         </LinearLayout>
 
         <!-- Row 2: 4, 5, 6, Plus -->
@@ -285,8 +330,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="4"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -295,7 +340,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKey5"
@@ -304,8 +358,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="5"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -314,7 +368,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKey6"
@@ -323,8 +386,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="6"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -333,7 +396,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKeyPlus"
@@ -342,8 +414,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="+"
                 android:textColor="@color/primary"
                 android:textSize="18sp"
@@ -352,7 +424,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="@color/water_cyan_glow" />
+                app:rippleColor="@color/water_cyan_glow"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
         </LinearLayout>
 
         <!-- Row 3: 1, 2, 3, Equal -->
@@ -368,8 +449,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="1"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -378,7 +459,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKey2"
@@ -387,8 +477,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="2"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -397,7 +487,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKey3"
@@ -406,8 +505,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="3"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -416,7 +515,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKeyEqual"
@@ -425,8 +533,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="="
                 android:textColor="@color/white"
                 android:textSize="18sp"
@@ -435,7 +543,16 @@
                 app:strokeColor="@color/primary"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="@color/water_shimmer_highlight" />
+                app:rippleColor="@color/water_shimmer_highlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
         </LinearLayout>
 
         <!-- Row 4: C, 0, ., 00 -->
@@ -451,8 +568,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="C"
                 android:textColor="#EF4444"
                 android:textSize="15sp"
@@ -461,7 +578,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="#40EF4444" />
+                app:rippleColor="#40EF4444"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKey0"
@@ -470,8 +596,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="0"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -480,7 +606,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKeyDot"
@@ -489,8 +624,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="."
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
@@ -499,7 +634,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKey00"
@@ -508,8 +652,8 @@
                 android:layout_height="match_parent"
                 android:layout_margin="1.5dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="00"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
@@ -518,7 +662,16 @@
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp"
                 app:cornerRadius="10dp"
-                app:rippleColor="?attr/colorControlHighlight" />
+                app:rippleColor="?attr/colorControlHighlight"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp" />
         </LinearLayout>
 
     </LinearLayout>

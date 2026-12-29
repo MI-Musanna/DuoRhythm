@@ -50,7 +50,12 @@
                 android:textColor="@color/neon_cyan"
                 android:textSize="10sp"
                 android:textStyle="bold"
-                tools:text="LECTURE" />
+                tools:text="LECTURE"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
         </LinearLayout>
 
         <!-- Row 2 (Class Timing) -->
@@ -110,11 +115,11 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPresent"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="32dp"
-                android:minHeight="32dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:minHeight="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="0dp"
                 android:text="✓ Present"
@@ -123,17 +128,29 @@
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
                 app:strokeColor="#10B981"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:minWidth="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAbsent"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="32dp"
-                android:minHeight="32dp"
-                android:layout_marginStart="8dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:minHeight="0dp"
+            android:layout_marginStart="4dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="0dp"
                 android:text="✗ Absent"
@@ -142,7 +159,18 @@
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
                 app:strokeColor="#EF4444"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp"
+                android:minWidth="0dp"
+                android:layout_weight="1"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
         </LinearLayout>
 
     </LinearLayout>

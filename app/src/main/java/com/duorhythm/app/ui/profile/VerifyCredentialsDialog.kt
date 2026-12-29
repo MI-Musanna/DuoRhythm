@@ -54,24 +54,38 @@ class VerifyCredentialsDialog() : DialogFragment() {
         val dbHelper = DatabaseHelper.getInstance(act)
         val profile = legacyProfile ?: dbHelper.profileDao.getProfileBySlot(slot)
 
-        if (isDestructive) {
+        val hasPassword = profile != null && profile.passwordHash.isNotBlank()
+        if (!hasPassword) {
+            if (isDestructive) {
+                dialogBinding.tvLoginTitle.text = "Delete Workspace"
+                dialogBinding.tvLoginSubtitle.text = "Delete Workspace Slot $slot? This removes all data in this slot."
+                dialogBinding.btnLoginSubmit.text = "Delete"
+            } else {
+                dialogBinding.tvLoginTitle.text = "Switch Workspace"
+                dialogBinding.tvLoginSubtitle.text = if (profileName.isNotBlank()) "No password set for $profileName." else "No password set for Slot $slot."
+                dialogBinding.btnLoginSubmit.text = "Continue"
+            }
+            dialogBinding.tvLoginPasswordLabel.visibility = android.view.View.GONE
+            dialogBinding.layoutLoginPassword.visibility = android.view.View.GONE
+            dialogBinding.btnQuickFingerprint.visibility = android.view.View.GONE
+        } else if (isDestructive) {
             dialogBinding.tvLoginTitle.text = "Confirm Identity"
             dialogBinding.tvLoginSubtitle.text = "Enter password to delete Workspace Slot $slot"
-            dialogBinding.btnLoginSubmit.text = "VERIFY & DELETE"
+            dialogBinding.btnLoginSubmit.text = "Verify & Delete"
+            dialogBinding.etLoginPassword.requestFocus()
         } else {
             dialogBinding.tvLoginTitle.text = "Verify Credentials"
             dialogBinding.tvLoginSubtitle.text = if (profileName.isNotBlank()) "Authenticating for $profileName" else "Authenticating Workspace Slot $slot"
-            dialogBinding.btnLoginSubmit.text = "VERIFY & SWITCH"
+            dialogBinding.btnLoginSubmit.text = "Verify & Switch"
+            dialogBinding.etLoginPassword.requestFocus()
         }
-
-        dialogBinding.etLoginPassword.requestFocus()
 
         dialogBinding.btnLoginCancel.setOnClickListener {
             dialog.dismiss()
         }
 
         val fragAct = act as? androidx.fragment.app.FragmentActivity
-        if (fragAct != null && com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(fragAct)) {
+        if (hasPassword && fragAct != null && com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(fragAct)) {
             dialogBinding.btnQuickFingerprint.visibility = android.view.View.VISIBLE
             dialogBinding.btnQuickFingerprint.setOnClickListener {
                 com.duorhythm.app.security.BiometricAuthHelper.promptBiometricAuth(
@@ -133,24 +147,38 @@ class VerifyCredentialsDialog() : DialogFragment() {
         val profile = legacyProfile
         val isDestructive = legacyIsDestructive
 
-        if (isDestructive) {
+        val hasPassword = profile != null && profile.passwordHash.isNotBlank()
+        if (!hasPassword) {
+            if (isDestructive) {
+                dialogBinding.tvLoginTitle.text = "Delete Workspace"
+                dialogBinding.tvLoginSubtitle.text = "Delete Workspace Slot ${profile?.slotNumber ?: 1}? This removes all data in this slot."
+                dialogBinding.btnLoginSubmit.text = "Delete"
+            } else {
+                dialogBinding.tvLoginTitle.text = "Switch Workspace"
+                dialogBinding.tvLoginSubtitle.text = "No password set for ${profile?.name.orEmpty()}."
+                dialogBinding.btnLoginSubmit.text = "Continue"
+            }
+            dialogBinding.tvLoginPasswordLabel.visibility = android.view.View.GONE
+            dialogBinding.layoutLoginPassword.visibility = android.view.View.GONE
+            dialogBinding.btnQuickFingerprint.visibility = android.view.View.GONE
+        } else if (isDestructive) {
             dialogBinding.tvLoginTitle.text = "Confirm Identity"
             dialogBinding.tvLoginSubtitle.text = "Enter password to delete Workspace Slot ${profile?.slotNumber ?: 1}"
-            dialogBinding.btnLoginSubmit.text = "VERIFY & DELETE"
+            dialogBinding.btnLoginSubmit.text = "Verify & Delete"
+            dialogBinding.etLoginPassword.requestFocus()
         } else {
             dialogBinding.tvLoginTitle.text = "Verify Credentials"
             dialogBinding.tvLoginSubtitle.text = "Authenticating for ${profile?.name.orEmpty()}"
-            dialogBinding.btnLoginSubmit.text = "VERIFY & SWITCH"
+            dialogBinding.btnLoginSubmit.text = "Verify & Switch"
+            dialogBinding.etLoginPassword.requestFocus()
         }
-
-        dialogBinding.etLoginPassword.requestFocus()
 
         dialogBinding.btnLoginCancel.setOnClickListener {
             dialog.dismiss()
         }
 
         val fragAct = act as? androidx.fragment.app.FragmentActivity
-        if (fragAct != null && com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(fragAct)) {
+        if (hasPassword && fragAct != null && com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(fragAct)) {
             dialogBinding.btnQuickFingerprint.visibility = android.view.View.VISIBLE
             dialogBinding.btnQuickFingerprint.setOnClickListener {
                 com.duorhythm.app.security.BiometricAuthHelper.promptBiometricAuth(

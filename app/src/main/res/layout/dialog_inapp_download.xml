@@ -57,31 +57,47 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancelDownload"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="42dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="Cancel"
                 android:textColor="#94A3B8"
                 android:textSize="12sp"
                 app:cornerRadius="12dp"
-                app:strokeColor="#2B303E" />
+                app:strokeColor="#2B303E"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:layout_weight="1"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnInstallDownloadedApk"
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="42dp"
-                android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
                 android:backgroundTint="#38BDF8"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="INSTALL NOW"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+            android:text="Install Now"
                 android:textColor="#0A0B0E"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:visibility="gone"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="12dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:layout_weight="1.2"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

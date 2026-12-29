@@ -273,7 +273,14 @@
                     android:text="📎 Attach Material / PDF / Image"
                     android:textColor="#38BDF8"
                     app:cornerRadius="10dp"
-                    app:strokeColor="#38BDF8" />
+                    app:strokeColor="#38BDF8"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp" />
 
                 <!-- Preview Layout (Visibility GONE by default) -->
                 <LinearLayout
@@ -339,7 +346,14 @@
             android:layout_height="48dp"
             android:text="Schedule Assessment"
             android:textStyle="bold"
-            app:cornerRadius="24dp" />
+            app:cornerRadius="24dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
     </LinearLayout>
 
 </LinearLayout>

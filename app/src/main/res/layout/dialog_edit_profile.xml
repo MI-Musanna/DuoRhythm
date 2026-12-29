@@ -99,7 +99,12 @@
                     android:text="Change Avatar"
                     android:textColor="@color/white"
                     android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
 
                 <TextView
                     android:id="@+id/btnRemoveAvatar"
@@ -111,7 +116,12 @@
                     android:paddingVertical="4dp"
                     android:text="Remove"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
             </LinearLayout>
         </LinearLayout>
 
@@ -268,20 +278,41 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditCancel"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:text="Cancel"
-                android:textColor="@color/text_secondary" />
+                android:textColor="@color/text_secondary"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditSubmit"
-                android:layout_width="wrap_content"
+            android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
                 android:text="Save Changes"
                 android:textColor="@color/white"
                 app:backgroundTint="@color/primary"
-                app:cornerRadius="10dp" />
+                app:cornerRadius="10dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:layout_weight="1.25"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
         </LinearLayout>
 
     </LinearLayout>

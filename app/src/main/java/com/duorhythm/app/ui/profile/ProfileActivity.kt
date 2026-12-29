@@ -247,29 +247,40 @@ class ProfileActivity : AppCompatActivity() {
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         AnimationUtils.applyDialogAnimation(dialog)
 
+        val hasExistingPassword = profile.passwordHash.isNotBlank()
+        if (!hasExistingPassword) {
+            dialogBinding.tvChangePassTitle.text = "Set Profile Password"
+            dialogBinding.tvChangePassSubtitle.text = "Create a workspace passcode (min 4 characters)"
+            dialogBinding.tvCurrentPassLabel.visibility = android.view.View.GONE
+            dialogBinding.tilCurrentPassword.visibility = android.view.View.GONE
+            dialogBinding.btnPassSave.text = "Set Password"
+        }
+
         dialogBinding.btnPassCancel.setOnClickListener {
             dialog.dismiss()
         }
 
         dialogBinding.btnPassSave.setOnClickListener {
             val currentPass = dialogBinding.etCurrentPassword.text?.toString() ?: ""
-            val newPass = dialogBinding.etNewPassword.text?.toString() ?: ""
-            val confirmPass = dialogBinding.etConfirmPassword.text?.toString() ?: ""
+            val newPass = dialogBinding.etNewPassword.text?.toString()?.trim() ?: ""
+            val confirmPass = dialogBinding.etConfirmPassword.text?.toString()?.trim() ?: ""
 
-            if (currentPass.isBlank()) {
-                DuoAlertBanner.warning(this, "Please enter your current password")
-                return@setOnClickListener
+            if (hasExistingPassword) {
+                if (currentPass.isBlank()) {
+                    DuoAlertBanner.warning(this, "Please enter your current password")
+                    return@setOnClickListener
+                }
+
+                val (isCurrentValid, _) = ProfileManager.verifyPassword(currentPass, profile.passwordHash)
+                if (!isCurrentValid) {
+                    com.duorhythm.app.ui.views.ConfettiOverlayView.emit(this, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING)
+                    DuoAlertBanner.error(this, "Current password is incorrect")
+                    return@setOnClickListener
+                }
             }
 
-            val (isCurrentValid, _) = ProfileManager.verifyPassword(currentPass, profile.passwordHash)
-            if (!isCurrentValid) {
-                com.duorhythm.app.ui.views.ConfettiOverlayView.emit(this, com.duorhythm.app.ui.views.ConfettiOverlayView.EffectType.WARNING)
-                DuoAlertBanner.error(this, "Current password is incorrect")
-                return@setOnClickListener
-            }
-
-            if (newPass.isBlank()) {
-                DuoAlertBanner.warning(this, "New password cannot be empty")
+            if (newPass.length < 4) {
+                DuoAlertBanner.warning(this, "New password must be at least 4 characters")
                 return@setOnClickListener
             }
 
@@ -284,7 +295,8 @@ class ProfileActivity : AppCompatActivity() {
             ProfileRepository.refreshProfiles(this)
             currentProfile = updated
 
-            DuoAlertBanner.success(this, "Password updated successfully")
+            val msg = if (hasExistingPassword) "Password updated successfully" else "Password set successfully"
+            DuoAlertBanner.success(this, msg)
             dialog.dismiss()
         }
 

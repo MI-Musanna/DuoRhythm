@@ -55,8 +55,8 @@
                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:layout_marginEnd="8dp"
                 android:paddingHorizontal="14dp"
                 android:text="+ Task"
@@ -64,7 +64,12 @@
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/accent_cyan_primary"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAddGoal"
@@ -72,8 +77,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
                 android:visibility="gone"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="12dp"
                 android:text="+ Goal"
                 app:icon="@drawable/ic_target"
@@ -84,7 +89,12 @@
                 android:textStyle="bold"
                 app:cornerRadius="14dp"
                 app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </LinearLayout>
 
         <!-- Slim Progress Header Card -->
@@ -206,14 +216,19 @@
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="📋 Tasks"
                 android:textColor="@color/white"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="#0284C7"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTabGoals"
@@ -221,14 +236,19 @@
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:text="🎯 Goals"
                 android:textColor="#94A3B8"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="@android:color/transparent"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="14dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <!-- Search Bar -->
@@ -310,7 +330,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
-                            android:text="All" />
+                            android:text="All"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipFilterToday"
@@ -319,7 +342,10 @@
                             android:layout_height="wrap_content"
                             app:chipIcon="@drawable/ic_calendar"
                             app:chipIconVisible="true"
-                            android:text="Today" />
+                            android:text="Today"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipFilterCompleted"
@@ -328,7 +354,10 @@
                             android:layout_height="wrap_content"
                             app:chipIcon="@drawable/ic_check"
                             app:chipIconVisible="true"
-                            android:text="Completed" />
+                            android:text="Completed"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
                     </com.google.android.material.chip.ChipGroup>
 
                     <!-- Dynamic Custom Categories ChipGroup -->
@@ -348,8 +377,8 @@
                         android:layout_height="32dp"
                         android:layout_marginStart="6dp"
                         android:layout_marginEnd="6dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="0dp"
                         android:text="+ Category"
@@ -358,7 +387,16 @@
                         android:textStyle="bold"
                         app:strokeColor="@color/primary"
                         app:strokeWidth="1dp"
-                        app:cornerRadius="16dp" />
+                        app:cornerRadius="16dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp" />
                 </LinearLayout>
             </HorizontalScrollView>
         </com.duorhythm.app.ui.common.NestedScrollableHost>

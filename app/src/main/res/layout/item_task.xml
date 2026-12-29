@@ -119,7 +119,12 @@
                 android:paddingVertical="3dp"
                 android:text="Study"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
 
             <TextView
                 android:id="@+id/tvTaskPriority"
@@ -132,7 +137,12 @@
                 android:text="HIGH"
                 android:textColor="@color/priority_high"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
 
             <View
                 android:layout_width="0dp"

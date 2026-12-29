@@ -54,6 +54,7 @@
 
     <!-- Password Field -->
     <TextView
+        android:id="@+id/tvLoginPasswordLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Profile Password / PIN"
@@ -94,24 +95,39 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:gravity="end"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLoginCancel"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/DuoRhythmTextButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+    android:ellipsize="end"
+    android:includeFontPadding="false"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:lineSpacingExtra="0dp"
+    android:maxLines="1"
             android:text="Cancel"
+    android:textAllCaps="false"
             android:textColor="@color/text_secondary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLoginSubmit"
-            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/DuoRhythmMaterialButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
             android:layout_marginStart="8dp"
-            android:text="VERIFY &amp; SWITCH"
+            android:layout_weight="1.25"
+    android:ellipsize="end"
+    android:includeFontPadding="false"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:lineSpacingExtra="0dp"
+    android:maxLines="1"
+            android:text="Verify &amp; Switch"
+    android:textAllCaps="false"
             android:textColor="@color/white"
             app:backgroundTint="@color/primary"
             app:cornerRadius="10dp" />

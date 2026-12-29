@@ -171,12 +171,17 @@
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
             android:text="Attach File / Image"
             app:icon="@drawable/ic_attach_file"
             app:iconSize="16dp"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
 
         <TextView
             android:id="@+id/tvAttachmentPreview"
@@ -196,6 +201,13 @@
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginTop="16dp"
-        android:text="Save Item" />
+        android:text="Save Item"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:textAllCaps="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="0dp" />
 
 </LinearLayout>

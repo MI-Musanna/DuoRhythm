@@ -51,5 +51,12 @@
         android:id="@+id/btnSaveContact"
         android:layout_width="match_parent"
         android:layout_height="50dp"
-        android:text="SAVE CONTACT" />
+            android:text="Save Contact"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:textAllCaps="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="0dp" />
 </LinearLayout>

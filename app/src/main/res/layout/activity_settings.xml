@@ -180,7 +180,12 @@
                             android:text="v1.0.4-beta"
                             android:textColor="#38BDF8"
                             android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:gravity="center" />
                     </LinearLayout>
 
                     <TextView
@@ -200,9 +205,9 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnCheckUpdatesTop"
                             style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                            android:layout_width="0dp"
+            android:layout_width="0dp"
                             android:layout_height="40dp"
-                            android:layout_weight="1"
+            android:layout_weight="1"
                             android:layout_marginEnd="6dp"
                             android:backgroundTint="#13243B"
                             android:text="Check Updates"
@@ -211,19 +216,38 @@
                             android:textStyle="bold"
                             app:cornerRadius="20dp"
                             app:strokeColor="#1F3A5F"
-                            app:strokeWidth="1dp" />
+                            app:strokeWidth="1dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:paddingLeft="8dp"
+                            android:paddingRight="8dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewWhatsNewManual"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="wrap_content"
+            android:layout_width="0dp"
                             android:layout_height="40dp"
                             android:layout_marginStart="6dp"
                             android:text="What's New"
                             android:textColor="#94A3B8"
                             android:textSize="11.5sp"
                             app:cornerRadius="20dp"
-                            app:strokeColor="#2B303E" />
+                            app:strokeColor="#2B303E"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:layout_weight="1"
+                            android:paddingLeft="8dp"
+                            android:paddingRight="8dp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -357,7 +381,12 @@
                                         android:text="MIXED (3/5)"
                                         android:textColor="#F59E0B"
                                         android:textSize="9.5sp"
-                                        android:textStyle="bold" />
+                                        android:textStyle="bold"
+                                        android:includeFontPadding="false"
+                                        android:lineSpacingExtra="0dp"
+                                        android:maxLines="1"
+                                        android:ellipsize="end"
+                                        android:gravity="center" />
                                 </LinearLayout>
 
                                 <TextView
@@ -692,7 +721,14 @@
                                 app:iconTint="#38BDF8"
                                 app:strokeColor="#2E38BDF8"
                                 app:strokeWidth="1dp"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
                         </LinearLayout>
 
                         <View
@@ -995,13 +1031,18 @@
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="5m"
                                 android:textColor="#CBD5E1"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
-                                app:strokeColor="#2B303E" />
+                                app:strokeColor="#2B303E"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnLead10m"
@@ -1009,13 +1050,18 @@
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="10m"
                                 android:textColor="#CBD5E1"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
-                                app:strokeColor="#2B303E" />
+                                app:strokeColor="#2B303E"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnLead15m"
@@ -1023,13 +1069,18 @@
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="15m"
                                 android:textColor="#CBD5E1"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
-                                app:strokeColor="#2B303E" />
+                                app:strokeColor="#2B303E"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnLead30m"
@@ -1037,13 +1088,18 @@
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="30m"
                                 android:textColor="#CBD5E1"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
-                                app:strokeColor="#2B303E" />
+                                app:strokeColor="#2B303E"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
 
                         <View
@@ -1291,13 +1347,18 @@
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="20M"
                                 android:textColor="#CBD5E1"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
-                                app:strokeColor="#2B303E" />
+                                app:strokeColor="#2B303E"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnExamLead1h"
@@ -1305,13 +1366,18 @@
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="1H"
                                 android:textColor="#CBD5E1"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
-                                app:strokeColor="#2B303E" />
+                                app:strokeColor="#2B303E"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnExamLead2h"
@@ -1319,13 +1385,18 @@
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="2H"
                                 android:textColor="#CBD5E1"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
-                                app:strokeColor="#2B303E" />
+                                app:strokeColor="#2B303E"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnExamLeadOff"
@@ -1333,13 +1404,18 @@
                                 android:layout_width="0dp"
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="OFF"
                                 android:textColor="#CBD5E1"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
-                                app:strokeColor="#2B303E" />
+                                app:strokeColor="#2B303E"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
 
                         <!-- Sub-Row: Custom Default Exam Reminder Time (for untimed exams) -->
@@ -2172,7 +2248,12 @@
                                 android:text="Protected"
                                 android:textColor="#10B981"
                                 android:textSize="11sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:gravity="center" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
@@ -2307,7 +2388,12 @@
                             android:text="Tasks • Timetables • Cards • Buckets • Notes • Contacts"
                             android:textColor="@color/primary"
                             android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:gravity="center" />
 
                         <!-- Action Buttons: CREATE BACKUP and RESTORE FROM BACKUP -->
                         <LinearLayout
@@ -2323,8 +2409,8 @@
                                 android:layout_height="44dp"
                                 android:layout_marginEnd="6dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="CREATE BACKUP"
                                 android:textColor="@color/white"
                                 android:textSize="12sp"
@@ -2333,7 +2419,12 @@
                                 app:cornerRadius="12dp"
                                 app:icon="@drawable/ic_backup"
                                 app:iconSize="16dp"
-                                app:strokeWidth="0dp" />
+                                app:strokeWidth="0dp"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnImportBackup"
@@ -2342,8 +2433,8 @@
                                 android:layout_height="44dp"
                                 android:layout_marginStart="6dp"
                                 android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="RESTORE FROM BACKUP"
                                 android:textColor="@color/primary"
                                 android:textSize="11sp"
@@ -2352,7 +2443,12 @@
                                 app:icon="@drawable/ic_restore"
                                 app:iconSize="16dp"
                                 app:iconTint="@color/primary"
-                                app:strokeColor="@color/primary" />
+                                app:strokeColor="@color/primary"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
                         </LinearLayout>
 
                         <!-- Include Attachments in Backup Toggle -->
@@ -2711,13 +2807,18 @@
                                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                                 android:layout_width="match_parent"
                                 android:layout_height="40dp"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="Reset All Data"
                                 android:textColor="@color/expense_red"
                                 android:textSize="12sp"
                                 app:cornerRadius="10dp"
-                                app:strokeColor="@color/expense_red" />
+                                app:strokeColor="@color/expense_red"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnLoadDemoData"
@@ -2725,12 +2826,17 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="40dp"
                                 android:layout_marginTop="8dp"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="Load Demo Data"
                                 android:textSize="12sp"
                                 android:visibility="gone"
-                                app:cornerRadius="10dp" />
+                                app:cornerRadius="10dp"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
@@ -2844,11 +2950,16 @@
                                 style="@style/Widget.MaterialComponents.Button.TextButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                                 android:text="System Info ↗"
                                 android:textColor="#38BDF8"
-                                android:textSize="12sp" />
+                                android:textSize="12sp"
+                                android:textAllCaps="false"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp" />
                         </LinearLayout>
 
                         <!-- 1. Header Hero Card (Dynamic Surface with 1dp border) -->
@@ -2957,7 +3068,12 @@
                                             android:text="🛡️ Local-First"
                                             android:textColor="@color/settings_panel_text"
                                             android:textSize="11sp"
-                                            android:textStyle="bold" />
+                                            android:textStyle="bold"
+                                            android:includeFontPadding="false"
+                                            android:lineSpacingExtra="0dp"
+                                            android:maxLines="1"
+                                            android:ellipsize="end"
+                                            android:gravity="center" />
 
                                         <!-- Tag 2: Zero Telemetry -->
                                         <TextView
@@ -2970,7 +3086,12 @@
                                             android:text="⚡ Zero Telemetry"
                                             android:textColor="@color/settings_panel_text"
                                             android:textSize="11sp"
-                                            android:textStyle="bold" />
+                                            android:textStyle="bold"
+                                            android:includeFontPadding="false"
+                                            android:lineSpacingExtra="0dp"
+                                            android:maxLines="1"
+                                            android:ellipsize="end"
+                                            android:gravity="center" />
 
                                         <!-- Tag 3: Kotlin / M3 -->
                                         <TextView
@@ -2983,7 +3104,12 @@
                                             android:text="⚙️ Kotlin / M3"
                                             android:textColor="@color/settings_panel_text"
                                             android:textSize="11sp"
-                                            android:textStyle="bold" />
+                                            android:textStyle="bold"
+                                            android:includeFontPadding="false"
+                                            android:lineSpacingExtra="0dp"
+                                            android:maxLines="1"
+                                            android:ellipsize="end"
+                                            android:gravity="center" />
 
                                         <!-- Tag 4: Open Source -->
                                         <TextView
@@ -2996,7 +3122,12 @@
                                             android:text="🚀 Open Source"
                                             android:textColor="@color/settings_panel_text"
                                             android:textSize="11sp"
-                                            android:textStyle="bold" />
+                                            android:textStyle="bold"
+                                            android:includeFontPadding="false"
+                                            android:lineSpacingExtra="0dp"
+                                            android:maxLines="1"
+                                            android:ellipsize="end"
+                                            android:gravity="center" />
                                     </LinearLayout>
                                 </HorizontalScrollView>
                             </LinearLayout>

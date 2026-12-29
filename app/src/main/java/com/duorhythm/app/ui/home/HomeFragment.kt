@@ -1325,8 +1325,7 @@ class HomeFragment : Fragment() {
             val profileDone = activeProfile != null &&
                 activeProfile.name.isNotBlank() &&
                 !activeProfile.name.equals("Scholar", ignoreCase = true) &&
-                !activeProfile.name.equals("Default Profile", ignoreCase = true) &&
-                activeProfile.passwordHash.isNotBlank()
+                !activeProfile.name.equals("Default Profile", ignoreCase = true)
 
             val firstItemDone = dbHelper.getAllStudentSubjects().isNotEmpty() ||
                 dbHelper.getAllTasks("ALL").isNotEmpty() ||

@@ -84,7 +84,12 @@
                     android:textSize="9sp"
                     android:textStyle="bold"
                     android:visibility="gone"
-                    tools:visibility="visible" />
+                    tools:visibility="visible"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:gravity="center" />
             </LinearLayout>
 
             <TextView

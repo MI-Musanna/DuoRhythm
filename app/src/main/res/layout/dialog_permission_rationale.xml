@@ -14,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="20dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -120,23 +120,39 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRationaleDismiss"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/DuoRhythmTextButton"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
+    android:ellipsize="end"
+    android:includeFontPadding="false"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:lineSpacingExtra="0dp"
+    android:maxLines="1"
+                android:paddingHorizontal="12dp"
                 android:text="Not Now"
+    android:textAllCaps="false"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRationaleAllow"
-                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                style="@style/DuoRhythmMaterialButton"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_marginStart="6dp"
-                android:layout_weight="1.2"
-                android:text="Allow Access"
+                android:layout_weight="1.35"
+    android:ellipsize="end"
+    android:includeFontPadding="false"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:lineSpacingExtra="0dp"
+    android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:text="Allow"
+    android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="13sp"
                 app:cornerRadius="12dp" />

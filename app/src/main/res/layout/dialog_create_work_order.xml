@@ -251,10 +251,17 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:backgroundTint="#10B981"
-            android:text="CREATE WORK ORDER"
+            android:text="Create Work Order"
             android:textColor="#0A0B0E"
             android:textSize="13sp"
             android:textStyle="bold"
-            app:cornerRadius="24dp" />
+            app:cornerRadius="24dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
     </LinearLayout>
 </LinearLayout>

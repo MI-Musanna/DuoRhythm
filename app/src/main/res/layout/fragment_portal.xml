@@ -48,8 +48,8 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                     android:text="Student"
                     android:textColor="@color/white"
                     android:textSize="13sp"
@@ -57,7 +57,12 @@
                     app:backgroundTint="#0284C7"
                     app:strokeColor="#38BDF8"
                     app:strokeWidth="1dp"
-                    app:cornerRadius="16dp" />
+                    app:cornerRadius="16dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnProfileWork"
@@ -65,15 +70,20 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                     android:text="Work"
                     android:textColor="@color/text_on_canvas_muted"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     app:backgroundTint="@android:color/transparent"
                     app:strokeWidth="0dp"
-                    app:cornerRadius="16dp" />
+                    app:cornerRadius="16dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
         </eightbitlab.com.blurview.BlurView>
 
@@ -105,8 +115,8 @@
                         android:layout_width="0dp"
                         android:layout_height="38dp"
                         android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:paddingHorizontal="4dp"
                         android:paddingVertical="0dp"
                         android:text="Courses"
@@ -119,7 +129,12 @@
                         android:textStyle="bold"
                         app:backgroundTint="#0284C7"
                         app:strokeWidth="0dp"
-                        app:cornerRadius="16dp" />
+                        app:cornerRadius="16dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSegmentExams"
@@ -127,8 +142,8 @@
                         android:layout_width="0dp"
                         android:layout_height="38dp"
                         android:layout_weight="1.2"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:paddingHorizontal="4dp"
                         android:paddingVertical="0dp"
                         android:text="Exams &amp; Tests"
@@ -141,7 +156,12 @@
                         android:textStyle="bold"
                         app:backgroundTint="@android:color/transparent"
                         app:strokeWidth="0dp"
-                        app:cornerRadius="16dp" />
+                        app:cornerRadius="16dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSegmentDirectory"
@@ -149,8 +169,8 @@
                         android:layout_width="0dp"
                         android:layout_height="38dp"
                         android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:paddingHorizontal="4dp"
                         android:paddingVertical="0dp"
                         android:text="Directory"
@@ -163,7 +183,12 @@
                         android:textStyle="bold"
                         app:backgroundTint="@android:color/transparent"
                         app:strokeWidth="0dp"
-                        app:cornerRadius="16dp" />
+                        app:cornerRadius="16dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
             </FrameLayout>
 
@@ -268,7 +293,14 @@
                         android:textColor="#0A0B0E"
                         android:textSize="11sp"
                         android:textStyle="bold"
-                        app:cornerRadius="18dp" />
+                        app:cornerRadius="18dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
                 </RelativeLayout>
 
                 <!-- Hidden legacy stats stubs -->
@@ -582,7 +614,12 @@
                         android:paddingVertical="3dp"
                         android:textColor="#38BDF8"
                         android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnScheduleAssessment"
@@ -592,7 +629,14 @@
                         android:paddingHorizontal="6dp"
                         android:text="+ SCHEDULE"
                         android:textColor="#38BDF8"
-                        android:textSize="11sp" />
+                        android:textSize="11sp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
 
                     <ImageView
                         android:id="@+id/btnExportAssessments"
@@ -668,42 +712,60 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
-                            android:text="All" />
+                            android:text="All"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipFilterFinals"
                             style="@style/Widget.MaterialComponents.Chip.Choice"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Finals" />
+                            android:text="Finals"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipFilterMidterms"
                             style="@style/Widget.MaterialComponents.Chip.Choice"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Midterms" />
+                            android:text="Midterms"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipFilterQuizzes"
                             style="@style/Widget.MaterialComponents.Chip.Choice"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Quizzes / CT" />
+                            android:text="Quizzes / CT"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipFilterLab"
                             style="@style/Widget.MaterialComponents.Chip.Choice"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Lab Exams" />
+                            android:text="Lab Exams"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipFilterViva"
                             style="@style/Widget.MaterialComponents.Chip.Choice"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Viva / Pres" />
+                            android:text="Viva / Pres"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textAllCaps="false" />
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 
@@ -770,15 +832,20 @@
                         style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                         android:paddingHorizontal="12dp"
                         android:text="+ Contact"
                         android:textColor="@color/white"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         app:backgroundTint="#0284C7"
-                        app:cornerRadius="12dp" />
+                        app:cornerRadius="12dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnAddContact"
@@ -815,9 +882,9 @@
                             style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                             android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:minHeight="32dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
+    android:minHeight="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="0dp"
                             android:text="Contacts"
@@ -826,16 +893,24 @@
                             android:textStyle="bold"
                             app:backgroundTint="#0284C7"
                             app:strokeWidth="0dp"
-                            app:cornerRadius="16dp" />
+                            app:cornerRadius="16dp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:paddingTop="0dp"
+                            android:paddingBottom="0dp"
+                            android:minWidth="0dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/tabStudentGroupLinks"
                             style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                             android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:minHeight="32dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
+    android:minHeight="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="0dp"
                             android:text="Group Links"
@@ -844,7 +919,15 @@
                             android:textStyle="bold"
                             app:backgroundTint="@android:color/transparent"
                             app:strokeWidth="0dp"
-                            app:cornerRadius="16dp" />
+                            app:cornerRadius="16dp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp"
+                            android:paddingTop="0dp"
+                            android:paddingBottom="0dp"
+                            android:minWidth="0dp" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
                 </FrameLayout>
 
@@ -957,7 +1040,14 @@
                     android:textColor="#0A0B0E"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    app:cornerRadius="18dp" />
+                    app:cornerRadius="18dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp" />
             </RelativeLayout>
 
             <!-- REAL RECYCLERVIEW FOR ORDERS -->
@@ -1002,7 +1092,18 @@
                     android:text="+ CONTACT"
                     android:textColor="#10B981"
                     android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp" />
             </RelativeLayout>
 
             <androidx.recyclerview.widget.RecyclerView

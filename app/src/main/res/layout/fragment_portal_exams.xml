@@ -39,7 +39,12 @@
             android:paddingVertical="3dp"
             android:textColor="#38BDF8"
             android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:gravity="center" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnScheduleAssessment"
@@ -49,7 +54,14 @@
             android:paddingHorizontal="6dp"
             android:text="+ SCHEDULE"
             android:textColor="#38BDF8"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:textAllCaps="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="0dp" />
 
         <ImageView
             android:id="@+id/btnExportAssessments"
@@ -125,42 +137,60 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="All" />
+                android:text="All"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterFinals"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Finals" />
+                android:text="Finals"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterMidterms"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Midterms" />
+                android:text="Midterms"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterQuizzes"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Quizzes / CT" />
+                android:text="Quizzes / CT"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterLab"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Lab Exams" />
+                android:text="Lab Exams"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterViva"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Viva / Pres" />
+                android:text="Viva / Pres"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textAllCaps="false" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 

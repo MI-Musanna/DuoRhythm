@@ -92,7 +92,13 @@
                 android:text="BDT (৳)"
                 android:textColor="@color/accent_cyan_primary"
                 android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp" />
 
             <!-- Currency Selector ("BDT (৳)") -->
             <com.google.android.material.button.MaterialButton
@@ -100,8 +106,8 @@
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                 android:paddingHorizontal="12dp"
                 android:text="BDT (৳) ▾"
                 android:textColor="#CBD5E1"
@@ -110,7 +116,12 @@
                 app:backgroundTint="#1E222D"
                 app:cornerRadius="18dp"
                 app:strokeColor="#2B303E"
-                app:strokeWidth="1dp" />
+                app:strokeWidth="1dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp" />
 
             <!-- Security Shield -->
             <ImageButton
@@ -167,8 +178,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:layout_marginTop="14dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                     android:paddingHorizontal="20dp"
                     android:text="Unlock Wallet"
                     app:icon="@drawable/ic_lock"
@@ -179,7 +190,12 @@
                     android:textStyle="bold"
                     app:backgroundTint="@color/primary"
                     app:strokeWidth="0dp"
-                    app:cornerRadius="16dp" />
+                    app:cornerRadius="16dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -255,7 +271,14 @@
                         android:textStyle="bold"
                         android:visibility="gone"
                         app:backgroundTint="#0284C7"
-                        app:cornerRadius="16dp" />
+                        app:cornerRadius="16dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:textAllCaps="false"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -396,15 +419,20 @@
                             android:layout_height="36dp"
                             android:layout_weight="1"
                             android:layout_marginEnd="4dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                             android:paddingHorizontal="6dp"
                             android:text="＋ Record"
                             android:textColor="@color/white"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             app:backgroundTint="#0284C7"
-                            app:cornerRadius="10dp" />
+                            app:cornerRadius="10dp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnHeroTransfer"
@@ -413,8 +441,8 @@
                             android:layout_height="36dp"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="4dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                             android:paddingHorizontal="6dp"
                             android:text="⇄ Transfer"
                             android:textColor="#CBD5E1"
@@ -423,7 +451,12 @@
                             app:backgroundTint="#141C30"
                             app:strokeColor="#283A63"
                             app:strokeWidth="1.5dp"
-                            app:cornerRadius="14dp" />
+                            app:cornerRadius="14dp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnHeroDuesDebts"
@@ -432,8 +465,8 @@
                             android:layout_height="36dp"
                             android:layout_weight="1.2"
                             android:layout_marginStart="4dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                             android:paddingHorizontal="6dp"
                             android:text="⚖ Dues / Debts"
                             android:textColor="#CBD5E1"
@@ -442,7 +475,12 @@
                             app:backgroundTint="#141C30"
                             app:strokeColor="#283A63"
                             app:strokeWidth="1.5dp"
-                            app:cornerRadius="14dp" />
+                            app:cornerRadius="14dp"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:lineSpacingExtra="0dp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -515,7 +553,12 @@
                                 android:text="＋ In: ৳0"
                                 android:textColor="#10B981"
                                 android:textSize="10.5sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:gravity="center" />
 
                             <TextView
                                 android:id="@+id/tvChartOutflowBadge"
@@ -528,7 +571,12 @@
                                 android:text="－ Out: ৳0"
                                 android:textColor="#EF4444"
                                 android:textSize="10.5sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                android:includeFontPadding="false"
+                                android:lineSpacingExtra="0dp"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:gravity="center" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -606,7 +654,12 @@
                         android:text="0 Active"
                         android:textColor="@color/text_secondary"
                         android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
                 </LinearLayout>
 
                 <!-- Compact "+ ADD" Button -->
@@ -615,13 +668,18 @@
                     style="@style/Widget.MaterialComponents.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
                     android:paddingHorizontal="10dp"
                     android:text="+ ADD"
                     android:textColor="#38BDF8"
                     android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="0dp" />
             </LinearLayout>
 
             <!-- 2-Column Compact Grid of User Accounts -->
@@ -714,7 +772,12 @@
                         android:text="0 Pending"
                         android:textColor="@color/text_secondary"
                         android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <ImageView
                         android:layout_width="16dp"
@@ -798,7 +861,12 @@
                         android:text="0 Active"
                         android:textColor="@color/text_secondary"
                         android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="0dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:gravity="center" />
 
                     <ImageView
                         android:id="@+id/ivSubscriptionsExpandToggle"

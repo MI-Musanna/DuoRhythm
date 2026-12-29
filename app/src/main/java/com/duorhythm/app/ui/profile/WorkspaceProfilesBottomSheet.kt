@@ -154,24 +154,38 @@ class WorkspaceProfilesBottomSheet : BottomSheetDialogFragment() {
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         AnimationUtils.applyDialogAnimation(dialog)
 
-        if (isDestructive) {
+        val hasPassword = profile.passwordHash.isNotBlank()
+        if (!hasPassword) {
+            if (isDestructive) {
+                dialogBinding.tvLoginTitle.text = "Delete Workspace"
+                dialogBinding.tvLoginSubtitle.text = "Delete Workspace Slot ${profile.slotNumber}? This removes all data in this slot."
+                dialogBinding.btnLoginSubmit.text = "Delete"
+            } else {
+                dialogBinding.tvLoginTitle.text = "Switch Workspace"
+                dialogBinding.tvLoginSubtitle.text = "No password set for ${profile.name}."
+                dialogBinding.btnLoginSubmit.text = "Continue"
+            }
+            dialogBinding.tvLoginPasswordLabel.visibility = View.GONE
+            dialogBinding.layoutLoginPassword.visibility = View.GONE
+            dialogBinding.btnQuickFingerprint.visibility = View.GONE
+        } else if (isDestructive) {
             dialogBinding.tvLoginTitle.text = "Confirm Identity"
             dialogBinding.tvLoginSubtitle.text = "Enter password to delete Workspace Slot ${profile.slotNumber}"
-            dialogBinding.btnLoginSubmit.text = "VERIFY & DELETE"
+            dialogBinding.btnLoginSubmit.text = "Verify & Delete"
+            dialogBinding.etLoginPassword.requestFocus()
         } else {
             dialogBinding.tvLoginTitle.text = "Verify Credentials"
             dialogBinding.tvLoginSubtitle.text = "Authenticating for ${profile.name}"
-            dialogBinding.btnLoginSubmit.text = "VERIFY & SWITCH"
+            dialogBinding.btnLoginSubmit.text = "Verify & Switch"
+            dialogBinding.etLoginPassword.requestFocus()
         }
-
-        dialogBinding.etLoginPassword.requestFocus()
 
         dialogBinding.btnLoginCancel.setOnClickListener {
             dialog.dismiss()
         }
 
         val fragAct = act as? FragmentActivity
-        if (fragAct != null && com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(fragAct)) {
+        if (hasPassword && fragAct != null && com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(fragAct)) {
             dialogBinding.btnQuickFingerprint.visibility = View.VISIBLE
             dialogBinding.btnQuickFingerprint.setOnClickListener {
                 com.duorhythm.app.security.BiometricAuthHelper.promptBiometricAuth(
@@ -225,6 +239,10 @@ class WorkspaceProfilesBottomSheet : BottomSheetDialogFragment() {
     }
 
     private fun handleSwitchWorkspace(profile: ProfileEntity) {
+        if (profile.passwordHash.isBlank()) {
+            executeProfileSwitch(profile)
+            return
+        }
         val targetSlot = profile.slot
         val act = requireActivity()
         if (com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(act)) {
@@ -269,6 +287,10 @@ class WorkspaceProfilesBottomSheet : BottomSheetDialogFragment() {
 
     private fun handleEditProfile(profile: ProfileEntity) {
         val act = activity ?: return
+        if (profile.passwordHash.isBlank()) {
+            showEditProfileDialog(profile)
+            return
+        }
         val fragAct = act as? FragmentActivity
         if (fragAct != null && com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(fragAct)) {
             com.duorhythm.app.security.BiometricAuthHelper.promptBiometricAuth(
@@ -385,6 +407,10 @@ class WorkspaceProfilesBottomSheet : BottomSheetDialogFragment() {
 
     private fun handleDeleteWorkspace(profile: ProfileEntity) {
         val act = activity ?: return
+        if (profile.passwordHash.isBlank()) {
+            showDeleteConfirmationDialog(profile)
+            return
+        }
         val fragAct = act as? FragmentActivity
         if (fragAct != null && com.duorhythm.app.security.BiometricAuthHelper.isBiometricAvailable(fragAct)) {
             com.duorhythm.app.security.BiometricAuthHelper.promptBiometricAuth(

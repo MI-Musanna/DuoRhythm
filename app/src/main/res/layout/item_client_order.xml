@@ -43,7 +43,12 @@
                 android:text="IN PROGRESS"
                 android:textColor="#10B981"
                 android:textSize="9.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
         </RelativeLayout>
 
         <TextView
