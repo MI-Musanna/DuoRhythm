@@ -19,6 +19,7 @@
         android:right="1.5dp"
         android:top="1.5dp">
         <shape android:shape="rectangle">
+            <!-- theme-ignore: intentional dark brand logo backdrop for white center diamond -->
             <gradient
                 android:angle="135"
                 android:startColor="#1500F2FE"

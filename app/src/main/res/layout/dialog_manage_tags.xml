@@ -52,6 +52,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <!-- theme-ignore: white icon on vivid accent circle -->
         <ImageView
             android:id="@+id/btnTagColorPicker"
             android:layout_width="38dp"
@@ -64,14 +65,14 @@
             android:focusable="true"
             android:padding="9dp"
             android:src="@drawable/ic_palette"
-            app:tint="@color/text_primary_white" />
+            app:tint="@color/white" />
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            app:boxBackgroundColor="#0B132B"
+            app:boxBackgroundColor="@color/surface_card_elevated"
             app:boxCornerRadiusBottomEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"

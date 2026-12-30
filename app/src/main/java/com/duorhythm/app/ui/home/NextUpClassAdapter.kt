@@ -37,17 +37,20 @@ class NextUpClassAdapter(
         // Dynamic Class Type Detection (Check both type and classType properties)
         val rawType = (item.type ?: item.classType ?: "").trim().uppercase()
 
+        val ctx = holder.binding.root.context
         if (rawType.contains("PRACTICAL") || rawType.contains("LAB")) {
             holder.binding.badgeClassType.text = "PRACTICAL"
-            holder.binding.badgeClassType.setTextColor(Color.parseColor("#38BDF8"))
-            holder.binding.badgeClassType.setBackgroundResource(R.drawable.bg_pill_dark)
+            holder.binding.badgeClassType.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary))
+            holder.binding.badgeClassType.setBackgroundResource(R.drawable.bg_pill_blue_subtle)
         } else {
             holder.binding.badgeClassType.text = "LECTURE"
-            holder.binding.badgeClassType.setTextColor(Color.parseColor("#A855F7"))
+            holder.binding.badgeClassType.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_purple_badge))
             holder.binding.badgeClassType.setBackgroundResource(R.drawable.bg_pill_dark)
         }
 
         holder.binding.badgeNextUpLabel.text = if (isTomorrow) "TOMORROW" else "NEXT UP"
+        holder.binding.badgeNextUpLabel.setBackgroundResource(R.drawable.bg_pill_blue_subtle)
+        holder.binding.badgeNextUpLabel.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary))
 
         holder.binding.tvCountBadge.text = "${position + 1} of ${classList.size}"
         val clickAction = {

@@ -54,6 +54,7 @@
             app:tint="@color/accent_cyan_primary" />
     </RelativeLayout>
 
+    <!-- theme-ignore: Dark-OLED PNG export preview frame -->
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="160dp"

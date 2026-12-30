@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.home
 
+import com.duorhythm.app.R
 import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -40,12 +41,19 @@ class NextUpCardAdapter(
             binding.tvTimeRoom.text = "${cls.startTime} - ${cls.endTime} • Room ${cls.room} • $dayLabel"
             binding.tvCountBadge.text = "${position + 1} of $total"
 
+            val ctx = binding.root.context
             if (isTomorrow) {
                 binding.chipStatus.text = if (position == 0) "NEXT UP" else "UPCOMING"
-                binding.chipStatus.setTextColor(Color.parseColor(if (position == 0) "#38BDF8" else "#94A3B8"))
+                binding.chipStatus.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(
+                        ctx, if (position == 0) R.color.accent_cyan_primary else R.color.text_secondary_slate
+                    )
+                )
             } else {
                 binding.chipStatus.text = if (position == 0) "NEXT UP" else "SCHEDULED"
-                binding.chipStatus.setTextColor(Color.parseColor("#38BDF8"))
+                binding.chipStatus.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary)
+                )
             }
 
             binding.btnSchedule.setOnClickListener { onScheduleClick() }

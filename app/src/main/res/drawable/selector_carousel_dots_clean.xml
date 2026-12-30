@@ -4,14 +4,14 @@
     <item android:state_selected="true">
         <shape android:shape="oval">
             <size android:width="7dp" android:height="7dp" />
-            <solid android:color="#00E5FF" />
+            <solid android:color="@color/accent_cyan_primary" />
         </shape>
     </item>
     <!-- Inactive Circle (5dp x 5dp) -->
     <item>
         <shape android:shape="oval">
             <size android:width="5dp" android:height="5dp" />
-            <solid android:color="#24344D" />
+            <solid android:color="@color/border_glass_stroke" />
         </shape>
     </item>
 </selector>

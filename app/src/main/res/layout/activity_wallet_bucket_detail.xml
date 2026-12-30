@@ -67,12 +67,13 @@
 
             <!-- Primary Account Balance Hero Card -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardBucketHeroBalance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="#0B1220"
+                app:cardBackgroundColor="@color/surface_card_slate"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#3800E5FF"
+                app:strokeColor="@color/chip_tint_student_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout

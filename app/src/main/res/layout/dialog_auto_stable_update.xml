@@ -29,7 +29,7 @@
                 app:cardBackgroundColor="@color/bg_root_obsidian"
                 app:cardCornerRadius="10dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#26354E"
+                app:strokeColor="@color/border_glass_stroke"
                 app:strokeWidth="1dp">
 
                 <ImageView

@@ -8,6 +8,7 @@
     android:paddingVertical="4dp">
 
     <!-- Category Color Icon Circle -->
+    <!-- theme-ignore: white icon on saturated category circle -->
     <ImageView
         android:id="@+id/ivManageCategoryIcon"
         android:layout_width="36dp"
@@ -15,7 +16,7 @@
         android:background="@drawable/bg_category_icon_circle"
         android:padding="8dp"
         android:src="@drawable/ic_tasks"
-        app:tint="@color/text_primary_white" />
+        app:tint="@color/white" />
 
     <!-- Name and Type -->
     <LinearLayout

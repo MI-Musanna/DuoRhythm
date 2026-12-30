@@ -91,7 +91,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="4dp"
                     android:text="SWITCH"
-                    android:textColor="@color/text_primary_white"
+                    android:textColor="@color/on_primary"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone"

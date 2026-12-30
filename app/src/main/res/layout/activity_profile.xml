@@ -54,7 +54,7 @@
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
                 android:text="Slot 1 Active"
-                android:textColor="@color/text_primary_white"
+                android:textColor="@color/on_primary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:includeFontPadding="false"
@@ -129,7 +129,7 @@
                                 android:layout_height="16dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_camera"
-                                app:tint="@color/text_primary_white" />
+                                app:tint="@color/on_primary" />
                         </FrameLayout>
                     </FrameLayout>
 

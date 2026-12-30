@@ -73,6 +73,23 @@ def scan_colors_parity(day_path, night_path):
     return errs
 
 
+def is_dark_fill_hex(hx):
+    h = hx.lstrip("#")
+    if len(h) == 8:
+        if int(h[0:2], 16) < 0x80:
+            return False
+        rgb = h[2:]
+    elif len(h) == 6:
+        rgb = h
+    else:
+        return False
+    r, g, b = int(rgb[0:2], 16), int(rgb[2:4], 16), int(rgb[4:6], 16)
+    def ch(c):
+        s = c / 255.0
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+    return (0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)) < 0.09
+
+
 def scan_xml_colors(path, content, is_layout=True):
     errs = []
     base = os.path.basename(path)
@@ -81,18 +98,27 @@ def scan_xml_colors(path, content, is_layout=True):
     if not is_layout:
         if base in DRAWABLE_EXEMPT or base.startswith(("ic_launcher", "bg_widget_", "bg_emv_chip", "bg_rainbow_hue")):
             return errs
-        # Skip monochrome white icon vectors
         if base.startswith("ic_"):
             return errs
 
+    # Prevent dark-only card drawables paired with semantic text_primary_white (CURRENT BALANCE regression)
+    if is_layout and re.search(r'@drawable/bg_bank_card_(?:navy|emerald|purple)\b', content):
+        if '@color/text_primary_white' in content or '@color/text_primary"' in content:
+            errs.append(f"[DARK-CARD-TEXT] {path}: Layout uses dark bg_bank_card_* drawable with semantic text_primary* (flips dark in Light Mode!). Use explicit #FFFFFF / #CBD5E1.")
+
     lines = content.splitlines()
+    in_ignored_tag = False
     for idx, line in enumerate(lines, start=1):
         if "theme-ignore:" in line:
+            in_ignored_tag = True
             continue
-        prev_line = lines[idx - 2] if idx >= 2 else ""
-        if "theme-ignore:" in prev_line:
+        if in_ignored_tag:
+            if "/>" in line or "</" in line:
+                in_ignored_tag = False
             continue
         if is_layout:
+            if "bg_widget_pill_badge" in line:
+                errs.append(f"[WIDGET-DRAWABLE-LEAK] {path}:{idx}: Non-widget layout uses Dark-OLED @drawable/bg_widget_pill_badge. Use @drawable/bg_pill_blue_subtle instead.")
             for m in XML_COLOR_ATTR_RE.finditer(line):
                 attr, val = m.group(1), m.group(2)
                 if attr == "android:textColorHint" and base == "dialog_custom_color_picker.xml" and val == "#000000":
@@ -101,22 +127,21 @@ def scan_xml_colors(path, content, is_layout=True):
                     continue
                 if val.startswith("#"):
                     rgb = val.lstrip("#")[-6:].upper()
-                    if rgb not in NEUTRAL_HEX_SET:
+                    is_bg_attr = attr in ("android:background", "android:backgroundTint", "app:backgroundTint", "app:cardBackgroundColor", "app:boxBackgroundColor", "app:chipBackgroundColor", "app:trackColor")
+                    if rgb not in NEUTRAL_HEX_SET and not (is_bg_attr and is_dark_fill_hex(val)):
                         continue
                 errs.append(f"[THEME-XML] {path}:{idx}: Hardcoded {attr}=\"{val}\". Use a semantic @color/ token (or add <!-- theme-ignore: reason -->).")
         else:
-            # Non-icon Day drawables: check solid/gradient/stroke neutral dark/white fills
             if any(k in line for k in ("<solid", "startColor=", "centerColor=", "endColor=")):
                 for m in re.finditer(r'android:(?:color|startColor|centerColor|endColor)="(#[0-9A-Fa-f]{6,8})"', line):
                     hx = m.group(1)
                     if len(hx) == 9 and hx[1:3].upper() == "00":
-                        continue  # transparent
+                        continue
                     rgb = hx.lstrip("#")[-6:].upper()
-                    if rgb in NEUTRAL_HEX_SET:
-                        # Skip intentional ambient canvas light gradient stops
+                    if rgb in NEUTRAL_HEX_SET or is_dark_fill_hex(hx):
                         if base == "bg_ambient_canvas.xml" and rgb in ("F8FAFC", "F1F5F9"):
                             continue
-                        errs.append(f"[THEME-DRAWABLE] {path}:{idx}: Hardcoded neutral color \"{hx}\" in Day drawable. Use a semantic @color/ token or add a drawable-night/ pair.")
+                        errs.append(f"[THEME-DRAWABLE] {path}:{idx}: Hardcoded dark/neutral color \"{hx}\" in Day drawable. Use a semantic @color/ token or add a drawable-night/ pair.")
     return errs
 
 

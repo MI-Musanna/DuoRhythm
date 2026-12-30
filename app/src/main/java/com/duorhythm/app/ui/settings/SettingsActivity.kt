@@ -1798,24 +1798,24 @@ class SettingsActivity : AppCompatActivity() {
                     when (item.category) {
                         BackupSnapshotHelper.CATEGORY_AUTO -> {
                             tvBadge?.text = "AUTO"
-                            tvBadge?.setTextColor(Color.parseColor("#7DD3FC"))
+                            tvBadge?.setTextColor(androidx.core.content.ContextCompat.getColor(this@SettingsActivity, R.color.accent_cyan_primary))
                             tvBadge?.setBackgroundResource(R.drawable.bg_version_pill_outline)
                             icon.setImageResource(R.drawable.ic_schedule)
-                            icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                            icon.imageTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this@SettingsActivity, R.color.accent_cyan_primary))
                         }
                         BackupSnapshotHelper.CATEGORY_LEGACY -> {
                             tvBadge?.text = "LEGACY"
-                            tvBadge?.setTextColor(Color.parseColor("#FCD34D"))
+                            tvBadge?.setTextColor(androidx.core.content.ContextCompat.getColor(this@SettingsActivity, R.color.accent_amber_exam))
                             tvBadge?.setBackgroundResource(R.drawable.bg_status_pill_amber)
                             icon.setImageResource(R.drawable.ic_history)
-                            icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#F59E0B"))
+                            icon.imageTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this@SettingsActivity, R.color.accent_amber_exam))
                         }
                         else -> {
                             tvBadge?.text = "MANUAL"
-                            tvBadge?.setTextColor(Color.parseColor("#6EE7B7"))
+                            tvBadge?.setTextColor(androidx.core.content.ContextCompat.getColor(this@SettingsActivity, R.color.accent_emerald_work))
                             tvBadge?.setBackgroundResource(R.drawable.bg_status_pill_emerald)
                             icon.setImageResource(R.drawable.ic_save)
-                            icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#10B981"))
+                            icon.imageTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this@SettingsActivity, R.color.accent_emerald_work))
                         }
                     }
 

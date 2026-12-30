@@ -197,8 +197,18 @@ class ThemeParityAndContrastAuditTest {
         layoutDir.listFiles { f -> f.extension == "xml" }?.sortedBy { it.name }?.forEach { file ->
             if (file.name in darkOledExempt) return@forEach
             val lines = file.readLines()
+            var inIgnoredTag = false
             lines.forEachIndexed { idx, line ->
-                if (line.contains("theme-ignore:")) return@forEachIndexed
+                if (line.contains("theme-ignore:")) {
+                    inIgnoredTag = true
+                    return@forEachIndexed
+                }
+                if (inIgnoredTag) {
+                    if (line.contains("/>") || line.contains("</")) {
+                        inIgnoredTag = false
+                    }
+                    return@forEachIndexed
+                }
                 attrHexRegex.find(line)?.let { m ->
                     violations.add("${file.name}:${idx + 1} hardcoded ${m.groupValues[1]}=${m.groupValues[2]}")
                 }
@@ -343,6 +353,100 @@ class ThemeParityAndContrastAuditTest {
         )
         for (layoutRes in layoutsToInflate) {
             assertNotNull("Failed to inflate layout $layoutRes in Day mode", dayInflater.inflate(layoutRes, null))
+        }
+    }
+
+    private fun resolveSolidColor(drawable: android.graphics.drawable.Drawable?, fallback: Int): Int {
+        return when (drawable) {
+            is android.graphics.drawable.ColorDrawable -> drawable.color
+            is android.graphics.drawable.GradientDrawable -> drawable.color?.defaultColor ?: fallback
+            is android.graphics.drawable.RippleDrawable -> {
+                if (drawable.numberOfLayers > 0) resolveSolidColor(drawable.getDrawable(0), fallback) else fallback
+            }
+            else -> fallback
+        }
+    }
+
+    @Test
+    fun theme10_resolvedPairContrastForAllV2018FixedScreensAndItems() {
+        for (isNight in listOf(false, true)) {
+            val modeLabel = if (isNight) "NIGHT" else "DAY"
+            val ctx = contextForNight(isNight)
+            ctx.setTheme(R.style.Theme_DuoRhythm)
+            val inflater = LayoutInflater.from(ctx)
+            val rootSurface = ContextCompat.getColor(ctx, R.color.surface_card_slate)
+
+            fun assertPairContrast(desc: String, fg: Int, bg: Int, minRatio: Double = 4.5) {
+                val ratio = contrastRatio(fg, bg)
+                assertTrue(
+                    "[$modeLabel] $desc contrast ${"%.2f".format(ratio)}:1 < $minRatio:1 (fg=#${Integer.toHexString(fg)}, bg=#${Integer.toHexString(bg)})",
+                    ratio >= minRatio
+                )
+            }
+
+            // 1. WalletBucketDetailActivity CURRENT BALANCE hero card
+            val bucketView = inflater.inflate(R.layout.activity_wallet_bucket_detail, null)
+            val heroCard = bucketView.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardBucketHeroBalance)
+            val tvBal = bucketView.findViewById<android.widget.TextView>(R.id.tvBucketBalanceAmount)
+            assertPairContrast("WalletBucket hero balance", tvBal.currentTextColor, heroCard.cardBackgroundColor.defaultColor)
+
+            // 2. Client Deadline Alerts numeric input box
+            val leadView = inflater.inflate(R.layout.dialog_custom_lead_time, null)
+            val tilLead = leadView.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilLeadInput)
+            val etLead = leadView.findViewById<android.widget.EditText>(R.id.etLeadInput)
+            assertPairContrast("CustomLeadTime input", etLead.currentTextColor, tilLead.boxBackgroundColor)
+
+            // 3. Settings Check Updates button & version badge
+            val settingsView = inflater.inflate(R.layout.activity_settings, null)
+            val btnCheckUpdates = settingsView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCheckUpdatesTop)
+            val checkUpdatesBg = btnCheckUpdates.backgroundTintList?.defaultColor ?: rootSurface
+            assertPairContrast("Settings Check Updates button", btnCheckUpdates.currentTextColor, checkUpdatesBg)
+            val tvVersionBadge = settingsView.findViewById<android.widget.TextView>(R.id.tvCurrentVersionBadge)
+            assertPairContrast("Settings version badge", tvVersionBadge.currentTextColor, resolveSolidColor(tvVersionBadge.background, rootSurface))
+
+            // 4. Backup snapshot Restore button & AUTO badge
+            val snapView = inflater.inflate(R.layout.item_backup_snapshot, null)
+            val btnRestore = snapView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnRestoreSnapshot)
+            val restoreBg = btnRestore.backgroundTintList?.defaultColor ?: rootSurface
+            assertPairContrast("Backup Restore button", btnRestore.currentTextColor, restoreBg)
+            val tvSnapBadge = snapView.findViewById<android.widget.TextView>(R.id.tvSnapshotBadge)
+            assertPairContrast("Backup AUTO badge", tvSnapBadge.currentTextColor, resolveSolidColor(tvSnapBadge.background, rootSurface))
+
+            // 5. Contact group Call / WhatsApp / Telegram buttons
+            val contactView = inflater.inflate(R.layout.item_contact_group, null)
+            for (btnId in listOf(R.id.btnActionCall, R.id.btnActionWhatsApp, R.id.btnActionTelegram)) {
+                val btn = contactView.findViewById<com.google.android.material.button.MaterialButton>(btnId)
+                val bg = btn.backgroundTintList?.defaultColor ?: rootSurface
+                assertPairContrast("Contact action $btnId", btn.currentTextColor, bg)
+            }
+
+            // 6. Portal Scheduled count badge
+            val portalView = inflater.inflate(R.layout.fragment_portal, null)
+            val tvSched = portalView.findViewById<android.widget.TextView>(R.id.tvScheduledCountBadge)
+            assertPairContrast("Portal Scheduled badge", tvSched.currentTextColor, resolveSolidColor(tvSched.background, rootSurface))
+
+            // 7. NextUpCard & NextUpClass chips
+            val nextCard = inflater.inflate(R.layout.item_next_up_card, null)
+            val chipStatus = nextCard.findViewById<android.widget.TextView>(R.id.chipStatus)
+            assertPairContrast("NextUpCard chipStatus", chipStatus.currentTextColor, resolveSolidColor(chipStatus.background, rootSurface))
+            val nextClass = inflater.inflate(R.layout.item_next_up_class, null)
+            val badgeNextUp = nextClass.findViewById<android.widget.TextView>(R.id.badgeNextUpLabel)
+            assertPairContrast("NextUpClass badgeNextUpLabel", badgeNextUp.currentTextColor, resolveSolidColor(badgeNextUp.background, rootSurface))
+
+            // 8. Manage Categories icon tint stays white (#FFFFFF) on vivid category circles
+            val act = Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity::class.java).apply {
+                get().resources.configuration.uiMode = ctx.resources.configuration.uiMode
+            }.create().get()
+            act.setTheme(R.style.Theme_DuoRhythm)
+            val catView = LayoutInflater.from(act).inflate(R.layout.item_manage_category, null)
+            val ivCatIcon = catView.findViewById<android.widget.ImageView>(R.id.ivManageCategoryIcon)
+            val catTint = androidx.core.widget.ImageViewCompat.getImageTintList(ivCatIcon)?.defaultColor
+            assertEquals("[$modeLabel] Category circle icon tint must stay pure white", Color.WHITE, catTint)
+
+            // 9. Workspace Profiles ACTIVE badge
+            val profileDlg = inflater.inflate(R.layout.dialog_profile_switcher, null)
+            val badgeActive = profileDlg.findViewById<android.widget.TextView>(R.id.badgeActiveSlot1)
+            assertPairContrast("Workspace Profiles ACTIVE badge", badgeActive.currentTextColor, resolveSolidColor(badgeActive.background, rootSurface))
         }
     }
 }

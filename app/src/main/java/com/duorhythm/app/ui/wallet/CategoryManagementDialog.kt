@@ -419,6 +419,7 @@ object CategoryManagementDialog {
             holder.tvType.text = if (item.type == "BOTH") "Income & Expense" else item.type.lowercase().replaceFirstChar { it.uppercase() }
 
             holder.ivIcon.setImageResource(getCategoryIconRes(item.icon))
+            holder.ivIcon.imageTintList = ColorStateList.valueOf(Color.WHITE) // theme-ignore: white icon on saturated category circle
             try {
                 holder.ivIcon.backgroundTintList = ColorStateList.valueOf(Color.parseColor(item.colorHex))
             } catch (_: Exception) {

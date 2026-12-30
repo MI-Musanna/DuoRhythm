@@ -61,10 +61,11 @@
         android:orientation="vertical">
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilLeadInput"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="160dp"
             android:layout_height="wrap_content"
-            app:boxBackgroundColor="#0B132B"
+            app:boxBackgroundColor="@color/surface_card_elevated"
             app:boxCornerRadiusBottomEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
