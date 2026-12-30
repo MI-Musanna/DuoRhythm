@@ -144,7 +144,9 @@ class WorkspaceProfilesAdapter(
                 binding.tvProfileDept.text = "Available workspace slot"
 
                 binding.ivUserAvatar.setImageResource(R.drawable.ic_default_profile)
-                binding.ivUserAvatar.imageTintList = ColorStateList.valueOf(Color.parseColor("#475569"))
+                binding.ivUserAvatar.imageTintList = ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(binding.root.context, R.color.text_secondary_slate)
+                )
 
                 binding.btnDeleteProfile.visibility = View.GONE
                 binding.btnEditProfile.visibility = View.GONE

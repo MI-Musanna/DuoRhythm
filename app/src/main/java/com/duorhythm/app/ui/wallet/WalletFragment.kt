@@ -812,7 +812,10 @@ class WalletFragment : Fragment() {
             applyMonthlyCashFlowChartAxisStyling(
                 chart = this,
                 textColor = ContextCompat.getColor(ctx, R.color.text_secondary),
-                gridColor = Color.parseColor("#1594A3B8")
+                gridColor = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    ContextCompat.getColor(ctx, R.color.text_secondary_slate),
+                    32
+                )
             )
 
             data = barData
@@ -842,7 +845,7 @@ class WalletFragment : Fragment() {
 
         val yearLabel = android.widget.TextView(context).apply {
             text = "Select Year"
-            setTextColor(android.graphics.Color.parseColor("#94A3B8"))
+            setTextColor(ContextCompat.getColor(context, R.color.text_secondary_slate))
             textSize = 12f
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
@@ -861,7 +864,7 @@ class WalletFragment : Fragment() {
 
         val monthLabel = android.widget.TextView(context).apply {
             text = "Select Month"
-            setTextColor(android.graphics.Color.parseColor("#94A3B8"))
+            setTextColor(ContextCompat.getColor(context, R.color.text_secondary_slate))
             textSize = 12f
             setTypeface(null, android.graphics.Typeface.BOLD)
             val topPad = (16 * resources.displayMetrics.density).toInt()
@@ -912,9 +915,9 @@ class WalletFragment : Fragment() {
                         "Marked '$subName' as paid (External)",
                         com.google.android.material.snackbar.Snackbar.LENGTH_LONG
                     )
-                        .setBackgroundTint(Color.parseColor("#1C2230"))
-                        .setTextColor(Color.WHITE)
-                        .setActionTextColor(Color.parseColor("#38BDF8"))
+                        .setBackgroundTint(ContextCompat.getColor(requireContext(), R.color.snackbar_bg))
+                        .setTextColor(ContextCompat.getColor(requireContext(), R.color.snackbar_text))
+                        .setActionTextColor(Color.parseColor("#38BDF8")) // theme-ignore: high-contrast cyan action on dark snackbar
                         .setAction("UNDO") {
                             val ok = dbRef.unmarkSubscriptionPaid(subId, profileId, reverseTransaction = false)
                             if (ok) {
@@ -1112,42 +1115,42 @@ class WalletFragment : Fragment() {
     private fun applyToggleStyles(binding: DialogAddTransactionBinding, mode: String) {
         val unselectedStroke = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_stroke)
         val unselectedText = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary)
-        val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val isNight = com.duorhythm.app.data.local.pref.ThemeManager.isNightActive(requireContext())
 
         val incomeBg = if (mode == "INCOME") {
-            if (isNight) Color.parseColor("#064E3B") else Color.parseColor("#D1FAE5")
+            ContextCompat.getColor(requireContext(), R.color.chip_tint_work_bg)
         } else Color.TRANSPARENT
         val incomeText = if (mode == "INCOME") {
-            if (isNight) Color.parseColor("#34D399") else Color.parseColor("#065F46")
+            ContextCompat.getColor(requireContext(), R.color.accent_emerald_work)
         } else unselectedText
         val incomeStroke = if (mode == "INCOME") {
-            if (isNight) Color.parseColor("#059669") else Color.parseColor("#10B981")
+            ContextCompat.getColor(requireContext(), R.color.chip_tint_work_stroke)
         } else unselectedStroke
         binding.btnTypeIncome.setBackgroundColor(incomeBg)
         binding.btnTypeIncome.setTextColor(incomeText)
         binding.btnTypeIncome.strokeColor = android.content.res.ColorStateList.valueOf(incomeStroke)
 
         val expenseBg = if (mode == "EXPENSE") {
-            if (isNight) Color.parseColor("#4C1D24") else Color.parseColor("#FEE2E2")
+            ContextCompat.getColor(requireContext(), R.color.chip_tint_rose_bg)
         } else Color.TRANSPARENT
         val expenseText = if (mode == "EXPENSE") {
-            if (isNight) Color.parseColor("#F87171") else Color.parseColor("#991B1B")
+            ContextCompat.getColor(requireContext(), R.color.accent_rose_danger)
         } else unselectedText
         val expenseStroke = if (mode == "EXPENSE") {
-            if (isNight) Color.parseColor("#991B1B") else Color.parseColor("#EF4444")
+            ContextCompat.getColor(requireContext(), R.color.chip_tint_rose_stroke)
         } else unselectedStroke
         binding.btnTypeExpense.setBackgroundColor(expenseBg)
         binding.btnTypeExpense.setTextColor(expenseText)
         binding.btnTypeExpense.strokeColor = android.content.res.ColorStateList.valueOf(expenseStroke)
 
         val transferBg = if (mode == "TRANSFER") {
-            if (isNight) Color.parseColor("#0C4A6E") else Color.parseColor("#E0F2FE")
+            ContextCompat.getColor(requireContext(), R.color.chip_tint_student_bg)
         } else Color.TRANSPARENT
         val transferText = if (mode == "TRANSFER") {
-            if (isNight) Color.parseColor("#38BDF8") else Color.parseColor("#0369A1")
+            ContextCompat.getColor(requireContext(), R.color.accent_cyan_primary)
         } else unselectedText
         val transferStroke = if (mode == "TRANSFER") {
-            if (isNight) Color.parseColor("#0284C7") else Color.parseColor("#0284C7")
+            ContextCompat.getColor(requireContext(), R.color.chip_tint_student_stroke)
         } else unselectedStroke
         binding.btnTypeTransfer.setBackgroundColor(transferBg)
         binding.btnTypeTransfer.setTextColor(transferText)
@@ -1258,7 +1261,9 @@ class WalletFragment : Fragment() {
             )
             dialogBinding.etTxTitle.setAdapter(titleAdapter)
             dialogBinding.etTxTitle.threshold = 1
-            dialogBinding.etTxTitle.setDropDownBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.parseColor("#14171F")))
+            dialogBinding.etTxTitle.setDropDownBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(ContextCompat.getColor(requireContext(), R.color.surface_card_slate))
+            )
 
             dialogBinding.etTxTitle.setOnClickListener {
                 if (dialogBinding.etTxTitle.text.isNullOrEmpty()) {

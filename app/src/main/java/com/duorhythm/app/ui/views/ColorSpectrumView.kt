@@ -24,7 +24,7 @@ class ColorSpectrumView @JvmOverloads constructor(
     private val selectorOuterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 6f
-        color = Color.WHITE
+        color = Color.WHITE // theme-ignore: HSV selector thumb ring on spectrum canvas
     }
     private val selectorInnerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -61,8 +61,8 @@ class ColorSpectrumView @JvmOverloads constructor(
     private fun updateShader() {
         if (width <= 0 || height <= 0) return
         val pureColor = Color.HSVToColor(floatArrayOf(hue, 1f, 1f))
-        val valShader = LinearGradient(0f, 0f, 0f, height.toFloat(), Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP)
-        val satShader = LinearGradient(0f, 0f, width.toFloat(), 0f, Color.WHITE, pureColor, Shader.TileMode.CLAMP)
+        val valShader = LinearGradient(0f, 0f, 0f, height.toFloat(), Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP) // theme-ignore: HSV value gradient
+        val satShader = LinearGradient(0f, 0f, width.toFloat(), 0f, Color.WHITE, pureColor, Shader.TileMode.CLAMP) // theme-ignore: HSV saturation gradient
         spectrumPaint.shader = ComposeShader(valShader, satShader, PorterDuff.Mode.SRC_OVER)
     }
 

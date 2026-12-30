@@ -282,13 +282,15 @@ class ScheduleFragment : Fragment() {
                     }
                     layoutParams = lp
 
+                    val onPrimary = androidx.core.content.ContextCompat.getColor(context, R.color.on_primary)
+                    val inactiveTab = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate)
                     if (isSelected) {
                         setBackgroundResource(R.drawable.bg_pill_blue)
-                        setTextColor(android.graphics.Color.WHITE)
+                        setTextColor(onPrimary)
                         typeface = android.graphics.Typeface.DEFAULT_BOLD
                     } else {
                         setBackgroundResource(R.drawable.bg_pill_dark)
-                        setTextColor(android.graphics.Color.parseColor("#94A3B8"))
+                        setTextColor(inactiveTab)
                         typeface = android.graphics.Typeface.DEFAULT
                     }
 
@@ -365,8 +367,10 @@ class ScheduleFragment : Fragment() {
             }
             else -> {
                 binding.btnToggleSkipDay.text = "Skip Day"
-                binding.btnToggleSkipDay.setTextColor(android.graphics.Color.parseColor("#94A3B8"))
-                binding.btnToggleSkipDay.strokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#2B303E"))
+                binding.btnToggleSkipDay.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary_slate))
+                binding.btnToggleSkipDay.strokeColor = android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.border_glass_stroke)
+                )
             }
         }
     }
@@ -456,12 +460,18 @@ class ScheduleFragment : Fragment() {
                     text = preset
                     isCheckable = true
                     isCloseIconVisible = true
-                    setTextColor(android.graphics.Color.WHITE)
-                    chipBackgroundColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#1C2230"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.text_primary_white))
+                    chipBackgroundColor = android.content.res.ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.surface_card_elevated)
+                    )
                     chipCornerRadius = 12f * resources.displayMetrics.density
-                    chipStrokeColor = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#2B303E"))
+                    chipStrokeColor = android.content.res.ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.border_glass_stroke)
+                    )
                     chipStrokeWidth = 1f * resources.displayMetrics.density
-                    closeIconTint = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#94A3B8"))
+                    closeIconTint = android.content.res.ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.text_secondary_slate)
+                    )
                     setOnCloseIconClickListener {
                         com.duorhythm.app.automation.SmartAutomationManager.deleteSavedCustomBreakReason(ctx, pid, preset)
                         com.duorhythm.app.ui.views.ConfettiOverlayView.emit(

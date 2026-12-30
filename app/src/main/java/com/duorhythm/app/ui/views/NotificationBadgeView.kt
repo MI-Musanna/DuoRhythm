@@ -54,7 +54,7 @@ class NotificationBadgeView @JvmOverloads constructor(
         maxLines = 1
         typeface = Typeface.DEFAULT_BOLD
         textSize = 9f
-        setTextColor(Color.WHITE)
+        setTextColor(Color.WHITE) // theme-ignore: white digits on vivid red pill
         visibility = GONE
         elevation = 6f * density
     }

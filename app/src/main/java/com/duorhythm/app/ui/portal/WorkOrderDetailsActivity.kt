@@ -32,6 +32,7 @@ class WorkOrderDetailsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = false)
         binding = ActivityWorkOrderDetailsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

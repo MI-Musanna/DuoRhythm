@@ -58,7 +58,11 @@ class CourseDocumentAdapter(
                         item.type == "IMAGE_NOTE" -> Triple("IMG", Color.parseColor("#7C3AED"), R.drawable.ic_file_image)
                         else -> {
                             val upper = ext.uppercase().takeIf { it.isNotBlank() && it.length <= 5 } ?: "FILE"
-                            Triple(upper, Color.parseColor("#334155"), R.drawable.ic_attachment)
+                            Triple(
+                                upper,
+                                androidx.core.content.ContextCompat.getColor(binding.root.context, R.color.text_secondary_slate),
+                                R.drawable.ic_attachment
+                            )
                         }
                     }
                 }

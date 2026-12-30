@@ -86,10 +86,7 @@ class WalletBucketDetailActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.statusBarColor = Color.parseColor("#0A1322")
-            window.navigationBarColor = Color.parseColor("#0A0B0E")
-        }
+        com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = false)
         binding = ActivityWalletBucketDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -855,14 +852,14 @@ class WalletBucketDetailActivity : AppCompatActivity() {
         if (transactions.isEmpty()) {
             val emptyEntries = arrayListOf(PieEntry(1f, ""))
             val emptyDataSet = PieDataSet(emptyEntries, "").apply {
-                colors = listOf(Color.parseColor("#334155"))
+                colors = listOf(androidx.core.content.ContextCompat.getColor(this@WalletBucketDetailActivity, R.color.border_glass_stroke))
                 sliceSpace = 0f
                 setDrawValues(false)
             }
             binding.bucketMiniPieChart.apply {
                 setHoleColor(Color.TRANSPARENT)
                 centerText = "No Records"
-                setCenterTextColor(Color.parseColor("#94A3B8"))
+                setCenterTextColor(androidx.core.content.ContextCompat.getColor(this@WalletBucketDetailActivity, R.color.text_secondary_slate))
                 setCenterTextSize(10f)
                 setCenterTextTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 data = PieData(emptyDataSet)
@@ -881,14 +878,14 @@ class WalletBucketDetailActivity : AppCompatActivity() {
         if (totalVolume <= 0.0) {
             val emptyEntries = arrayListOf(PieEntry(1f, ""))
             val emptyDataSet = PieDataSet(emptyEntries, "").apply {
-                colors = listOf(Color.parseColor("#334155"))
+                colors = listOf(androidx.core.content.ContextCompat.getColor(this@WalletBucketDetailActivity, R.color.border_glass_stroke))
                 sliceSpace = 0f
                 setDrawValues(false)
             }
             binding.bucketMiniPieChart.apply {
                 setHoleColor(Color.TRANSPARENT)
                 centerText = "No Records"
-                setCenterTextColor(Color.parseColor("#94A3B8"))
+                setCenterTextColor(androidx.core.content.ContextCompat.getColor(this@WalletBucketDetailActivity, R.color.text_secondary_slate))
                 setCenterTextSize(10f)
                 setCenterTextTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 data = PieData(emptyDataSet)
@@ -1111,42 +1108,42 @@ class WalletBucketDetailActivity : AppCompatActivity() {
     private fun applyToggleStyles(binding: DialogAddTransactionBinding, mode: String) {
         val unselectedStroke = androidx.core.content.ContextCompat.getColor(this, R.color.card_stroke)
         val unselectedText = androidx.core.content.ContextCompat.getColor(this, R.color.text_secondary)
-        val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val isNight = com.duorhythm.app.data.local.pref.ThemeManager.isNightActive(this)
 
         val incomeBg = if (mode == "INCOME") {
-            if (isNight) Color.parseColor("#064E3B") else Color.parseColor("#D1FAE5")
+            androidx.core.content.ContextCompat.getColor(this, R.color.chip_tint_work_bg)
         } else Color.TRANSPARENT
         val incomeText = if (mode == "INCOME") {
-            if (isNight) Color.parseColor("#34D399") else Color.parseColor("#065F46")
+            androidx.core.content.ContextCompat.getColor(this, R.color.accent_emerald_work)
         } else unselectedText
         val incomeStroke = if (mode == "INCOME") {
-            if (isNight) Color.parseColor("#059669") else Color.parseColor("#10B981")
+            androidx.core.content.ContextCompat.getColor(this, R.color.chip_tint_work_stroke)
         } else unselectedStroke
         binding.btnTypeIncome.setBackgroundColor(incomeBg)
         binding.btnTypeIncome.setTextColor(incomeText)
         binding.btnTypeIncome.strokeColor = android.content.res.ColorStateList.valueOf(incomeStroke)
 
         val expenseBg = if (mode == "EXPENSE") {
-            if (isNight) Color.parseColor("#4C1D24") else Color.parseColor("#FEE2E2")
+            androidx.core.content.ContextCompat.getColor(this, R.color.chip_tint_rose_bg)
         } else Color.TRANSPARENT
         val expenseText = if (mode == "EXPENSE") {
-            if (isNight) Color.parseColor("#F87171") else Color.parseColor("#991B1B")
+            androidx.core.content.ContextCompat.getColor(this, R.color.accent_rose_danger)
         } else unselectedText
         val expenseStroke = if (mode == "EXPENSE") {
-            if (isNight) Color.parseColor("#991B1B") else Color.parseColor("#EF4444")
+            androidx.core.content.ContextCompat.getColor(this, R.color.chip_tint_rose_stroke)
         } else unselectedStroke
         binding.btnTypeExpense.setBackgroundColor(expenseBg)
         binding.btnTypeExpense.setTextColor(expenseText)
         binding.btnTypeExpense.strokeColor = android.content.res.ColorStateList.valueOf(expenseStroke)
 
         val transferBg = if (mode == "TRANSFER") {
-            if (isNight) Color.parseColor("#0C4A6E") else Color.parseColor("#E0F2FE")
+            androidx.core.content.ContextCompat.getColor(this, R.color.chip_tint_student_bg)
         } else Color.TRANSPARENT
         val transferText = if (mode == "TRANSFER") {
-            if (isNight) Color.parseColor("#38BDF8") else Color.parseColor("#0369A1")
+            androidx.core.content.ContextCompat.getColor(this, R.color.accent_cyan_primary)
         } else unselectedText
         val transferStroke = if (mode == "TRANSFER") {
-            if (isNight) Color.parseColor("#0284C7") else Color.parseColor("#0284C7")
+            androidx.core.content.ContextCompat.getColor(this, R.color.chip_tint_student_stroke)
         } else unselectedStroke
         binding.btnTypeTransfer.setBackgroundColor(transferBg)
         binding.btnTypeTransfer.setTextColor(transferText)
@@ -1256,7 +1253,9 @@ class WalletBucketDetailActivity : AppCompatActivity() {
             )
             dialogBinding.etTxTitle.setAdapter(titleAdapter)
             dialogBinding.etTxTitle.threshold = 1
-            dialogBinding.etTxTitle.setDropDownBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.parseColor("#14171F")))
+            dialogBinding.etTxTitle.setDropDownBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(androidx.core.content.ContextCompat.getColor(this, R.color.surface_card_slate))
+            )
 
             dialogBinding.etTxTitle.setOnClickListener {
                 if (dialogBinding.etTxTitle.text.isNullOrEmpty()) {
@@ -1384,8 +1383,8 @@ class WalletBucketDetailActivity : AppCompatActivity() {
         val dialogBinding = DialogAddTransactionBinding.inflate(layoutInflater)
         dialogBinding.tilTxAmount.hint = "Amount ($currentSymbol - $currentCurrency)"
 
-        val whiteColor = Color.parseColor("#F8FAFC")
-        val hintColor = Color.parseColor("#94A3B8")
+        val whiteColor = androidx.core.content.ContextCompat.getColor(this, R.color.text_primary_white)
+        val hintColor = androidx.core.content.ContextCompat.getColor(this, R.color.text_secondary_slate)
         dialogBinding.etTxTitle.setTextColor(whiteColor)
         dialogBinding.etTxTitle.setHintTextColor(hintColor)
         dialogBinding.etTxAmount.setTextColor(whiteColor)
@@ -1493,17 +1492,21 @@ class WalletBucketDetailActivity : AppCompatActivity() {
     private fun showEditTransactionModal(tx: com.duorhythm.app.data.model.TransactionItem) {
         val ctx = this
         val d = resources.displayMetrics.density
+        val surfaceSlate = androidx.core.content.ContextCompat.getColor(ctx, R.color.surface_card_slate)
+        val surfaceElevated = androidx.core.content.ContextCompat.getColor(ctx, R.color.surface_card_elevated)
+        val primaryText = androidx.core.content.ContextCompat.getColor(ctx, R.color.text_primary_white)
+        val secondaryText = androidx.core.content.ContextCompat.getColor(ctx, R.color.text_secondary_slate)
         val root = android.widget.LinearLayout(ctx).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             setPadding((20f * d).toInt(), (16f * d).toInt(), (20f * d).toInt(), (12f * d).toInt())
-            setBackgroundColor(android.graphics.Color.parseColor("#14171F"))
+            setBackgroundColor(surfaceSlate)
         }
 
         val header = android.widget.TextView(ctx).apply {
             text = "Edit Transaction Record"
             textSize = 18f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(android.graphics.Color.parseColor("#F8FAFC"))
+            setTextColor(primaryText)
         }
         root.addView(header)
 
@@ -1511,7 +1514,7 @@ class WalletBucketDetailActivity : AppCompatActivity() {
         var selectedType = if (tx.type.equals("INCOME", ignoreCase = true)) "INCOME" else "EXPENSE"
         val toggleRow = android.widget.LinearLayout(ctx).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
-            setPadding(0, 24, 0, 16)
+            setPadding(0, (8f * d).toInt(), 0, (6f * d).toInt())
         }
         val btnInc = com.google.android.material.button.MaterialButton(ctx).apply {
             text = "▲ INCOME"
@@ -1523,15 +1526,15 @@ class WalletBucketDetailActivity : AppCompatActivity() {
         }
         fun refreshTypeButtons() {
             if (selectedType == "INCOME") {
-                btnInc.setBackgroundColor(android.graphics.Color.parseColor("#10B981"))
-                btnInc.setTextColor(android.graphics.Color.parseColor("#060B14"))
-                btnExp.setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
-                btnExp.setTextColor(android.graphics.Color.parseColor("#94A3B8"))
+                btnInc.setBackgroundColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_emerald_work))
+                btnInc.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.on_primary))
+                btnExp.setBackgroundColor(surfaceElevated)
+                btnExp.setTextColor(secondaryText)
             } else {
-                btnExp.setBackgroundColor(android.graphics.Color.parseColor("#EF4444"))
-                btnExp.setTextColor(android.graphics.Color.WHITE)
-                btnInc.setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
-                btnInc.setTextColor(android.graphics.Color.parseColor("#94A3B8"))
+                btnExp.setBackgroundColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_rose_danger))
+                btnExp.setTextColor(Color.WHITE) // theme-ignore: white label on solid rose danger button
+                btnInc.setBackgroundColor(surfaceElevated)
+                btnInc.setTextColor(secondaryText)
             }
         }
         refreshTypeButtons()
@@ -1546,15 +1549,15 @@ class WalletBucketDetailActivity : AppCompatActivity() {
                 hint = hintText
                 setText(initialValue)
                 inputType = inputTypeFlag
-                setTextColor(android.graphics.Color.parseColor("#F8FAFC"))
-                setHintTextColor(android.graphics.Color.parseColor("#94A3B8"))
+                setTextColor(primaryText)
+                setHintTextColor(secondaryText)
                 setBackgroundResource(android.R.drawable.edit_text)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#1E293B"))
+                backgroundTintList = android.content.res.ColorStateList.valueOf(surfaceElevated)
                 setPadding((14f * d).toInt(), (12f * d).toInt(), (14f * d).toInt(), (12f * d).toInt())
                 layoutParams = android.widget.LinearLayout.LayoutParams(
                     android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 16 }
+                ).apply { topMargin = (6f * d).toInt() }
             }
         }
 
@@ -1576,9 +1579,9 @@ class WalletBucketDetailActivity : AppCompatActivity() {
 
         dialog.setOnShowListener {
             dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-            root.setBackgroundColor(android.graphics.Color.parseColor("#14171F"))
+            root.setBackgroundColor(surfaceSlate)
             val saveBtn = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
-            saveBtn.setTextColor(android.graphics.Color.parseColor("#38BDF8"))
+            saveBtn.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary))
             saveBtn.setOnClickListener {
                 val newAmount = etAmount.text.toString().trim().toDoubleOrNull()
                 if (newAmount == null || newAmount <= 0.0) {

@@ -584,19 +584,22 @@ class PortalFragment : Fragment() {
         binding.toggleStudentDirectoryTab.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
                 isStudentContactsTab = checkedId == R.id.tabStudentContacts
-                val cyanColor = ColorStateList.valueOf(Color.parseColor("#0284C7"))
+                val ctx = requireContext()
+                val cyanColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary))
+                val onPrimary = androidx.core.content.ContextCompat.getColor(ctx, R.color.on_primary)
+                val inactiveTab = androidx.core.content.ContextCompat.getColor(ctx, R.color.text_secondary_slate)
                 val transparentColor = ColorStateList.valueOf(Color.TRANSPARENT)
                 if (isStudentContactsTab) {
                     binding.tabStudentContacts.backgroundTintList = cyanColor
-                    binding.tabStudentContacts.setTextColor(Color.WHITE)
+                    binding.tabStudentContacts.setTextColor(onPrimary)
                     binding.tabStudentGroupLinks.backgroundTintList = transparentColor
-                    binding.tabStudentGroupLinks.setTextColor(Color.parseColor("#64748B"))
+                    binding.tabStudentGroupLinks.setTextColor(inactiveTab)
                     binding.btnStudentAddContact.text = "+ Contact"
                 } else {
                     binding.tabStudentGroupLinks.backgroundTintList = cyanColor
-                    binding.tabStudentGroupLinks.setTextColor(Color.WHITE)
+                    binding.tabStudentGroupLinks.setTextColor(onPrimary)
                     binding.tabStudentContacts.backgroundTintList = transparentColor
-                    binding.tabStudentContacts.setTextColor(Color.parseColor("#64748B"))
+                    binding.tabStudentContacts.setTextColor(inactiveTab)
                     binding.btnStudentAddContact.text = "+ Add Link"
                 }
                 loadStudentContacts()
@@ -634,11 +637,13 @@ class PortalFragment : Fragment() {
     }
 
     private fun updateStudentSegmentView(checkedId: Int) {
-        val cyanColor = ColorStateList.valueOf(Color.parseColor("#0284C7"))
+        val ctx = requireContext()
+        val cyanColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary))
         val transparentColor = ColorStateList.valueOf(Color.TRANSPARENT)
-        val inactiveColor = Color.parseColor("#64748B")
+        val inactiveColor = androidx.core.content.ContextCompat.getColor(ctx, R.color.text_secondary_slate)
         val inactiveTint = ColorStateList.valueOf(inactiveColor)
-        val whiteTint = ColorStateList.valueOf(Color.WHITE)
+        val activeText = androidx.core.content.ContextCompat.getColor(ctx, R.color.on_primary)
+        val activeTint = ColorStateList.valueOf(activeText)
 
         val isCourses = checkedId == R.id.btnSegmentCourses || checkedId == View.NO_ID
         val isExams = checkedId == R.id.btnSegmentExams
@@ -650,18 +655,18 @@ class PortalFragment : Fragment() {
 
         binding.btnSegmentCourses.apply {
             backgroundTintList = if (isCourses) cyanColor else transparentColor
-            setTextColor(if (isCourses) Color.WHITE else inactiveColor)
-            iconTint = if (isCourses) whiteTint else inactiveTint
+            setTextColor(if (isCourses) activeText else inactiveColor)
+            iconTint = if (isCourses) activeTint else inactiveTint
         }
         binding.btnSegmentExams.apply {
             backgroundTintList = if (isExams) cyanColor else transparentColor
-            setTextColor(if (isExams) Color.WHITE else inactiveColor)
-            iconTint = if (isExams) whiteTint else inactiveTint
+            setTextColor(if (isExams) activeText else inactiveColor)
+            iconTint = if (isExams) activeTint else inactiveTint
         }
         binding.btnSegmentDirectory.apply {
             backgroundTintList = if (isDirectory) cyanColor else transparentColor
-            setTextColor(if (isDirectory) Color.WHITE else inactiveColor)
-            iconTint = if (isDirectory) whiteTint else inactiveTint
+            setTextColor(if (isDirectory) activeText else inactiveColor)
+            iconTint = if (isDirectory) activeTint else inactiveTint
         }
     }
 
@@ -719,27 +724,29 @@ class PortalFragment : Fragment() {
             val transparentColor = ColorStateList.valueOf(Color.TRANSPARENT)
             val stroke1dp = (1 * density).toInt()
 
+            val onPrimary = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_primary)
+            val inactiveText = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary_slate)
             if (isStudent) {
                 binding.btnProfileStudent.backgroundTintList = cyanColor
                 binding.btnProfileStudent.strokeColor = cyanStroke
                 binding.btnProfileStudent.strokeWidth = stroke1dp
-                binding.btnProfileStudent.setTextColor(Color.WHITE)
+                binding.btnProfileStudent.setTextColor(onPrimary)
                 binding.btnProfileStudent.elevation = 3f * density
 
                 binding.btnProfileWork.backgroundTintList = transparentColor
                 binding.btnProfileWork.strokeWidth = 0
-                binding.btnProfileWork.setTextColor(Color.parseColor("#475569"))
+                binding.btnProfileWork.setTextColor(inactiveText)
                 binding.btnProfileWork.elevation = 0f
             } else {
                 binding.btnProfileStudent.backgroundTintList = transparentColor
                 binding.btnProfileStudent.strokeWidth = 0
-                binding.btnProfileStudent.setTextColor(Color.parseColor("#475569"))
+                binding.btnProfileStudent.setTextColor(inactiveText)
                 binding.btnProfileStudent.elevation = 0f
 
                 binding.btnProfileWork.backgroundTintList = emeraldColor
                 binding.btnProfileWork.strokeColor = emeraldStroke
                 binding.btnProfileWork.strokeWidth = stroke1dp
-                binding.btnProfileWork.setTextColor(Color.WHITE)
+                binding.btnProfileWork.setTextColor(onPrimary)
                 binding.btnProfileWork.elevation = 3f * density
             }
         } catch (e: Exception) {
@@ -1009,10 +1016,10 @@ class PortalFragment : Fragment() {
                     android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { setMargins(0, 0, 0, 16) }
-                setCardBackgroundColor(Color.parseColor("#14171F"))
+                setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.surface_card_slate))
                 radius = 24f
                 strokeWidth = 2
-                strokeColor = Color.parseColor("#2B303E")
+                strokeColor = androidx.core.content.ContextCompat.getColor(context, R.color.border_glass_stroke)
 
                 val row = android.widget.LinearLayout(requireContext()).apply {
                     orientation = android.widget.LinearLayout.HORIZONTAL
@@ -1033,13 +1040,13 @@ class PortalFragment : Fragment() {
                         }
                         val tvName = android.widget.TextView(requireContext()).apply {
                             text = acc.name
-                            setTextColor(Color.WHITE)
+                            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
                             textSize = 14f
                             typeface = android.graphics.Typeface.DEFAULT_BOLD
                         }
                         val tvBal = android.widget.TextView(requireContext()).apply {
                             text = "Current: ৳${acc.balance}"
-                            setTextColor(Color.parseColor("#94A3B8"))
+                            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate))
                             textSize = 11f
                         }
                         addView(tvName)
@@ -1714,8 +1721,8 @@ class PortalFragment : Fragment() {
         val etInst = com.google.android.material.textfield.TextInputEditText(context).apply {
             hint = "College / University Name"
             setText(currentInst)
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
+            setHintTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate))
             setBackgroundResource(R.drawable.bg_glass_squircle_action)
             val pad12 = (12 * resources.displayMetrics.density).toInt()
             setPadding(pad12, pad12, pad12, pad12)
@@ -1724,8 +1731,8 @@ class PortalFragment : Fragment() {
         val etFaculty = com.google.android.material.textfield.TextInputEditText(context).apply {
             hint = "Department / Major / Semester"
             setText(currentFaculty)
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
+            setHintTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate))
             setBackgroundResource(R.drawable.bg_glass_squircle_action)
             val pad12 = (12 * resources.displayMetrics.density).toInt()
             setPadding(pad12, pad12, pad12, pad12)

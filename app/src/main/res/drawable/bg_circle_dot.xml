@@ -4,5 +4,6 @@
     <size
         android:width="6dp"
         android:height="6dp" />
+    <!-- theme-ignore: tinted at runtime via tint/backgroundTintList -->
     <solid android:color="#FFFFFF" />
 </shape>

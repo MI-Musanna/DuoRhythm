@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.home
 
+import com.duorhythm.app.R
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -36,10 +37,11 @@ class QuickNotesAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(note: NoteItem) {
+            val defaultCardBg = androidx.core.content.ContextCompat.getColor(binding.root.context, R.color.surface_card_elevated)
             val parsedColor = try {
-                android.graphics.Color.parseColor(if (note.colorHex.isNotBlank()) note.colorHex else "#1E293B")
+                if (note.colorHex.isNotBlank()) android.graphics.Color.parseColor(note.colorHex) else defaultCardBg
             } catch (_: Exception) {
-                android.graphics.Color.parseColor("#1E293B")
+                defaultCardBg
             }
             (binding.root as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(parsedColor)
 

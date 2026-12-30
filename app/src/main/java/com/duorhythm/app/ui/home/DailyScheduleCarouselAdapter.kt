@@ -77,7 +77,9 @@ class DailyScheduleCarouselAdapter(
                     }
                     ClassStatus.COMPLETED -> {
                         binding.tvScheduleStatusBadge.text = "✓ COMPLETED"
-                        binding.tvScheduleStatusBadge.setTextColor(Color.parseColor("#94A3B8"))
+                        binding.tvScheduleStatusBadge.setTextColor(
+                            androidx.core.content.ContextCompat.getColor(binding.root.context, R.color.text_secondary_slate)
+                        )
                         binding.tvScheduleStatusBadge.setBackgroundResource(R.drawable.bg_chip_unselected)
                     }
                 }

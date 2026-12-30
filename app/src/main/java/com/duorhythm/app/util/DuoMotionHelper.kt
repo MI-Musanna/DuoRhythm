@@ -115,8 +115,11 @@ object DuoMotionHelper {
                 maxOf(cy, h - cy).toDouble()
             ).toFloat()
 
-            val accentHex = if (isWorkMode) "#10B981" else "#38BDF8"
-            val ringView = RevealWaveRingView(viewport.context, cx, cy, finalRadius, Color.parseColor(accentHex)).apply {
+            val accentColor = androidx.core.content.ContextCompat.getColor(
+                viewport.context,
+                if (isWorkMode) com.duorhythm.app.R.color.accent_emerald_work else com.duorhythm.app.R.color.accent_cyan_primary
+            )
+            val ringView = RevealWaveRingView(viewport.context, cx, cy, finalRadius, accentColor).apply {
                 layoutParams = ViewGroup.LayoutParams(w, h)
                 x = viewport.x
                 y = viewport.y
@@ -396,7 +399,10 @@ object DuoMotionHelper {
         if (view == null) return
         view.backgroundTintList = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val glowColor = if (isWorkMode) Color.parseColor("#10B981") else Color.parseColor("#38BDF8")
+            val glowColor = androidx.core.content.ContextCompat.getColor(
+                view.context,
+                if (isWorkMode) com.duorhythm.app.R.color.accent_emerald_work else com.duorhythm.app.R.color.accent_cyan_primary
+            )
             view.outlineAmbientShadowColor = glowColor
             view.outlineSpotShadowColor = glowColor
         }

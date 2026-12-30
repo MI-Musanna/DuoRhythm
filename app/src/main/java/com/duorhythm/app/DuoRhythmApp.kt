@@ -29,9 +29,7 @@ class DuoRhythmApp : Application() {
         }
 
         try {
-            // Force the application-wide night mode strictly to dark
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-            // Apply persisted theme preference before windows inflate
+            // Apply persisted theme preference (defaults safely to Dark Mode when unset) before windows inflate
             com.duorhythm.app.data.local.pref.ThemeManager.applySavedTheme(this)
             // Preload/verify database with fallback destructive migration safety
             com.duorhythm.app.data.local.db.AppDatabase.fallbackToDestructiveMigration(this)

@@ -53,8 +53,8 @@ class PomodoroDialog(private val context: Context) {
 
         fun updateModePillsUI() {
             val activeBg = R.drawable.bg_pill_blue
-            val activeColor = Color.WHITE
-            val inactiveColor = Color.parseColor("#64748B")
+            val activeColor = androidx.core.content.ContextCompat.getColor(context, R.color.on_primary)
+            val inactiveColor = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate)
 
             binding.tabFocusMode.background = if (currentMode == Mode.FOCUS) context.getDrawable(activeBg) else null
             binding.tabFocusMode.setTextColor(if (currentMode == Mode.FOCUS) activeColor else inactiveColor)

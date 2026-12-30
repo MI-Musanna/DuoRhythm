@@ -41,7 +41,7 @@
                 android:background="@drawable/bg_pill_emerald"
                 android:gravity="center"
                 android:text="WORK"
-                android:textColor="@color/text_primary_white"
+                android:textColor="@color/on_primary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:includeFontPadding="false"

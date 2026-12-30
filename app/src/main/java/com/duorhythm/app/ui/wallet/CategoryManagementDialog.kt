@@ -186,9 +186,9 @@ object CategoryManagementDialog {
             )
             for ((btn, id) in buttons) {
                 if (id == checkedId) {
-                    btn.setBackgroundColor(Color.parseColor("#0284C7"))
-                    btn.setTextColor(Color.WHITE)
-                    btn.strokeColor = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    btn.setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary))
+                    btn.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.on_primary))
+                    btn.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_glow))
                 } else {
                     btn.setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.surface_variant))
                     btn.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary))
@@ -338,9 +338,9 @@ object CategoryManagementDialog {
             )
             for ((btn, id) in buttons) {
                 if (id == checkedId) {
-                    btn.setBackgroundColor(Color.parseColor("#0284C7"))
-                    btn.setTextColor(Color.WHITE)
-                    btn.strokeColor = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    btn.setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary))
+                    btn.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.on_primary))
+                    btn.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_glow))
                 } else {
                     btn.setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.surface_variant))
                     btn.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary))

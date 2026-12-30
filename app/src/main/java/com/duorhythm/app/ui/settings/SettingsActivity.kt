@@ -140,6 +140,11 @@ class SettingsActivity : AppCompatActivity() {
     private val searchableItems = mutableListOf<SettingSearchItem>()
 
     private var selectedSlots: List<Int> = listOf(1, 2, 3)
+    private var themePickerDialog: androidx.appcompat.app.AlertDialog? = null
+
+    companion object {
+        private const val STATE_SETTINGS_SCROLL_Y = "state_settings_scroll_y"
+    }
 
     private val deletePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -233,10 +238,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                window.statusBarColor = Color.parseColor("#0A1322")
-                window.navigationBarColor = Color.parseColor("#0A0B0E")
-            }
+            com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = false)
             isHydratingUI = true
             window.setBackgroundDrawableResource(R.drawable.bg_ambient_canvas)
             binding = ActivitySettingsBinding.inflate(layoutInflater)
@@ -247,6 +249,7 @@ class SettingsActivity : AppCompatActivity() {
 
             setupWindowInsets()
             setupToolbar()
+            setupAppearanceThemeSwitcher()
             setupAccordions()
             setupPreferencesSection()
             setupAutoBackup()
@@ -257,16 +260,37 @@ class SettingsActivity : AppCompatActivity() {
             updateBackupUI()
             refreshBriefingScheduleSubtitle()
             isHydratingUI = false
+
+            val savedScrollY = savedInstanceState?.getInt(STATE_SETTINGS_SCROLL_Y, 0) ?: 0
+            if (savedScrollY > 0) {
+                binding.nestedScrollViewSettings.post {
+                    binding.nestedScrollViewSettings.scrollTo(0, savedScrollY)
+                }
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             isHydratingUI = false
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (::binding.isInitialized) {
+            outState.putInt(STATE_SETTINGS_SCROLL_Y, binding.nestedScrollViewSettings.scrollY)
+        }
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        themePickerDialog?.dismiss()
+        themePickerDialog = null
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
         com.duorhythm.app.ui.views.ConfettiOverlayView.consumePending(this)
         isHydratingUI = true
+        refreshAppThemeSubtitle()
         refreshStartOfWeekUI()
         refreshAutoTrackAttendanceUI()
         refreshShowRunningBalanceUI()
@@ -294,6 +318,54 @@ class SettingsActivity : AppCompatActivity() {
             }
             insets
         }
+    }
+
+    private fun setupAppearanceThemeSwitcher() {
+        refreshAppThemeSubtitle()
+        binding.cardAppearanceTheme.setOnClickListener {
+            showAppThemePickerDialog()
+        }
+        binding.rowAppTheme.setOnClickListener {
+            showAppThemePickerDialog()
+        }
+    }
+
+    private fun refreshAppThemeSubtitle() {
+        if (!::binding.isInitialized) return
+        val saved = com.duorhythm.app.data.local.pref.ThemeManager.getSavedThemeMode(this)
+        binding.tvAppThemeSubtitle.text = com.duorhythm.app.data.local.pref.ThemeManager.getThemeDisplayLabel(saved)
+    }
+
+    private fun showAppThemePickerDialog() {
+        themePickerDialog?.dismiss()
+        val modes = arrayOf(
+            com.duorhythm.app.data.local.pref.ThemeManager.THEME_SYSTEM,
+            com.duorhythm.app.data.local.pref.ThemeManager.THEME_LIGHT,
+            com.duorhythm.app.data.local.pref.ThemeManager.THEME_DARK
+        )
+        val labels = arrayOf("Follow System", "Light Mode", "Dark Mode")
+        val currentMode = com.duorhythm.app.data.local.pref.ThemeManager.getSavedThemeMode(this)
+        val checkedIndex = modes.indexOf(currentMode).takeIf { it >= 0 } ?: 2
+
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("App Theme")
+            .setSingleChoiceItems(labels, checkedIndex) { dlg, which ->
+                val chosenMode = modes[which]
+                dlg.dismiss()
+                themePickerDialog = null
+                refreshAppThemeSubtitle()
+                com.duorhythm.app.data.local.pref.ThemeManager.setThemeMode(this, chosenMode)
+            }
+            .setNegativeButton("Cancel") { dlg, _ ->
+                dlg.dismiss()
+                themePickerDialog = null
+            }
+            .setOnDismissListener {
+                themePickerDialog = null
+            }
+            .create()
+        themePickerDialog = dialog
+        dialog.show()
     }
 
     private fun setupToolbar() {
@@ -593,10 +665,13 @@ class SettingsActivity : AppCompatActivity() {
                 Pair(R.id.btnLead15m, binding.btnLead15m),
                 Pair(R.id.btnLead30m, binding.btnLead30m)
             )
+            val accentColor = androidx.core.content.ContextCompat.getColor(this, R.color.accent_cyan_primary)
+            val onPrimary = androidx.core.content.ContextCompat.getColor(this, R.color.on_primary)
+            val inactiveColor = androidx.core.content.ContextCompat.getColor(this, R.color.text_secondary_slate)
             for ((id, btn) in presetButtons) {
                 val selected = (id == targetId)
-                btn.backgroundTintList = ColorStateList.valueOf(if (selected) Color.parseColor("#0284C7") else Color.TRANSPARENT)
-                btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#94A3B8"))
+                btn.backgroundTintList = ColorStateList.valueOf(if (selected) accentColor else Color.TRANSPARENT)
+                btn.setTextColor(if (selected) onPrimary else inactiveColor)
             }
         } finally {
             isHydratingUI = wasHydrating
@@ -642,10 +717,13 @@ class SettingsActivity : AppCompatActivity() {
                 Pair(R.id.btnExamLead2h, binding.btnExamLead2h),
                 Pair(R.id.btnExamLeadOff, binding.btnExamLeadOff)
             )
+            val accentColor = androidx.core.content.ContextCompat.getColor(this, R.color.accent_cyan_primary)
+            val onPrimary = androidx.core.content.ContextCompat.getColor(this, R.color.on_primary)
+            val inactiveColor = androidx.core.content.ContextCompat.getColor(this, R.color.text_secondary_slate)
             for ((id, btn) in presetButtons) {
                 val selected = (id == targetId)
-                btn.backgroundTintList = ColorStateList.valueOf(if (selected) Color.parseColor("#0284C7") else Color.TRANSPARENT)
-                btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#94A3B8"))
+                btn.backgroundTintList = ColorStateList.valueOf(if (selected) accentColor else Color.TRANSPARENT)
+                btn.setTextColor(if (selected) onPrimary else inactiveColor)
             }
         } finally {
             isHydratingUI = wasHydrating
@@ -1620,7 +1698,7 @@ class SettingsActivity : AppCompatActivity() {
             } else {
                 "Auto backups are already within the latest ${BackupSnapshotHelper.MAX_AUTO_SNAPSHOTS} limit."
             }
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(this@SettingsActivity, R.color.text_secondary_slate))
             textSize = 13.5f
         }
         container.addView(summaryText)
@@ -1837,7 +1915,7 @@ class SettingsActivity : AppCompatActivity() {
                     binding.switchMasterNotifications.isChecked = false
                     binding.switchMasterNotifications.alpha = 1.0f
                     binding.badgeMasterNotifState.text = "ALL MUTED (0/$totalCount)"
-                    binding.badgeMasterNotifState.setTextColor(Color.parseColor("#64748B"))
+                    binding.badgeMasterNotifState.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.text_tertiary_muted))
                     binding.tvMasterNotifSubtitle.text = "All notifications muted • Tap to activate all 5 channels"
                 }
                 else -> {

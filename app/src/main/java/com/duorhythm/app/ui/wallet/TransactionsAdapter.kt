@@ -118,7 +118,12 @@ class TransactionsAdapter(
 
                     // Format clean visual ledger trail (Zero 'Base +' garbage)
                     tvTrail.text = String.format(java.util.Locale.US, "৳%,.0f ➔ ৳%,.0f", prevBal, endBal)
-                    tvTrail.setTextColor(if (isIncome) android.graphics.Color.parseColor("#38BDF8") else android.graphics.Color.parseColor("#94A3B8"))
+                    tvTrail.setTextColor(
+                        androidx.core.content.ContextCompat.getColor(
+                            tvTrail.context,
+                            if (isIncome) R.color.accent_cyan_primary else R.color.text_secondary_slate
+                        )
+                    )
                 } else {
                     tvTrail.visibility = android.view.View.GONE
                 }

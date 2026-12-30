@@ -31,7 +31,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
-            android:background="@drawable/bg_chip_unselected"
+            android:background="@drawable/bg_bank_card_chip_dark"
             android:paddingHorizontal="10dp"
             android:paddingVertical="3dp"
             tools:text="VISA"

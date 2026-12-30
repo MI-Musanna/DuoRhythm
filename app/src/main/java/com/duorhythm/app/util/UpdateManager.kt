@@ -795,9 +795,9 @@ object UpdateManager {
         val strokePx = (1.75f * density).toInt().coerceAtLeast(2)
         val drawable = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            setColor(Color.parseColor("#0B111E"))
+            setColor(androidx.core.content.ContextCompat.getColor(cardRoot.context, R.color.surface_card_slate))
             cornerRadius = 22f * density
-            setStroke(strokePx, Color.parseColor("#38BDF8"))
+            setStroke(strokePx, androidx.core.content.ContextCompat.getColor(cardRoot.context, R.color.accent_cyan_primary))
         }
         cardRoot.background = drawable
         cardRoot.elevation = 16f * density
@@ -1028,17 +1028,25 @@ object UpdateManager {
         fun bindChannel(channel: String) {
             val isBetaChannel = channel == CHANNEL_BETA
 
+            val secondaryText = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate)
+            val accentAmber = androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber_exam)
+            val accentCyan = androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary)
+            val accentEmerald = androidx.core.content.ContextCompat.getColor(context, R.color.accent_emerald_work)
+            val onPrimary = androidx.core.content.ContextCompat.getColor(context, R.color.on_primary)
+            val elevatedBg = androidx.core.content.ContextCompat.getColor(context, R.color.surface_card_elevated)
+            val primaryText = androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white)
+
             // Update segmented toggle pill states
             if (isBetaChannel) {
                 btnTabStable?.setBackgroundColor(Color.TRANSPARENT)
-                btnTabStable?.setTextColor(Color.parseColor("#94A3B8"))
+                btnTabStable?.setTextColor(secondaryText)
                 btnTabBeta?.setBackgroundResource(R.drawable.bg_status_pill_amber)
-                btnTabBeta?.setTextColor(Color.parseColor("#FCD34D"))
+                btnTabBeta?.setTextColor(accentAmber)
             } else {
                 btnTabStable?.setBackgroundResource(R.drawable.bg_version_pill_outline)
-                btnTabStable?.setTextColor(Color.parseColor("#7DD3FC"))
+                btnTabStable?.setTextColor(accentCyan)
                 btnTabBeta?.setBackgroundColor(Color.TRANSPARENT)
-                btnTabBeta?.setTextColor(Color.parseColor("#94A3B8"))
+                btnTabBeta?.setTextColor(secondaryText)
             }
 
             tvReleaseLabel?.text = if (isBetaChannel) "Beta Preview" else "Official Stable"
@@ -1047,8 +1055,8 @@ object UpdateManager {
             fun configureCheckAgain() {
                 btnActionRelease?.text = "Check Again"
                 btnActionRelease?.isEnabled = true
-                btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1E293B"))
-                btnActionRelease?.setTextColor(Color.parseColor("#E2E8F0"))
+                btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(elevatedBg)
+                btnActionRelease?.setTextColor(primaryText)
                 btnActionRelease?.setOnClickListener {
                     btnActionRelease.isEnabled = false
                     try {
@@ -1062,11 +1070,11 @@ object UpdateManager {
 
             if (targetRelease == null) {
                 tvStatusPill?.text = "PENDING"
-                tvStatusPill?.setTextColor(Color.parseColor("#94A3B8"))
+                tvStatusPill?.setTextColor(secondaryText)
                 tvStatusPill?.setBackgroundResource(R.drawable.bg_pill_dark)
 
                 tvReleaseVersion?.text = if (isBetaChannel) "No beta preview available" else "No stable release found"
-                tvReleaseVersion?.setTextColor(Color.parseColor("#94A3B8"))
+                tvReleaseVersion?.setTextColor(secondaryText)
 
                 tvReleaseNotes?.text = if (isBetaChannel) {
                     "• No newer Beta Preview builds are currently published.\n• You will be notified automatically when a new preview ships."
@@ -1081,11 +1089,11 @@ object UpdateManager {
             when {
                 cmp < 0 -> {
                     tvStatusPill?.text = "UPDATE READY"
-                    tvStatusPill?.setTextColor(Color.parseColor("#38BDF8"))
+                    tvStatusPill?.setTextColor(accentCyan)
                     tvStatusPill?.setBackgroundResource(R.drawable.bg_version_pill_outline)
 
                     tvReleaseVersion?.text = "${targetRelease.tagName} • Ready to install"
-                    tvReleaseVersion?.setTextColor(Color.parseColor("#38BDF8"))
+                    tvReleaseVersion?.setTextColor(accentCyan)
 
                     tvReleaseNotes?.text = condenseUserChangelog(
                         targetRelease.bodyText.ifBlank { "New ${if (isBetaChannel) "Beta Preview" else "Stable"} update available." }
@@ -1093,8 +1101,8 @@ object UpdateManager {
 
                     btnActionRelease?.text = "Update Now"
                     btnActionRelease?.isEnabled = true
-                    btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
-                    btnActionRelease?.setTextColor(Color.parseColor("#0A0B0E"))
+                    btnActionRelease?.backgroundTintList = android.content.res.ColorStateList.valueOf(accentCyan)
+                    btnActionRelease?.setTextColor(onPrimary)
                     btnActionRelease?.setOnClickListener {
                         btnActionRelease.isEnabled = false
                         try {
@@ -1109,11 +1117,11 @@ object UpdateManager {
                 }
                 cmp == 0 -> {
                     tvStatusPill?.text = "UP TO DATE"
-                    tvStatusPill?.setTextColor(Color.parseColor("#10B981"))
+                    tvStatusPill?.setTextColor(accentEmerald)
                     tvStatusPill?.setBackgroundResource(R.drawable.bg_status_pill_emerald)
 
                     tvReleaseVersion?.text = "${targetRelease.tagName} • Installed"
-                    tvReleaseVersion?.setTextColor(Color.parseColor("#94A3B8"))
+                    tvReleaseVersion?.setTextColor(secondaryText)
 
                     tvReleaseNotes?.text = condenseUserChangelog(
                         targetRelease.bodyText.ifBlank { "You are running the latest DuoRhythm release." }
@@ -1122,7 +1130,7 @@ object UpdateManager {
                 }
                 else -> {
                     tvStatusPill?.text = if (isBetaChannel) "ON STABLE" else "AHEAD OF STABLE"
-                    tvStatusPill?.setTextColor(Color.parseColor("#FCD34D"))
+                    tvStatusPill?.setTextColor(accentAmber)
                     tvStatusPill?.setBackgroundResource(R.drawable.bg_status_pill_amber)
 
                     tvReleaseVersion?.text = if (isBetaChannel) {
@@ -1130,7 +1138,7 @@ object UpdateManager {
                     } else {
                         "Stable: ${targetRelease.tagName}"
                     }
-                    tvReleaseVersion?.setTextColor(Color.parseColor("#94A3B8"))
+                    tvReleaseVersion?.setTextColor(secondaryText)
 
                     tvReleaseNotes?.text = if (isBetaChannel) {
                         "• You're on a newer Stable release (v$currentVersion).\n• No uninstall needed — future Beta Preview builds will appear here automatically."

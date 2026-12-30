@@ -67,7 +67,7 @@ class SpeedDialFabView @JvmOverloads constructor(
         // Full-screen translucent scrim
         scrimView = View(context).apply {
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
-            setBackgroundColor(Color.parseColor("#CC0A0B0E"))
+            setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.fab_scrim_overlay))
             alpha = 0f
             visibility = GONE
             isClickable = true
@@ -78,10 +78,15 @@ class SpeedDialFabView @JvmOverloads constructor(
         addView(scrimView)
 
         // Pure FrameLayout Circular Cyan FAB (zero FloatingActionButton rotated contentRect bug)
+        val fabAccent = androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary)
+        val fabStroke = androidx.core.graphics.ColorUtils.setAlphaComponent(
+            androidx.core.content.ContextCompat.getColor(context, R.color.on_primary),
+            128
+        )
         mainFabBg = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(Color.parseColor("#38BDF8"))
-            setStroke((1.5f * density).toInt(), Color.parseColor("#80FFFFFF"))
+            setColor(fabAccent)
+            setStroke((1.5f * density).toInt(), fabStroke)
         }
 
         mainFabIcon = ImageView(context).apply {
@@ -91,7 +96,9 @@ class SpeedDialFabView @JvmOverloads constructor(
                 Gravity.CENTER
             )
             setImageResource(R.drawable.ic_add)
-            imageTintList = ColorStateList.valueOf(Color.parseColor("#0A0B0E"))
+            imageTintList = ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(context, R.color.on_primary)
+            )
         }
 
         mainFabButton = FrameLayout(context).apply {
@@ -153,8 +160,8 @@ class SpeedDialFabView @JvmOverloads constructor(
     }
 
     fun syncWorkspaceAccent(isWorkMode: Boolean) {
-        val hex = if (isWorkMode) "#10B981" else "#38BDF8"
-        mainFabBg.setColor(Color.parseColor(hex))
+        val colorRes = if (isWorkMode) R.color.accent_emerald_work else R.color.accent_cyan_primary
+        mainFabBg.setColor(androidx.core.content.ContextCompat.getColor(context, colorRes))
         com.duorhythm.app.util.DuoMotionHelper.applyModeAccentGlow(mainFabButton, isWorkMode)
         mainFabButton.invalidate()
     }
@@ -197,7 +204,7 @@ class SpeedDialFabView @JvmOverloads constructor(
             val accentColor = try {
                 Color.parseColor(item.accentHex)
             } catch (_: Exception) {
-                Color.parseColor("#38BDF8")
+                androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary)
             }
 
             val angleRad = Math.toRadians(startAngleDeg + (index * stepDeg))
@@ -225,7 +232,7 @@ class SpeedDialFabView @JvmOverloads constructor(
 
                 val circleBg = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#14171F"))
+                    setColor(androidx.core.content.ContextCompat.getColor(context, R.color.surface_card_elevated))
                     setStroke((1.5f * density).toInt(), accentColor)
                 }
 
@@ -252,13 +259,13 @@ class SpeedDialFabView @JvmOverloads constructor(
                 val badgeBg = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = 9f * density
-                    setColor(Color.parseColor("#F51E222D"))
-                    setStroke((1f * density).toInt(), Color.parseColor("#4D2B303E"))
+                    setColor(androidx.core.content.ContextCompat.getColor(context, R.color.surface_card_elevated))
+                    setStroke((1f * density).toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.border_glass_stroke))
                 }
 
                 val labelBadge = TextView(context).apply {
                     text = item.label
-                    setTextColor(Color.parseColor("#F8FAFC"))
+                    setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
                     textSize = 9.5f
                     typeface = Typeface.DEFAULT_BOLD
                     background = badgeBg

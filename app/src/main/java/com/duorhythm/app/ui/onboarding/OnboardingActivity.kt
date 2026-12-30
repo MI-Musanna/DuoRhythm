@@ -153,22 +153,7 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun configureEdgeToEdgeWindow() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
+        com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = true)
     }
 
     private fun hideSoftKeyboard() {
@@ -430,7 +415,7 @@ class OnboardingActivity : AppCompatActivity() {
             button.alpha = 1.0f
             button.backgroundTintList = ColorStateList.valueOf(accentColor)
             button.strokeWidth = 0
-            button.setTextColor(Color.parseColor("#0A0B0E"))
+            button.setTextColor(ContextCompat.getColor(this, R.color.on_primary))
         }
     }
 
@@ -568,7 +553,7 @@ class OnboardingActivity : AppCompatActivity() {
         val surface = ContextCompat.getColor(this, R.color.surface_card)
         val stroke = ContextCompat.getColor(this, R.color.card_stroke)
         val secondary = ContextCompat.getColor(this, R.color.text_secondary)
-        val darkText = Color.parseColor("#0A0B0E")
+        val darkText = ContextCompat.getColor(this, R.color.on_primary)
 
         if (!selectedWorkMode) {
             btnStudent.backgroundTintList = ColorStateList.valueOf(cyan)
@@ -599,7 +584,7 @@ class OnboardingActivity : AppCompatActivity() {
         val surface = ContextCompat.getColor(this, R.color.surface_card)
         val stroke = ContextCompat.getColor(this, R.color.card_stroke)
         val secondary = ContextCompat.getColor(this, R.color.text_secondary)
-        val darkText = Color.parseColor("#0A0B0E")
+        val darkText = ContextCompat.getColor(this, R.color.on_primary)
 
         buttons.forEach { (code, button) ->
             if (button == null) return@forEach

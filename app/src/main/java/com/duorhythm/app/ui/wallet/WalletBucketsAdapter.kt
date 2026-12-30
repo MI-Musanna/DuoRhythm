@@ -126,13 +126,14 @@ class WalletBucketsAdapter(
             binding.ivBucketIcon.setColorFilter(parsedColor)
 
             // 2. Icon container: elevated floating badge with dynamic tint and illuminated stroke
+            val ctx = binding.root.context
             val surfaceColor = androidx.core.graphics.ColorUtils.compositeColors(
-                androidx.core.graphics.ColorUtils.setAlphaComponent(parsedColor, (255 * 0.18).toInt()),
-                Color.parseColor("#161F34")
+                androidx.core.graphics.ColorUtils.setAlphaComponent(parsedColor, (255 * 0.16).toInt()),
+                androidx.core.content.ContextCompat.getColor(ctx, R.color.surface_card_elevated)
             )
             val strokeColor = androidx.core.graphics.ColorUtils.compositeColors(
                 androidx.core.graphics.ColorUtils.setAlphaComponent(parsedColor, (255 * 0.45).toInt()),
-                Color.parseColor("#2D3E66")
+                androidx.core.content.ContextCompat.getColor(ctx, R.color.border_glass_stroke)
             )
             binding.layoutBucketIconBg.backgroundTintList = null
             (binding.layoutBucketIconBg.background?.mutate() as? android.graphics.drawable.GradientDrawable)?.let { bg ->

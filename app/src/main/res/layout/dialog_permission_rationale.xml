@@ -155,6 +155,7 @@
     android:textAllCaps="false"
                 android:textColor="@color/on_primary"
                 android:textSize="13sp"
+                app:backgroundTint="@color/accent_cyan_primary"
                 app:cornerRadius="12dp" />
         </LinearLayout>
     </LinearLayout>

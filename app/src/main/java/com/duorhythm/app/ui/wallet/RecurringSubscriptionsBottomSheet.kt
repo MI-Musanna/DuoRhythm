@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.wallet
 
+import com.duorhythm.app.R
 import android.app.AlertDialog
 import android.content.DialogInterface
 import android.graphics.Color
@@ -382,9 +383,9 @@ class RecurringSubscriptionsBottomSheet : BottomSheetDialogFragment() {
             "Marked '$subName' as paid (External)",
             Snackbar.LENGTH_LONG
         )
-            .setBackgroundTint(Color.parseColor("#1C2230"))
-            .setTextColor(Color.WHITE)
-            .setActionTextColor(Color.parseColor("#38BDF8"))
+            .setBackgroundTint(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.snackbar_bg))
+            .setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.snackbar_text))
+            .setActionTextColor(Color.parseColor("#38BDF8")) // theme-ignore: high-contrast cyan action on dark snackbar
             .setAction("UNDO") {
                 pendingExternalUndo = null
                 val ok = dbRef.unmarkSubscriptionPaid(subId, profileId, reverseTransaction = false)

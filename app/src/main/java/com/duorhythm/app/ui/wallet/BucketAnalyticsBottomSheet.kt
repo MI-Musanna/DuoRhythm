@@ -160,16 +160,20 @@ class BucketAnalyticsBottomSheet : BottomSheetDialogFragment() {
     }
 
     private fun updateModeButtons() {
+        val ctx = requireContext()
+        val activeBg = androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary)
+        val onPrimary = androidx.core.content.ContextCompat.getColor(ctx, R.color.on_primary)
+        val inactiveText = androidx.core.content.ContextCompat.getColor(ctx, R.color.text_secondary_slate)
         if (currentMode == Mode.BAR_TREND) {
-            binding.btnSheetModeBarTrend.setBackgroundColor(Color.parseColor("#0284C7"))
-            binding.btnSheetModeBarTrend.setTextColor(Color.WHITE)
+            binding.btnSheetModeBarTrend.setBackgroundColor(activeBg)
+            binding.btnSheetModeBarTrend.setTextColor(onPrimary)
             binding.btnSheetModeCategoryPie.setBackgroundColor(Color.TRANSPARENT)
-            binding.btnSheetModeCategoryPie.setTextColor(Color.parseColor("#94A3B8"))
+            binding.btnSheetModeCategoryPie.setTextColor(inactiveText)
         } else {
-            binding.btnSheetModeCategoryPie.setBackgroundColor(Color.parseColor("#0284C7"))
-            binding.btnSheetModeCategoryPie.setTextColor(Color.WHITE)
+            binding.btnSheetModeCategoryPie.setBackgroundColor(activeBg)
+            binding.btnSheetModeCategoryPie.setTextColor(onPrimary)
             binding.btnSheetModeBarTrend.setBackgroundColor(Color.TRANSPARENT)
-            binding.btnSheetModeBarTrend.setTextColor(Color.parseColor("#94A3B8"))
+            binding.btnSheetModeBarTrend.setTextColor(inactiveText)
         }
     }
 
@@ -351,7 +355,7 @@ class BucketAnalyticsBottomSheet : BottomSheetDialogFragment() {
 
         val incomeSet = BarDataSet(incomeEntries, "Income").apply {
             color = Color.parseColor("#10B981") // Emerald Green
-            valueTextColor = Color.WHITE
+            valueTextColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary_white)
             valueTextSize = 9f
             valueFormatter = object : ValueFormatter() {
                 override fun getFormattedValue(value: Float): String {
@@ -362,7 +366,7 @@ class BucketAnalyticsBottomSheet : BottomSheetDialogFragment() {
 
         val expenseSet = BarDataSet(expenseEntries, "Expense").apply {
             color = Color.parseColor("#EF4444") // Red
-            valueTextColor = Color.WHITE
+            valueTextColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary_white)
             valueTextSize = 9f
             valueFormatter = object : ValueFormatter() {
                 override fun getFormattedValue(value: Float): String {
@@ -436,7 +440,7 @@ class BucketAnalyticsBottomSheet : BottomSheetDialogFragment() {
             this.colors = colors
             sliceSpace = 3f
             selectionShift = 5f
-            valueTextColor = Color.WHITE
+            valueTextColor = Color.WHITE // theme-ignore: white percentage text on saturated pie slices
             valueTextSize = 10f
             valueFormatter = PercentFormatter(binding.sheetPieChart)
         }

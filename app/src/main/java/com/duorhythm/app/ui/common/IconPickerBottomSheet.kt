@@ -235,7 +235,7 @@ class IconPickerBottomSheet : BottomSheetDialogFragment() {
                         item.id.removePrefix("ic_").equals(selectedId.removePrefix("ic_"), ignoreCase = true)
 
                 if (isSelected) {
-                    card.setCardBackgroundColor(Color.parseColor("#1E293B"))
+                    card.setCardBackgroundColor(ContextCompat.getColor(context, R.color.surface_card_elevated))
                     card.strokeColor = ContextCompat.getColor(context, R.color.primary)
                     card.strokeWidth = (2f * context.resources.displayMetrics.density).toInt()
                     ivIcon.setColorFilter(ContextCompat.getColor(context, R.color.primary))

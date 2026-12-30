@@ -73,6 +73,7 @@ class ProfileActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
+            com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = false)
             window.setBackgroundDrawableResource(R.drawable.bg_ambient_canvas)
             binding = ActivityProfileBinding.inflate(layoutInflater)
             setContentView(binding.root)

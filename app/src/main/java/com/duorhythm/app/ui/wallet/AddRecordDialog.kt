@@ -61,8 +61,8 @@ class AddRecordDialog(
 
         // Force crisp bright white text on Title & all inputs (fixes dark-on-dark invisible typing)
         try {
-            val whiteColor = Color.parseColor("#F8FAFC")
-            val hintColor = Color.parseColor("#94A3B8")
+            val whiteColor = androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white)
+            val hintColor = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate)
             dialogBinding.etTxTitle.setTextColor(whiteColor)
             dialogBinding.etTxTitle.setHintTextColor(hintColor)
             dialogBinding.etTxAmount.setTextColor(whiteColor)
@@ -148,7 +148,9 @@ class AddRecordDialog(
             )
             dialogBinding.etTxTitle.setAdapter(titleAdapter)
             dialogBinding.etTxTitle.threshold = 1
-            dialogBinding.etTxTitle.setDropDownBackgroundDrawable(ColorDrawable(Color.parseColor("#14171F")))
+            dialogBinding.etTxTitle.setDropDownBackgroundDrawable(
+                ColorDrawable(androidx.core.content.ContextCompat.getColor(context, R.color.surface_card_slate))
+            )
 
             // Show suggestions immediately on tap / focus
             dialogBinding.etTxTitle.setOnClickListener {
@@ -299,8 +301,8 @@ class AddRecordDialog(
         val selectedGreen = Color.parseColor("#10B981")
         val selectedRed = Color.parseColor("#EF4444")
         val selectedPurple = Color.parseColor("#8B5CF6")
-        val unselectedText = Color.parseColor("#94A3B8")
-        val unselectedStroke = Color.parseColor("#334155")
+        val unselectedText = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate)
+        val unselectedStroke = androidx.core.content.ContextCompat.getColor(context, R.color.border_glass_stroke)
         val transparent = Color.TRANSPARENT
 
         val incomeBg = if (mode == "INCOME") Color.parseColor("#1A10B981") else transparent

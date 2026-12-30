@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.portal
 
+import com.duorhythm.app.R
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -118,10 +119,18 @@ class StudentSubjectsAdapter(
                 binding.tvAttendancePercentage.text = "$percentage% Attendance"
                 binding.tvAttendanceRatio.text = "$percentage% Attendance (${att.attendedClasses}/$totalSessions)"
 
-                val bgColor = if (percentage >= 75) Color.parseColor("#064E3B") else Color.parseColor("#4C1D24")
-                val textColor = if (percentage >= 75) Color.parseColor("#A7F3D0") else Color.parseColor("#FECDD3")
-                val iconColor = if (percentage >= 75) Color.parseColor("#34D399") else Color.parseColor("#F87171")
-                val strokeColor = if (percentage >= 75) Color.parseColor("#047857") else Color.parseColor("#991B1B")
+                val ctx = binding.root.context
+                val isHealthy = percentage >= 75
+                val bgColor = androidx.core.content.ContextCompat.getColor(
+                    ctx, if (isHealthy) R.color.chip_tint_work_bg else R.color.chip_tint_rose_bg
+                )
+                val textColor = androidx.core.content.ContextCompat.getColor(
+                    ctx, if (isHealthy) R.color.accent_emerald_work else R.color.accent_rose_danger
+                )
+                val iconColor = textColor
+                val strokeColor = androidx.core.content.ContextCompat.getColor(
+                    ctx, if (isHealthy) R.color.chip_tint_work_stroke else R.color.chip_tint_rose_stroke
+                )
 
                 binding.badgeAttendance.setCardBackgroundColor(bgColor)
                 binding.badgeAttendance.strokeColor = strokeColor

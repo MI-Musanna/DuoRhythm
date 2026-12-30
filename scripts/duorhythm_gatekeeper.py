@@ -2,69 +2,225 @@ import os
 import re
 import sys
 import glob
+import xml.etree.ElementTree as ET
 
-errors = []
-warnings = []
+# Permanent allowlists (strictly scoped to intentional static Dark-OLED / brand / preset files)
+LAYOUT_EXEMPT = {
+    "widget_academic_hub.xml",
+    "widget_exam_glance.xml",
+    "widget_schedule_dashboard.xml",
+    "widget_timetable_glance.xml",
+    "item_bank_card.xml",
+}
+LAYOUT_DANGER_TEXT_ALLOWLIST = {
+    "bottom_sheet_export_history.xml",  # btnDeleteBatch white text on @color/accent_rose_danger
+    "fragment_calendar.xml",            # btnLogAllAbsent white text on #DC2626
+}
+DRAWABLE_EXEMPT = {
+    "ic_stat_duorhythm.xml",
+    "ic_app_logo.xml",
+    "bg_card_dark_elevated.xml",
+    "bg_bank_card_navy.xml",
+    "bg_bank_card_emerald.xml",
+    "bg_bank_card_chip_dark.xml",
+    "bg_nav_tab_ripple.xml",
+}
+KT_EXEMPT_FILES = {
+    "CrashActivity.kt",
+    "ScheduleExportHelper.kt",
+    "ConfettiOverlayView.kt",
+    "ColorPickerHelper.kt",
+    "DeterministicAvatarHelper.kt",
+    "AppIconRegistry.kt",
+    "NotificationHelper.kt",
+    "CategoryDropdownAdapter.kt",
+}
+NEUTRAL_HEX_SET = {
+    "0A0B0E", "0A1322", "0F172A", "14171F", "1C2230", "1E222D", "1E293B",
+    "2B303E", "181C26", "334155", "475569", "64748B", "94A3B8", "CBD5E1",
+    "E2E8F0", "F1F5F9", "F8FAFC", "FFFFFF", "000000",
+    "13263A", "162E29", "192A45", "4C0519", "064E3B", "172033", "1F2F4D",
+    "0B111E", "0D1424", "14243B", "14292B", "161F34", "18233C", "1A2844",
+    "1C2742", "13233A", "17223B", "0F2847", "2A1F0A", "0F2922", "131B2E",
+    "11182B", "1E2A47", "232F48", "23324D", "1A1E29",
+}
+XML_COLOR_ATTR_RE = re.compile(
+    r'(android:textColor|android:textColorHint|app:titleTextColor|android:background|'
+    r'app:cardBackgroundColor|app:boxBackgroundColor|app:chipBackgroundColor|'
+    r'app:trackColor|app:strokeColor|app:boxStrokeColor|app:tint|app:navigationIconTint)='
+    r'"(#[0-9A-Fa-f]{6,8}|@(?:android:)?color/(?:white|black))"'
+)
+KT_COLOR_RE = re.compile(
+    r'Color\.parseColor\("#?([0-9A-Fa-f]{6,8})"\)'
+    r'|\bColor\.(WHITE|BLACK|LTGRAY|DKGRAY)\b'
+    r'|\b0x[0-9A-Fa-f]{2}(0A0B0E|0A1322|0F172A|14171F|1C2230|1E222D|1E293B|2B303E|181C26|334155|475569|F8FAFC|FFFFFF|000000)\b',
+    re.IGNORECASE,
+)
 
-# 1. Audit all XML layouts for dark-on-dark inputs and unsafe fixed heights
-for xml_path in glob.glob("app/src/main/res/layout/*.xml"):
-    with open(xml_path, "r", encoding="utf-8") as f:
-        content = f.read()
 
-    # Check EditText / TextInputEditText inside dialog_ layouts for explicit textColor
-    if os.path.basename(xml_path).startswith("dialog_"):
-        for match in re.finditer(r'<(?:com\.google\.android\.material\.textfield\.TextInputEditText|EditText|AutoCompleteTextView)\b([^>]*)/?>', content, re.DOTALL):
-            attrs = match.group(1)
-            if "android:textColor=" not in attrs:
-                errors.append(f"[UI-CONTRAST] {xml_path}: Input field missing explicit android:textColor (causes black text on dark glass dialogs).")
-
-
-    # Audit XML layouts for sub-4.5:1 dark-on-dark hardcoded text colors (#475569, #334155, #1E293B)
-    for bad_hex in ["#475569", "#334155", "#1E293B"]:
-        if f'android:textColor="{bad_hex}"' in content:
-            errors.append(f"[WCAG-CONTRAST] {xml_path}: Hardcoded low-contrast textColor '{bad_hex}' (< 4.5:1 on dark card). Use @color/text_on_canvas_muted.")
-
-# 2. Audit Kotlin UI & Scheduler files for known crash & layout regressions
-for kt_path in glob.glob("app/src/main/java/com/duorhythm/app/**/*.kt", recursive=True):
-    with open(kt_path, "r", encoding="utf-8") as f:
-        code = f.read()
-
-    if "layoutAnimation = null" in code:
-        errors.append(f"[CRASH-RISK] {kt_path}: Setting RecyclerView.layoutAnimation = null at runtime causes NullPointerException during draw().")
-
-    if "AssessmentAlarmScheduler.kt" in kt_path and "pref_exam_reminders_enabled" not in code:
-        errors.append(f"[ALARM-LEAK] {kt_path}: Missing opt-in preference guard (causes unsolicited 8:00 AM exam alarms).")
-
-    if "WormDotsIndicatorView.kt" in kt_path and "observedAdapter" not in code:
-        errors.append(f"[CRASH-RISK] {kt_path}: Missing tracked observedAdapter reference (causes IllegalStateException on mode switch).")
+def scan_colors_parity(day_path, night_path):
+    errs = []
+    if not (os.path.exists(day_path) and os.path.exists(night_path)):
+        return [f"[THEME-PARITY] Missing colors.xml pair: {day_path} / {night_path}"]
+    day_keys = {el.attrib["name"] for el in ET.parse(day_path).getroot().findall("color")}
+    night_keys = {el.attrib["name"] for el in ET.parse(night_path).getroot().findall("color")}
+    missing_night = sorted(day_keys - night_keys)
+    missing_day = sorted(night_keys - day_keys)
+    if missing_night:
+        errs.append(f"[THEME-PARITY] Keys missing in values-night/colors.xml: {missing_night}")
+    if missing_day:
+        errs.append(f"[THEME-PARITY] Keys missing in values/colors.xml: {missing_day}")
+    return errs
 
 
-    # Check for hardcoded raw pixel values (>= 16) in setPadding or LayoutParams without density scaling
-    if "/ui/" in kt_path.replace("\\", "/"):
-        for line_no, line in enumerate(code.splitlines(), start=1):
-            if "density" in line or "dp" in line.lower():
-                continue
-            pad_match = re.search(r'\.setPadding\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)', line)
-            if pad_match and any(int(v) >= 16 for v in pad_match.groups()):
-                errors.append(f"[RAW-PX] {kt_path}:{line_no}: Hardcoded raw pixel padding detected ({pad_match.group(0)}). Convert to density-scaled dp.")
-            lp_match = re.search(r'LayoutParams\(\s*(\d+)\s*,\s*(\d+)', line)
-            if lp_match and any(int(v) >= 16 for v in lp_match.groups()):
-                errors.append(f"[RAW-PX] {kt_path}:{line_no}: Hardcoded raw pixel LayoutParams detected ({lp_match.group(0)}). Convert to density-scaled dp.")
+def scan_xml_colors(path, content, is_layout=True):
+    errs = []
+    base = os.path.basename(path)
+    if is_layout and base in LAYOUT_EXEMPT:
+        return errs
+    if not is_layout:
+        if base in DRAWABLE_EXEMPT or base.startswith(("ic_launcher", "bg_widget_", "bg_emv_chip", "bg_rainbow_hue")):
+            return errs
+        # Skip monochrome white icon vectors
+        if base.startswith("ic_"):
+            return errs
+
+    lines = content.splitlines()
+    for idx, line in enumerate(lines, start=1):
+        if "theme-ignore:" in line:
+            continue
+        prev_line = lines[idx - 2] if idx >= 2 else ""
+        if "theme-ignore:" in prev_line:
+            continue
+        if is_layout:
+            for m in XML_COLOR_ATTR_RE.finditer(line):
+                attr, val = m.group(1), m.group(2)
+                if attr == "android:textColorHint" and base == "dialog_custom_color_picker.xml" and val == "#000000":
+                    continue
+                if attr == "android:textColor" and base in LAYOUT_DANGER_TEXT_ALLOWLIST and val.lower() in ("@color/white", "#ffffff"):
+                    continue
+                if val.startswith("#"):
+                    rgb = val.lstrip("#")[-6:].upper()
+                    if rgb not in NEUTRAL_HEX_SET:
+                        continue
+                errs.append(f"[THEME-XML] {path}:{idx}: Hardcoded {attr}=\"{val}\". Use a semantic @color/ token (or add <!-- theme-ignore: reason -->).")
+        else:
+            # Non-icon Day drawables: check solid/gradient/stroke neutral dark/white fills
+            if any(k in line for k in ("<solid", "startColor=", "centerColor=", "endColor=")):
+                for m in re.finditer(r'android:(?:color|startColor|centerColor|endColor)="(#[0-9A-Fa-f]{6,8})"', line):
+                    hx = m.group(1)
+                    if len(hx) == 9 and hx[1:3].upper() == "00":
+                        continue  # transparent
+                    rgb = hx.lstrip("#")[-6:].upper()
+                    if rgb in NEUTRAL_HEX_SET:
+                        # Skip intentional ambient canvas light gradient stops
+                        if base == "bg_ambient_canvas.xml" and rgb in ("F8FAFC", "F1F5F9"):
+                            continue
+                        errs.append(f"[THEME-DRAWABLE] {path}:{idx}: Hardcoded neutral color \"{hx}\" in Day drawable. Use a semantic @color/ token or add a drawable-night/ pair.")
+    return errs
 
 
-    if "SettingsActivity.kt" in kt_path and "!buttonView.isPressed" in code:
-        errors.append(f"[UX-SWITCH-BUG] {kt_path}: '!buttonView.isPressed' blocks full-row switch taps from persisting.")
+def scan_kotlin_colors(path, content):
+    errs = []
+    base = os.path.basename(path)
+    if "/widget/" in path.replace("\\", "/") or base in KT_EXEMPT_FILES:
+        return errs
+    if base.endswith(("Receiver.kt", "Scheduler.kt")):
+        return errs
 
-print("=== DUORHYTHM STATIC GATEKEEPER AUDIT REPORT ===")
-if warnings:
+    for idx, line in enumerate(content.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("//") or "theme-ignore:" in line:
+            continue
+        for m in KT_COLOR_RE.finditer(line):
+            raw_hex, named, lit = m.group(1), m.group(2), m.group(3)
+            if raw_hex:
+                # Allow fully transparent #00000000
+                if len(raw_hex) == 8 and raw_hex[:2].upper() == "00":
+                    continue
+                rgb = raw_hex[-6:].upper()
+                if rgb not in NEUTRAL_HEX_SET:
+                    continue
+                errs.append(f"[THEME-KT] {path}:{idx}: Hardcoded Color.parseColor(\"#{raw_hex}\"). Use ContextCompat.getColor(context, R.color.<semantic>) or add // theme-ignore: reason.")
+            elif named:
+                errs.append(f"[THEME-KT] {path}:{idx}: Hardcoded Color.{named}. Use ContextCompat.getColor(context, R.color.<semantic>) or add // theme-ignore: reason.")
+            elif lit:
+                errs.append(f"[THEME-KT] {path}:{idx}: Hardcoded neutral hex literal 0xFF{lit}. Use ContextCompat.getColor(context, R.color.<semantic>) or add // theme-ignore: reason.")
+    return errs
+
+
+def run_audit():
+    errors = []
+    warnings = []
+
+    # 0. Exact Day/Night color key parity
+    errors.extend(scan_colors_parity("app/src/main/res/values/colors.xml", "app/src/main/res/values-night/colors.xml"))
+
+    # 1. Audit all XML layouts for contrast, missing input textColor, and hardcoded neutral/static colors
+    for xml_path in sorted(glob.glob("app/src/main/res/layout/*.xml")):
+        with open(xml_path, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        if os.path.basename(xml_path).startswith("dialog_"):
+            for match in re.finditer(r'<(?:com\.google\.android\.material\.textfield\.TextInputEditText|EditText|AutoCompleteTextView)\b([^>]*)/?>', content, re.DOTALL):
+                attrs = match.group(1)
+                if "android:textColor=" not in attrs:
+                    errors.append(f"[UI-CONTRAST] {xml_path}: Input field missing explicit android:textColor (causes unreadable text in themed dialogs).")
+
+        for bad_hex in ["#475569", "#334155", "#1E293B"]:
+            if f'android:textColor="{bad_hex}"' in content:
+                errors.append(f"[WCAG-CONTRAST] {xml_path}: Hardcoded low-contrast textColor '{bad_hex}'. Use semantic Day/Night tokens (@color/text_primary_white, @color/text_secondary_slate, or @color/text_on_canvas_muted).")
+
+        errors.extend(scan_xml_colors(xml_path, content, is_layout=True))
+
+    # 1b. Audit Day drawables (non-icon, non-widget) for hardcoded dark/light neutral fills
+    for drw_path in sorted(glob.glob("app/src/main/res/drawable/*.xml")):
+        with open(drw_path, "r", encoding="utf-8") as f:
+            content = f.read()
+        errors.extend(scan_xml_colors(drw_path, content, is_layout=False))
+
+    # 2. Audit Kotlin UI & Scheduler files for known crash, layout, & theme regressions
+    for kt_path in sorted(glob.glob("app/src/main/java/com/duorhythm/app/**/*.kt", recursive=True)):
+        with open(kt_path, "r", encoding="utf-8") as f:
+            code = f.read()
+
+        if "layoutAnimation = null" in code:
+            errors.append(f"[CRASH-RISK] {kt_path}: Setting RecyclerView.layoutAnimation = null at runtime causes NullPointerException during draw().")
+
+        if "AssessmentAlarmScheduler.kt" in kt_path and "pref_exam_reminders_enabled" not in code:
+            errors.append(f"[ALARM-LEAK] {kt_path}: Missing opt-in preference guard (causes unsolicited 8:00 AM exam alarms).")
+
+        if "WormDotsIndicatorView.kt" in kt_path and "observedAdapter" not in code:
+            errors.append(f"[CRASH-RISK] {kt_path}: Missing tracked observedAdapter reference (causes IllegalStateException on mode switch).")
+
+        if "/ui/" in kt_path.replace("\\", "/"):
+            for line_no, line in enumerate(code.splitlines(), start=1):
+                if "density" in line or "dp" in line.lower():
+                    continue
+                pad_match = re.search(r'\.setPadding\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)', line)
+                if pad_match and any(int(v) >= 16 for v in pad_match.groups()):
+                    errors.append(f"[RAW-PX] {kt_path}:{line_no}: Hardcoded raw pixel padding detected ({pad_match.group(0)}). Convert to density-scaled dp.")
+                lp_match = re.search(r'LayoutParams\(\s*(\d+)\s*,\s*(\d+)', line)
+                if lp_match and any(int(v) >= 16 for v in lp_match.groups()):
+                    errors.append(f"[RAW-PX] {kt_path}:{line_no}: Hardcoded raw pixel LayoutParams detected ({lp_match.group(0)}). Convert to density-scaled dp.")
+
+        if "SettingsActivity.kt" in kt_path and "!buttonView.isPressed" in code:
+            errors.append(f"[UX-SWITCH-BUG] {kt_path}: '!buttonView.isPressed' blocks full-row switch taps from persisting.")
+
+        errors.extend(scan_kotlin_colors(kt_path, code))
+
+    return errors, warnings
+
+
+if __name__ == "__main__":
+    errors, warnings = run_audit()
+    print("=== DUORHYTHM STATIC GATEKEEPER AUDIT REPORT ===")
     for w in warnings:
         print("WARN:", w)
-
-if errors:
-    for e in errors:
-        print("FAIL:", e)
-    print(f"\nGatekeeper FAILED with {len(errors)} critical issue(s). Fix these before building APK.")
-    sys.exit(1)
-else:
-    print("PASS: Zero structural, contrast, alarm-leak, or crash regressions detected across all XML & Kotlin files.")
+    if errors:
+        for e in errors:
+            print("FAIL:", e)
+        print(f"\nGatekeeper FAILED with {len(errors)} critical issue(s). Fix these before building APK.")
+        sys.exit(1)
+    print("PASS: Zero structural, contrast, theme-parity, hardcoded-color, alarm-leak, or crash regressions detected across all XML & Kotlin files.")
     sys.exit(0)

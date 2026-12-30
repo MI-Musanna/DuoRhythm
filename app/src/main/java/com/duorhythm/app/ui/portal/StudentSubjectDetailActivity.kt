@@ -84,6 +84,7 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = false)
         binding = ActivityStudentSubjectDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -684,6 +685,9 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
 
         binding.chipGroupCourseFilters.removeAllViews()
 
+        val accentColor = androidx.core.content.ContextCompat.getColor(this, R.color.accent_cyan_primary)
+        val strokeInactive = androidx.core.content.ContextCompat.getColor(this, R.color.border_glass_stroke)
+        val primaryText = androidx.core.content.ContextCompat.getColor(this, R.color.text_primary_white)
         // Chip "All"
         val chipAll = com.google.android.material.chip.Chip(this).apply {
             text = "All"
@@ -691,8 +695,8 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
             isChecked = (activeCategoryFilter == "All")
             setChipBackgroundColorResource(android.R.color.transparent)
             chipStrokeWidth = 2f
-            chipStrokeColor = ColorStateList.valueOf(Color.parseColor(if (isChecked) "#38BDF8" else "#1F2F4D"))
-            setTextColor(Color.WHITE)
+            chipStrokeColor = ColorStateList.valueOf(if (isChecked) accentColor else strokeInactive)
+            setTextColor(primaryText)
             setOnClickListener {
                 activeCategoryFilter = "All"
                 filterCourseAssessments(courseId, "All")
@@ -709,9 +713,9 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                 isChecked = (activeCategoryFilter == category)
                 setChipBackgroundColorResource(android.R.color.transparent)
                 chipStrokeWidth = 2f
-                chipStrokeColor = ColorStateList.valueOf(Color.parseColor(if (isChecked) "#38BDF8" else "#1F2F4D"))
-                setTextColor(Color.WHITE)
-                checkedIconTint = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                chipStrokeColor = ColorStateList.valueOf(if (isChecked) accentColor else strokeInactive)
+                setTextColor(primaryText)
+                checkedIconTint = ColorStateList.valueOf(accentColor)
 
                 setOnClickListener {
                     activeCategoryFilter = category
@@ -791,7 +795,7 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
                         val input = android.widget.EditText(this).apply {
                             setText(categoryName)
                             setSelection(categoryName.length)
-                            setTextColor(Color.WHITE)
+                            setTextColor(androidx.core.content.ContextCompat.getColor(this@StudentSubjectDetailActivity, R.color.text_primary_white))
                         }
                         androidx.appcompat.app.AlertDialog.Builder(this)
                             .setTitle("Rename Category")
@@ -866,8 +870,8 @@ class StudentSubjectDetailActivity : AppCompatActivity() {
     private fun showCreateCategoryModal(profileId: Long, courseId: Long) {
         val input = android.widget.EditText(this).apply {
             hint = "Category Name"
-            setHintTextColor(Color.parseColor("#64748B"))
-            setTextColor(Color.WHITE)
+            setHintTextColor(androidx.core.content.ContextCompat.getColor(this@StudentSubjectDetailActivity, R.color.text_secondary_slate))
+            setTextColor(androidx.core.content.ContextCompat.getColor(this@StudentSubjectDetailActivity, R.color.text_primary_white))
         }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

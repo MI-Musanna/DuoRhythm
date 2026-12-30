@@ -398,7 +398,9 @@ class AutoCompleteCategoryAdapter(
                 tvName?.typeface = Typeface.DEFAULT
                 ivIcon?.visibility = View.VISIBLE
                 ivIcon?.setImageResource(R.drawable.ic_settings)
-                ivIcon?.imageTintList = ColorStateList.valueOf(Color.parseColor("#475569"))
+                ivIcon?.imageTintList = ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate)
+                )
                 tvBadge?.visibility = View.GONE
                 btnEdit?.visibility = View.GONE
                 btnDelete?.visibility = View.GONE

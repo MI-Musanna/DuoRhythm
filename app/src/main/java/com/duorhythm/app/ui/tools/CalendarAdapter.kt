@@ -135,7 +135,9 @@ class CalendarAdapter(
             } else if (item.isToday) {
                 tvDayNumber.setTextColor(Color.parseColor("#F59E0B"))
             } else {
-                tvDayNumber.setTextColor(Color.parseColor("#F1F5F9"))
+                tvDayNumber.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(itemView.context, R.color.text_primary_white)
+                )
             }
 
             // Attendance Dot (Green for Present, Red for Absent, Cyan for Scheduled)

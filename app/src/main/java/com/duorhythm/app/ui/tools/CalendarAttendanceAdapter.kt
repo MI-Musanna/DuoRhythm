@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.tools
 
+import com.duorhythm.app.R
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.LayoutInflater
@@ -96,7 +97,7 @@ class CalendarAttendanceAdapter(
 
                     // Highlight Present
                     binding.btnPresent.backgroundTintList = ColorStateList.valueOf(greenColor)
-                    binding.btnPresent.setTextColor(Color.WHITE)
+                    binding.btnPresent.setTextColor(androidx.core.content.ContextCompat.getColor(binding.root.context, R.color.on_primary))
                     binding.btnPresent.strokeWidth = 0
 
                     // Mute Absent
@@ -117,12 +118,14 @@ class CalendarAttendanceAdapter(
 
                     // Highlight Absent
                     binding.btnAbsent.backgroundTintList = ColorStateList.valueOf(redColor)
-                    binding.btnAbsent.setTextColor(Color.WHITE)
+                    binding.btnAbsent.setTextColor(Color.WHITE) // theme-ignore: white label on solid red absent pill
                     binding.btnAbsent.strokeWidth = 0
                 }
                 else -> {
                     binding.tvAttendanceStatus.text = "Status: Not Marked"
-                    binding.tvAttendanceStatus.setTextColor(0xFF94A3B8.toInt())
+                    binding.tvAttendanceStatus.setTextColor(
+                        androidx.core.content.ContextCompat.getColor(binding.root.context, R.color.text_secondary_slate)
+                    )
 
                     // Default outlined buttons
                     binding.btnPresent.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)

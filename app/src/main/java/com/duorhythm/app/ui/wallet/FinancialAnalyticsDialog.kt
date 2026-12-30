@@ -268,7 +268,7 @@ class FinancialAnalyticsDialog(
 
         val incomeSet = BarDataSet(incomeEntries, "Income").apply {
             color = Color.parseColor("#10B981") // Emerald Green
-            valueTextColor = Color.WHITE
+            valueTextColor = androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white)
             valueTextSize = 9f
             valueFormatter = object : ValueFormatter() {
                 override fun getFormattedValue(value: Float): String =
@@ -278,7 +278,7 @@ class FinancialAnalyticsDialog(
 
         val expenseSet = BarDataSet(expenseEntries, "Expense").apply {
             color = Color.parseColor("#EF4444") // Rose Red
-            valueTextColor = Color.WHITE
+            valueTextColor = androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white)
             valueTextSize = 9f
             valueFormatter = object : ValueFormatter() {
                 override fun getFormattedValue(value: Float): String =
@@ -358,7 +358,7 @@ class FinancialAnalyticsDialog(
             this.colors = colors
             sliceSpace = 3f
             selectionShift = 5f
-            valueTextColor = Color.WHITE
+            valueTextColor = Color.WHITE // theme-ignore: white percentage text on saturated pie slices
             valueTextSize = 10f
             valueFormatter = PercentFormatter(binding.pieChart)
         }

@@ -17,7 +17,7 @@ class CircleCropOverlayView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#B30F172A") // 70% deep navy scrim
+        color = Color.parseColor("#B30F172A") // theme-ignore: 70% deep navy avatar crop scrim
         style = Paint.Style.FILL
     }
 

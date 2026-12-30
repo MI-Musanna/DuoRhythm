@@ -70,6 +70,7 @@
                 android:layout_height="52dp"
                 android:layout_width="52dp"/>
 
+            <!-- theme-ignore: literal hex placeholder -->
             <EditText
                 android:background="@drawable/bg_edittext_curved"
                 android:gravity="center_vertical"

@@ -18,6 +18,7 @@ class DndRulesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = false)
         binding = ActivityDndRulesBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

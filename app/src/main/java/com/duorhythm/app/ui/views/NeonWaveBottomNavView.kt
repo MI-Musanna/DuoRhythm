@@ -417,7 +417,8 @@ class NeonWaveBottomNavView @JvmOverloads constructor(
         )
         borderPaint.shader = borderShader
 
-        val apexBlend = blendColors(color, Color.WHITE, 0.35f)
+        val isNight = com.duorhythm.app.data.local.pref.ThemeManager.isNightActive(context)
+        val apexBlend = if (isNight) blendColors(color, Color.WHITE, 0.35f) else blendColors(color, Color.BLACK, 0.12f) // theme-ignore: Day/Night wave apex contrast math
         apexShader = LinearGradient(
             -apexSpan, 0f, apexSpan, 0f,
             intArrayOf(

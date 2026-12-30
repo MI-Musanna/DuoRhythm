@@ -106,12 +106,13 @@ class DuesDebtsAdapter(
             }
 
             if (item.status.equals("SETTLED", ignoreCase = true)) {
+                val muted = androidx.core.content.ContextCompat.getColor(binding.root.context, R.color.text_secondary_slate)
                 binding.tvTypeBadge.text = "SETTLED"
-                binding.tvTypeBadge.setTextColor(Color.parseColor("#94A3B8"))
+                binding.tvTypeBadge.setTextColor(muted)
                 binding.ivDueTypeIcon.setImageResource(R.drawable.ic_check)
-                binding.ivDueTypeIcon.setColorFilter(Color.parseColor("#94A3B8"))
+                binding.ivDueTypeIcon.setColorFilter(muted)
                 binding.tvDueAmount.text = CurrencyUtils.formatRawCurrency(item.amount, currencySymbol)
-                binding.tvDueAmount.setTextColor(Color.parseColor("#94A3B8"))
+                binding.tvDueAmount.setTextColor(muted)
                 binding.tvSettledLabel.visibility = View.VISIBLE
                 binding.layoutSettleAction.visibility = View.GONE
             } else {

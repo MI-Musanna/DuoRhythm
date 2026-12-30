@@ -83,7 +83,7 @@ class DuoMorphBannerView @JvmOverloads constructor(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
             layoutParams = textLp
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             letterSpacing = -0.015f
@@ -109,16 +109,16 @@ class DuoMorphBannerView @JvmOverloads constructor(
         textView.text = message
 
         val (accentColor, iconRes) = when (type) {
-            DuoAlertBanner.BannerType.SUCCESS -> Pair(Color.parseColor("#10B981"), R.drawable.ic_check)
-            DuoAlertBanner.BannerType.ERROR -> Pair(Color.parseColor("#EF4444"), R.drawable.ic_close)
-            DuoAlertBanner.BannerType.WARNING -> Pair(Color.parseColor("#F59E0B"), R.drawable.ic_info)
-            DuoAlertBanner.BannerType.INFO -> Pair(Color.parseColor("#38BDF8"), R.drawable.ic_info)
+            DuoAlertBanner.BannerType.SUCCESS -> Pair(androidx.core.content.ContextCompat.getColor(context, R.color.accent_emerald_work), R.drawable.ic_check)
+            DuoAlertBanner.BannerType.ERROR -> Pair(androidx.core.content.ContextCompat.getColor(context, R.color.accent_rose_danger), R.drawable.ic_close)
+            DuoAlertBanner.BannerType.WARNING -> Pair(androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber_exam), R.drawable.ic_info)
+            DuoAlertBanner.BannerType.INFO -> Pair(androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary), R.drawable.ic_info)
         }
 
         val bg = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = 999 * density
-            setColor(Color.parseColor("#1A202C"))
+            setColor(androidx.core.content.ContextCompat.getColor(context, R.color.surface_card_elevated))
             setStroke((1.2f * density).toInt(), accentColor)
         }
         containerLayout.background = bg

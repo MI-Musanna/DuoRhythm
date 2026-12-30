@@ -313,7 +313,7 @@
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:src="@drawable/ic_analytics"
-                        app:tint="#475569" />
+                        app:tint="@color/text_tertiary_muted" />
 
                     <TextView
                         android:id="@+id/tvSheetEmptyChartMessage"

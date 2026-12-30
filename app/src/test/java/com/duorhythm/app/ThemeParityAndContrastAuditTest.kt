@@ -3,12 +3,22 @@ package com.duorhythm.app
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.view.LayoutInflater
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.core.app.ApplicationProvider
+import com.duorhythm.app.data.local.pref.ThemeManager
+import com.duorhythm.app.ui.views.NeonWaveBottomNavView
+import com.duorhythm.app.ui.views.SpeedDialFabView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
@@ -168,20 +178,18 @@ class ThemeParityAndContrastAuditTest {
             "widget_exam_glance.xml",
             "widget_schedule_dashboard.xml",
             "widget_timetable_glance.xml",
-            "notification_agenda_collapsed.xml",
-            "notification_agenda_expanded.xml",
             "item_bank_card.xml"
         )
         val staticDangerButtonTextAllowlist = setOf(
             "bottom_sheet_export_history.xml", // btnDeleteBatch on @color/accent_rose_danger
             "fragment_calendar.xml" // btnLogAllAbsent on #DC2626
         )
-        val darkHexRegex = Regex(
-            """(android:background|app:cardBackgroundColor|app:boxBackgroundColor|app:strokeColor|app:boxStrokeColor)="(#0A0B0E|#14171F|#1C2230|#1E222D|#1E293B|#2B303E|#181C26|#334155|#475569)"""",
+        val attrHexRegex = Regex(
+            """(android:background|app:cardBackgroundColor|app:boxBackgroundColor|app:strokeColor|app:boxStrokeColor|app:titleTextColor|app:chipBackgroundColor|app:trackColor|android:textColorHint|app:tint|app:navigationIconTint)="(#0A0B0E|#0A1322|#0F172A|#14171F|#1C2230|#1E222D|#1E293B|#2B303E|#181C26|#334155|#475569|#64748B|#94A3B8|#CBD5E1|#E2E8F0|#F1F5F9|#F8FAFC|#FFFFFF|#FFFFFFFF|#000000|@color/white|@android:color/white|@color/black|@android:color/black)"""",
             RegexOption.IGNORE_CASE
         )
         val staticTextRegex = Regex(
-            """android:textColor="(#FFFFFF|#FFFFFFFF|#F8FAFC|#0A0B0E|#000000|@color/white|@android:color/white)"""",
+            """android:textColor="(#FFFFFF|#FFFFFFFF|#F8FAFC|#0A0B0E|#000000|@color/white|@android:color/white|@color/black|@android:color/black)"""",
             RegexOption.IGNORE_CASE
         )
 
@@ -190,8 +198,9 @@ class ThemeParityAndContrastAuditTest {
             if (file.name in darkOledExempt) return@forEach
             val lines = file.readLines()
             lines.forEachIndexed { idx, line ->
-                darkHexRegex.find(line)?.let { m ->
-                    violations.add("${file.name}:${idx + 1} hardcoded dark ${m.groupValues[1]}=${m.groupValues[2]}")
+                if (line.contains("theme-ignore:")) return@forEachIndexed
+                attrHexRegex.find(line)?.let { m ->
+                    violations.add("${file.name}:${idx + 1} hardcoded ${m.groupValues[1]}=${m.groupValues[2]}")
                 }
                 if (file.name !in staticDangerButtonTextAllowlist) {
                     staticTextRegex.find(line)?.let { m ->
@@ -201,5 +210,139 @@ class ThemeParityAndContrastAuditTest {
             }
         }
         assertTrue("Active layout token violations:\n${violations.joinToString("\n")}", violations.isEmpty())
+    }
+
+    @Test
+    fun theme06_themeManagerDefaultsToDarkAndReadsStringOrLegacyIntSafely() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ctx.getSharedPreferences(ThemeManager.PREFS_NAME, Context.MODE_PRIVATE)
+
+        // Unset preference defaults safely to THEME_DARK
+        prefs.edit().clear().commit()
+        assertEquals(ThemeManager.THEME_DARK, ThemeManager.getSavedThemeMode(ctx))
+        assertEquals(AppCompatDelegate.MODE_NIGHT_YES, ThemeManager.getNightMode(ctx))
+
+        // String values
+        prefs.edit().putString(ThemeManager.KEY_THEME_MODE, ThemeManager.THEME_SYSTEM).commit()
+        assertEquals(ThemeManager.THEME_SYSTEM, ThemeManager.getSavedThemeMode(ctx))
+        assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, ThemeManager.getNightMode(ctx))
+
+        prefs.edit().putString(ThemeManager.KEY_THEME_MODE, ThemeManager.THEME_LIGHT).commit()
+        assertEquals(ThemeManager.THEME_LIGHT, ThemeManager.getSavedThemeMode(ctx))
+        assertEquals(AppCompatDelegate.MODE_NIGHT_NO, ThemeManager.getNightMode(ctx))
+
+        prefs.edit().putString(ThemeManager.KEY_THEME_MODE, ThemeManager.THEME_DARK).commit()
+        assertEquals(ThemeManager.THEME_DARK, ThemeManager.getSavedThemeMode(ctx))
+        assertEquals(AppCompatDelegate.MODE_NIGHT_YES, ThemeManager.getNightMode(ctx))
+
+        // Legacy Int values (must not throw ClassCastException)
+        prefs.edit().putInt(ThemeManager.KEY_THEME_MODE, AppCompatDelegate.MODE_NIGHT_NO).commit()
+        assertEquals(ThemeManager.THEME_LIGHT, ThemeManager.getSavedThemeMode(ctx))
+        prefs.edit().putInt(ThemeManager.KEY_THEME_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM).commit()
+        assertEquals(ThemeManager.THEME_SYSTEM, ThemeManager.getSavedThemeMode(ctx))
+        prefs.edit().putInt(ThemeManager.KEY_THEME_MODE, AppCompatDelegate.MODE_NIGHT_YES).commit()
+        assertEquals(ThemeManager.THEME_DARK, ThemeManager.getSavedThemeMode(ctx))
+
+        // applySavedTheme honors saved mode (not locked to MODE_NIGHT_YES)
+        prefs.edit().putString(ThemeManager.KEY_THEME_MODE, ThemeManager.THEME_LIGHT).commit()
+        ThemeManager.applySavedTheme(ctx)
+        assertEquals(AppCompatDelegate.MODE_NIGHT_NO, AppCompatDelegate.getDefaultNightMode())
+
+        prefs.edit().putString(ThemeManager.KEY_THEME_MODE, ThemeManager.THEME_SYSTEM).commit()
+        ThemeManager.applySavedTheme(ctx)
+        assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, AppCompatDelegate.getDefaultNightMode())
+
+        // Reset back to dark default
+        ThemeManager.setThemeMode(ctx, ThemeManager.THEME_DARK)
+        assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
+    }
+
+    @Test
+    fun theme07_isNightActiveMatchesDayAndNightConfigurations() {
+        val dayCtx = contextForNight(isNight = false)
+        val nightCtx = contextForNight(isNight = true)
+        assertFalse(ThemeManager.isNightActive(dayCtx))
+        assertTrue(ThemeManager.isNightActive(nightCtx))
+    }
+
+    @Test
+    fun theme08_applySystemBarAppearanceSetsBarColorsAndIconAppearance() {
+        val prevMode = AppCompatDelegate.getDefaultNightMode()
+        try {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+            val activity = Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity::class.java).create().get()
+            activity.resources.configuration.uiMode =
+                (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    Configuration.UI_MODE_NIGHT_NO
+
+            ThemeManager.applySystemBarAppearance(activity, transparentBars = true)
+            assertEquals(Color.TRANSPARENT, activity.window.statusBarColor)
+            assertEquals(Color.TRANSPARENT, activity.window.navigationBarColor)
+            val controllerDay = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
+            assertTrue(controllerDay.isAppearanceLightStatusBars)
+            assertTrue(controllerDay.isAppearanceLightNavigationBars)
+
+            ThemeManager.applySystemBarAppearance(activity, transparentBars = false)
+            val expectedDock = ContextCompat.getColor(activity, R.color.surface_dock)
+            assertEquals(expectedDock, activity.window.statusBarColor)
+            assertEquals(expectedDock, activity.window.navigationBarColor)
+
+            // Night configuration -> light icons false
+            activity.resources.configuration.uiMode =
+                (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    Configuration.UI_MODE_NIGHT_YES
+            ThemeManager.applySystemBarAppearance(activity, transparentBars = false)
+            val controllerNight = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
+            assertFalse(controllerNight.isAppearanceLightStatusBars)
+            assertFalse(controllerNight.isAppearanceLightNavigationBars)
+        } finally {
+            AppCompatDelegate.setDefaultNightMode(prevMode)
+        }
+    }
+
+    @Test
+    fun theme09_dayAndNightCustomViewsAndLayoutsInflateCleanly() {
+        val dayCtx = contextForNight(isNight = false)
+        val nightCtx = contextForNight(isNight = true)
+        dayCtx.setTheme(R.style.Theme_DuoRhythm)
+        nightCtx.setTheme(R.style.Theme_DuoRhythm)
+
+        // Core tokens differ properly between Day and Night
+        assertNotEquals(
+            ContextCompat.getColor(dayCtx, R.color.surface_card_slate),
+            ContextCompat.getColor(nightCtx, R.color.surface_card_slate)
+        )
+        assertNotEquals(
+            ContextCompat.getColor(dayCtx, R.color.text_primary_white),
+            ContextCompat.getColor(nightCtx, R.color.text_primary_white)
+        )
+        assertNotEquals(
+            ContextCompat.getColor(dayCtx, R.color.nav_icon_inactive),
+            ContextCompat.getColor(nightCtx, R.color.nav_icon_inactive)
+        )
+        assertNotEquals(
+            ContextCompat.getColor(dayCtx, R.color.header_divider_subtle),
+            ContextCompat.getColor(nightCtx, R.color.header_divider_subtle)
+        )
+
+        // Custom views instantiate in both Day and Night
+        assertNotNull(NeonWaveBottomNavView(dayCtx))
+        assertNotNull(NeonWaveBottomNavView(nightCtx))
+        assertNotNull(SpeedDialFabView(dayCtx))
+        assertNotNull(SpeedDialFabView(nightCtx))
+
+        // Key layouts inflate cleanly in Day mode
+        val dayInflater = LayoutInflater.from(dayCtx)
+        val layoutsToInflate = listOf(
+            R.layout.activity_settings,
+            R.layout.activity_onboarding,
+            R.layout.item_bank_card,
+            R.layout.dialog_pause_classes,
+            R.layout.activity_assessment_details,
+            R.layout.activity_work_order_details
+        )
+        for (layoutRes in layoutsToInflate) {
+            assertNotNull("Failed to inflate layout $layoutRes in Day mode", dayInflater.inflate(layoutRes, null))
+        }
     }
 }

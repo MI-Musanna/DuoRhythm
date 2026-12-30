@@ -58,7 +58,7 @@ class ColorSliderView @JvmOverloads constructor(
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor("#0284C7"))
-                setStroke(dp(2), Color.WHITE)
+                setStroke(dp(2), androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.surface_card_slate))
             }
         }
         previewRow.addView(previewCircle)
@@ -66,14 +66,14 @@ class ColorSliderView @JvmOverloads constructor(
         etHexCode = EditText(context).apply {
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(44))
             setText("#0284C7")
-            setTextColor(Color.WHITE)
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.text_primary_white))
             textSize = 15f
             setPadding(dp(12), dp(8), dp(12), dp(8))
             filters = arrayOf(InputFilter.LengthFilter(7))
             background = GradientDrawable().apply {
                 cornerRadius = dp(10).toFloat()
-                setColor(Color.parseColor("#1E293B"))
-                setStroke(dp(1), Color.parseColor("#334155"))
+                setColor(androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.surface_card_elevated))
+                setStroke(dp(1), androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.border_glass_stroke))
             }
         }
         previewRow.addView(etHexCode)
@@ -82,7 +82,7 @@ class ColorSliderView @JvmOverloads constructor(
         // 2. Hue Slider (0-360)
         val tvHue = TextView(context).apply {
             text = "Hue (Spectrum)"
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.text_secondary_slate))
             textSize = 12f
             setPadding(0, dp(4), 0, dp(2))
         }
@@ -113,7 +113,7 @@ class ColorSliderView @JvmOverloads constructor(
         // 3. Saturation Slider (0-100)
         val tvSat = TextView(context).apply {
             text = "Saturation (Vibrancy)"
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.text_secondary_slate))
             textSize = 12f
             setPadding(0, dp(8), 0, dp(2))
         }
@@ -124,7 +124,7 @@ class ColorSliderView @JvmOverloads constructor(
             progress = 80
             val satBg = GradientDrawable().apply {
                 cornerRadius = dp(6).toFloat()
-                setColor(Color.parseColor("#334155"))
+                setColor(androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.border_glass_stroke))
             }
             progressDrawable = satBg
             setPadding(dp(8), dp(6), dp(8), dp(6))
@@ -134,7 +134,7 @@ class ColorSliderView @JvmOverloads constructor(
         // 4. Lightness / Value Slider (0-100)
         val tvVal = TextView(context).apply {
             text = "Brightness / Value"
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.text_secondary_slate))
             textSize = 12f
             setPadding(0, dp(8), 0, dp(2))
         }
@@ -145,7 +145,7 @@ class ColorSliderView @JvmOverloads constructor(
             progress = 90
             val valBg = GradientDrawable().apply {
                 cornerRadius = dp(6).toFloat()
-                setColor(Color.parseColor("#334155"))
+                setColor(androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.border_glass_stroke))
             }
             progressDrawable = valBg
             setPadding(dp(8), dp(6), dp(8), dp(6))

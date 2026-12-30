@@ -40,7 +40,7 @@ class SparklineTrendView @JvmOverloads constructor(
     }
 
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FFFFFF")
+        color = androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.surface_card_slate)
         style = Paint.Style.FILL
     }
 
@@ -109,7 +109,7 @@ class SparklineTrendView @JvmOverloads constructor(
                 0f, paddingT,
                 0f, safeHeight,
                 Color.parseColor("#3310B981"),
-                Color.parseColor("#00000000"),
+                Color.TRANSPARENT,
                 Shader.TileMode.CLAMP
             )
 

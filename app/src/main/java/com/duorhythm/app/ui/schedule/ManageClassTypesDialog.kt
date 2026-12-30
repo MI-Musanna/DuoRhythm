@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.schedule
 
+import com.duorhythm.app.R
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
@@ -37,8 +38,9 @@ class ManageClassTypesDialog(
             val input = android.widget.EditText(context).apply {
                 setText(item.name)
                 setSelection(text.length)
-                setPadding(48, 32, 48, 32)
-                setTextColor(Color.WHITE)
+                val d = context.resources.displayMetrics.density
+                setPadding((16 * d).toInt(), (12 * d).toInt(), (16 * d).toInt(), (12 * d).toInt())
+                setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
             }
             AlertDialog.Builder(context)
                 .setTitle("Edit Tag / Category Name")

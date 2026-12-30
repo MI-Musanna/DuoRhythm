@@ -131,6 +131,73 @@
 
 
 
+            <!-- APPEARANCE / APP THEME SWITCHER -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardAppearanceTheme"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/surface_card_slate"
+                app:cardCornerRadius="16dp"
+                app:strokeColor="@color/border_glass_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:id="@+id/rowAppTheme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:src="@drawable/ic_palette"
+                        app:tint="@color/accent_cyan_primary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="App Theme"
+                            android:textColor="@color/text_primary_white"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvAppThemeSubtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Dark Mode"
+                            android:textColor="@color/text_secondary_slate"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/badgeAppThemeAction"
+                        style="@style/DuoRhythmPillText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_pill_blue_subtle"
+                        android:paddingHorizontal="12dp"
+                        android:text="Change"
+                        android:textColor="@color/accent_cyan_primary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- TOP HERO BANNER: SOFTWARE RELEASES -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardSystemUpdateEngine"

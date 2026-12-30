@@ -42,6 +42,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_SELECTED_NAV_POS = "key_selected_nav_pos"
+        private const val KEY_IS_WORK_MODE = "key_is_work_mode"
+        private const val KEY_IS_TOOLS_ACTIVE = "key_is_tools_active"
         private var instanceRef: java.lang.ref.WeakReference<MainActivity>? = null
 
         fun notifyBadgeDataChanged(tabIndex: Int = -1) {
@@ -57,7 +59,7 @@ class MainActivity : AppCompatActivity() {
     private var pagerScrollState = ViewPager2.SCROLL_STATE_IDLE
     private var pendingInstantNavSelect = false
     private var pendingTabWorkRunnable: Runnable? = null
-    private var cachedInactiveNavColor = Color.parseColor("#94A3B8")
+    private var cachedInactiveNavColor = 0
     private var navTabs: List<NavTabConfig> = emptyList()
 
     private val requestNotificationPermissionLauncher =
@@ -76,13 +78,6 @@ class MainActivity : AppCompatActivity() {
     private var lastBadgeDayStamp = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        try {
-            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
-                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
-            )
-        } catch (t: Throwable) {
-            android.util.Log.e("DUO_MAIN", "Error setting night mode", t)
-        }
         super.onCreate(savedInstanceState)
         instanceRef = java.lang.ref.WeakReference(this)
         com.duorhythm.app.util.ViewAnimationExtensions.installGlobalMotionEngine(application)
@@ -115,20 +110,7 @@ class MainActivity : AppCompatActivity() {
 
         try {
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                window.attributes = window.attributes.apply {
-                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                }
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                window.statusBarColor = Color.TRANSPARENT
-                window.navigationBarColor = Color.TRANSPARENT
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                window.isStatusBarContrastEnforced = false
-                window.isNavigationBarContrastEnforced = false
-            }
-            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+            com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = true)
             window.setBackgroundDrawableResource(R.drawable.bg_ambient_canvas)
             binding = ActivityMainBinding.inflate(layoutInflater)
             setContentView(binding.root)
@@ -141,7 +123,8 @@ class MainActivity : AppCompatActivity() {
         try {
             val duoPrefs = getSharedPreferences("duorhythm_prefs", Context.MODE_PRIVATE)
             val appPrefs = getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-            val isWork = duoPrefs.getBoolean("is_work_mode", appPrefs.getBoolean("is_work_mode", false))
+            val isWork = savedInstanceState?.getBoolean(KEY_IS_WORK_MODE)
+                ?: duoPrefs.getBoolean("is_work_mode", appPrefs.getBoolean("is_work_mode", false))
             isStudent = !isWork
 
             val intentTabPos = resolveIntentTargetPosition(intent)
@@ -156,6 +139,9 @@ class MainActivity : AppCompatActivity() {
             setupTopQuickActions()
             setupBackNavigation()
             ensureOfficialAppLogo()
+            if (savedInstanceState?.getBoolean(KEY_IS_TOOLS_ACTIVE, false) == true) {
+                openTools()
+            }
         } catch (t: Throwable) {
             t.printStackTrace()
         }
@@ -238,6 +224,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt(KEY_SELECTED_NAV_POS, selectedPosition)
+        outState.putBoolean(KEY_IS_WORK_MODE, !isStudent)
+        outState.putBoolean(KEY_IS_TOOLS_ACTIVE, isToolsActive)
         super.onSaveInstanceState(outState)
     }
 
@@ -692,33 +680,35 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateSubtitleForPosition(position: Int) {
         if (!::binding.isInitialized) return
-        val (newTitle, newSub, accentHex) = when {
-            isToolsActive -> Triple("Focus Suite", "Concentration & Study Tools", "#38BDF8")
-            position == MainPagerAdapter.INDEX_WALLET -> Triple("Wallet & Accounts", "Net Worth & Cash Flow", "#34D399")
-            position == MainPagerAdapter.INDEX_TASKS -> Triple("Tasks & Goals", "Daily Action & Milestones", "#38BDF8")
+        val studentAccent = ContextCompat.getColor(this, R.color.accent_cyan_primary)
+        val workAccent = ContextCompat.getColor(this, R.color.accent_emerald_work)
+        val (newTitle, newSub, accentColor) = when {
+            isToolsActive -> Triple("Focus Suite", "Concentration & Study Tools", studentAccent)
+            position == MainPagerAdapter.INDEX_WALLET -> Triple("Wallet & Accounts", "Net Worth & Cash Flow", workAccent)
+            position == MainPagerAdapter.INDEX_TASKS -> Triple("Tasks & Goals", "Daily Action & Milestones", studentAccent)
             position == MainPagerAdapter.INDEX_HOME -> Triple(
                 "DuoRhythm",
                 if (isStudent) "Personal Dashboard" else "Executive Work Hub",
-                if (isStudent) "#38BDF8" else "#34D399"
+                if (isStudent) studentAccent else workAccent
             )
-            position == MainPagerAdapter.INDEX_SCHEDULE -> Triple("Timetable", "Weekly Class Routine", "#38BDF8")
+            position == MainPagerAdapter.INDEX_SCHEDULE -> Triple("Timetable", "Weekly Class Routine", studentAccent)
             position == MainPagerAdapter.INDEX_PORTAL -> Triple(
                 if (isStudent) "Academic Portal" else "Work Portal",
                 if (isStudent) "Courses, Exams & Directory" else "Client Orders & Deliverables",
-                if (isStudent) "#38BDF8" else "#34D399"
+                if (isStudent) studentAccent else workAccent
             )
-            else -> Triple("DuoRhythm", "Personal Dashboard", "#38BDF8")
+            else -> Triple("DuoRhythm", "Personal Dashboard", studentAccent)
         }
 
-        animateHeaderIdentity(newTitle, newSub, accentHex)
+        animateHeaderIdentity(newTitle, newSub, accentColor)
         attachScrollReactiveHeaderToCurrentPage(position)
     }
 
-    private fun animateHeaderIdentity(title: String, subtitle: String, accentHex: String) {
+    private fun animateHeaderIdentity(title: String, subtitle: String, accentColor: Int) {
         if (!::binding.isInitialized) return
         val prevTitle = binding.tvAppTitle.text?.toString().orEmpty()
         val prevSub = binding.tvAppSubtitle.text?.toString().orEmpty()
-        binding.tvAppSubtitle.setTextColor(Color.parseColor(accentHex))
+        binding.tvAppSubtitle.setTextColor(accentColor)
 
         if (prevTitle == title && prevSub == subtitle) return
 
@@ -897,7 +887,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         val resolvedPos = initialPosition.coerceIn(0, 4)
-        cachedInactiveNavColor = ContextCompat.getColor(this, R.color.text_secondary)
+        cachedInactiveNavColor = ContextCompat.getColor(this, R.color.nav_icon_inactive)
         navTabs = listOf(
             NavTabConfig(MainPagerAdapter.INDEX_WALLET, R.id.nav_wallet, binding.navWallet, binding.iconWrapWallet, binding.ivNavWallet, binding.tvNavWallet),
             NavTabConfig(MainPagerAdapter.INDEX_TASKS, R.id.nav_tasks, binding.navTasks, binding.iconWrapTasks, binding.ivNavTasks, binding.tvNavTasks),
@@ -948,8 +938,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateNavTabRipples(accentColor: Int) {
+        val alpha = if (com.duorhythm.app.data.local.pref.ThemeManager.isNightActive(this)) 36 else 28
         val rippleTint = ColorStateList.valueOf(
-            Color.argb(28, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+            androidx.core.graphics.ColorUtils.setAlphaComponent(accentColor, alpha)
         )
         for (tab in navTabs) {
             val bg = tab.container.background
@@ -1077,7 +1068,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateHeaderSuiteVisuals(isToolsActive: Boolean) {
         try {
             binding.btnQuickTools.setBackgroundResource(R.drawable.bg_header_action_button)
-            binding.btnQuickTools.imageTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+            binding.btnQuickTools.imageTintList = ColorStateList.valueOf(currentModeNavAccentColor())
         } catch (e: Exception) {
             e.printStackTrace()
         }

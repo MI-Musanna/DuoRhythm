@@ -387,28 +387,30 @@ class HomeFragment : Fragment() {
             binding.layoutWorkOverview.crossfade(!isStudent)
             binding.cardStudyPortal.visibility = View.VISIBLE
 
+            val onPrimary = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.on_primary)
+            val inactiveTab = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary_slate)
             if (isStudent) {
                 binding.btnStudentMode.setBackgroundResource(R.drawable.bg_pill_blue)
-                binding.btnStudentMode.setTextColor(Color.WHITE)
+                binding.btnStudentMode.setTextColor(onPrimary)
                 binding.btnWorkMode.background = null
-                binding.btnWorkMode.setTextColor(Color.parseColor("#64748B"))
+                binding.btnWorkMode.setTextColor(inactiveTab)
 
                 // Sync Portal Shortcut Card to Student Mode
                 binding.badgeHomePortal.setBackgroundResource(R.drawable.bg_squircle_portal_student)
-                binding.ivHomePortalIcon.setColorFilter(Color.parseColor("#38BDF8"))
+                binding.ivHomePortalIcon.setColorFilter(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_cyan_primary))
                 binding.btnHomePortalAction.setBackgroundResource(R.drawable.bg_portal_pill_student)
-                binding.btnHomePortalAction.setTextColor(Color.parseColor("#38BDF8"))
+                binding.btnHomePortalAction.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_cyan_primary))
             } else {
                 binding.btnStudentMode.background = null
-                binding.btnStudentMode.setTextColor(Color.parseColor("#64748B"))
+                binding.btnStudentMode.setTextColor(inactiveTab)
                 binding.btnWorkMode.setBackgroundResource(R.drawable.bg_pill_work_active)
-                binding.btnWorkMode.setTextColor(Color.WHITE)
+                binding.btnWorkMode.setTextColor(onPrimary)
 
                 // Sync Portal Shortcut Card to Work Mode
                 binding.badgeHomePortal.setBackgroundResource(R.drawable.bg_squircle_portal_work)
-                binding.ivHomePortalIcon.setColorFilter(Color.parseColor("#10B981"))
+                binding.ivHomePortalIcon.setColorFilter(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_emerald_work))
                 binding.btnHomePortalAction.setBackgroundResource(R.drawable.bg_portal_pill_work)
-                binding.btnHomePortalAction.setTextColor(Color.parseColor("#10B981"))
+                binding.btnHomePortalAction.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_emerald_work))
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -456,10 +458,12 @@ class HomeFragment : Fragment() {
 
         if (isWorkMode) {
             // --- WORK MODE ---
+            val onPrimary = androidx.core.content.ContextCompat.getColor(context, R.color.on_primary)
+            val inactiveTab = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate)
             binding.btnWorkMode.setBackgroundResource(R.drawable.bg_pill_emerald)
-            binding.btnWorkMode.setTextColor(Color.WHITE)
+            binding.btnWorkMode.setTextColor(onPrimary)
             binding.btnStudentMode.background = null
-            binding.btnStudentMode.setTextColor(Color.parseColor("#64748B"))
+            binding.btnStudentMode.setTextColor(inactiveTab)
 
             // Update Header & Portal Banner
             binding.tvWelcomeUser.text = "Client & Project Hub"
@@ -505,10 +509,12 @@ class HomeFragment : Fragment() {
             }
         } else {
             // --- STUDENT MODE ---
+            val onPrimary = androidx.core.content.ContextCompat.getColor(context, R.color.on_primary)
+            val inactiveTab = androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate)
             binding.btnStudentMode.setBackgroundResource(R.drawable.bg_pill_blue)
-            binding.btnStudentMode.setTextColor(Color.WHITE)
+            binding.btnStudentMode.setTextColor(onPrimary)
             binding.btnWorkMode.background = null
-            binding.btnWorkMode.setTextColor(Color.parseColor("#64748B"))
+            binding.btnWorkMode.setTextColor(inactiveTab)
 
             // Restore Student Header & Portal Banner
             val activeId = ProfileManager.getActiveProfileId(context)
@@ -527,8 +533,8 @@ class HomeFragment : Fragment() {
             val courses = db.getCourses(profileId)
             binding.tvEnrolledSubjectsCount.text = "${courses.size} Enrolled Subjects • Coursework & Exams"
             binding.btnStudyPortal.text = "Portal →"
-            binding.btnStudyPortal.setTextColor(Color.parseColor("#38BDF8"))
-            binding.btnStudyPortal.strokeColor = ColorStateList.valueOf(Color.parseColor("#2B303E"))
+            binding.btnStudyPortal.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary))
+            binding.btnStudyPortal.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(context, R.color.border_glass_stroke))
             binding.ivPortalCardIcon.setImageResource(R.drawable.ic_portal)
             binding.ivPortalCardIcon.imageTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
 
@@ -1353,7 +1359,9 @@ class HomeFragment : Fragment() {
                     label.alpha = 0.65f
                 } else {
                     icon.setImageResource(R.drawable.bg_circle_dot)
-                    icon.imageTintList = ColorStateList.valueOf(Color.parseColor("#64748B"))
+                    icon.imageTintList = ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_tertiary_muted)
+                    )
                     label.alpha = 1.0f
                 }
             }

@@ -22,12 +22,12 @@ class WormDotsIndicatorView @JvmOverloads constructor(
     private val dotSpacing = 8f * density
 
     private val inactivePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#3D94A3B8")
+        color = Color.parseColor("#3D94A3B8") // theme-ignore: translucent neutral inactive dot
         style = Paint.Style.FILL
     }
 
     private val activeWormPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#38BDF8")
+        color = androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.accent_cyan_primary)
         style = Paint.Style.FILL
     }
 

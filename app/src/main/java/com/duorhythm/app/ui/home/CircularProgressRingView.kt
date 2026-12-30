@@ -36,21 +36,21 @@ class CircularProgressRingView @JvmOverloads constructor(
     }
 
     private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#00F2FE")
+        color = androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.accent_cyan_primary)
         strokeWidth = 7f
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FFFFFF")
+        color = androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.text_primary_white)
         textSize = 26f
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
 
     private val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#94A3B8")
+        color = androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.text_secondary_slate)
         textSize = 14f
         textAlign = Paint.Align.CENTER
     }

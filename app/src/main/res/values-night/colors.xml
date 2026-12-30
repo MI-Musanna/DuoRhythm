@@ -219,4 +219,18 @@
     <color name="text_on_canvas_secondary">@color/neutral_400</color>
     <color name="text_on_canvas_muted">@color/neutral_500</color>
 
+    <!-- Batch 3 Adaptive UI Overlays, Snackbars & Tinted Chips -->
+    <color name="fab_scrim_overlay">#CC0A0B0E</color>
+    <color name="snackbar_bg">#1E222D</color>
+    <color name="snackbar_text">#F8FAFC</color>
+    <color name="chip_tint_student_bg">#13263A</color>
+    <color name="chip_tint_student_stroke">#0284C7</color>
+    <color name="chip_tint_work_bg">#162E29</color>
+    <color name="chip_tint_work_stroke">#10B981</color>
+    <color name="chip_tint_amber_bg">#2A1F0A</color>
+    <color name="chip_tint_amber_stroke">#50F59E0B</color>
+    <color name="chip_tint_rose_bg">#4C0519</color>
+    <color name="chip_tint_rose_stroke">#E11D48</color>
+    <color name="nav_ripple_tint">#1F94A3B8</color>
+
 </resources>

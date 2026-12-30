@@ -675,7 +675,9 @@ class WorkspaceProfilesBottomSheet : BottomSheetDialogFragment() {
                     itemBinding.tvProfileDept.text = "Available workspace slot"
 
                     itemBinding.ivUserAvatar.setImageResource(R.drawable.ic_default_profile)
-                    itemBinding.ivUserAvatar.imageTintList = ColorStateList.valueOf(Color.parseColor("#475569"))
+                    itemBinding.ivUserAvatar.imageTintList = ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary_slate)
+                    )
 
                     itemBinding.btnDeleteProfile.visibility = View.GONE
                     itemBinding.btnEditProfile.visibility = View.GONE

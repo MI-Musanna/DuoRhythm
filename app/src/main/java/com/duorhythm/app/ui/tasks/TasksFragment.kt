@@ -537,12 +537,15 @@ class TasksFragment : Fragment() {
 
         binding.toggleTasksGoals.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
+            val ctx = requireContext()
+            val onPrimary = androidx.core.content.ContextCompat.getColor(ctx, R.color.on_primary)
+            val inactiveTab = androidx.core.content.ContextCompat.getColor(ctx, R.color.text_secondary_slate)
             if (checkedId == R.id.btnTabTasks) {
                 currentTab = TaskTab.TASKS
-                binding.btnTabTasks.setBackgroundColor(Color.parseColor("#0284C7"))
-                binding.btnTabTasks.setTextColor(Color.WHITE)
+                binding.btnTabTasks.setBackgroundColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary))
+                binding.btnTabTasks.setTextColor(onPrimary)
                 binding.btnTabGoals.setBackgroundColor(Color.TRANSPARENT)
-                binding.btnTabGoals.setTextColor(Color.parseColor("#94A3B8"))
+                binding.btnTabGoals.setTextColor(inactiveTab)
                 binding.categoryFilterScrollView.visibility = View.VISIBLE
                 binding.tvTasksTitle.text = "My Tasks"
                 binding.fabAddTask.visibility = View.GONE
@@ -550,10 +553,10 @@ class TasksFragment : Fragment() {
                 binding.btnAddGoal.visibility = View.GONE
             } else if (checkedId == R.id.btnTabGoals) {
                 currentTab = TaskTab.GOALS
-                binding.btnTabGoals.setBackgroundColor(Color.parseColor("#D97706"))
-                binding.btnTabGoals.setTextColor(Color.WHITE)
+                binding.btnTabGoals.setBackgroundColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_amber_exam))
+                binding.btnTabGoals.setTextColor(onPrimary)
                 binding.btnTabTasks.setBackgroundColor(Color.TRANSPARENT)
-                binding.btnTabTasks.setTextColor(Color.parseColor("#94A3B8"))
+                binding.btnTabTasks.setTextColor(inactiveTab)
                 binding.categoryFilterScrollView.visibility = View.GONE
                 binding.tvTasksTitle.text = "Milestone Goals"
                 binding.fabAddTask.visibility = View.GONE

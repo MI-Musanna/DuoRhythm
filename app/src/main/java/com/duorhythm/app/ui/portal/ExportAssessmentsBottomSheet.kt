@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.portal
 
+import com.duorhythm.app.R
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -105,9 +106,13 @@ class ExportAssessmentsBottomSheet : BottomSheetDialogFragment() {
                 isChecked = true
                 setChipBackgroundColorResource(android.R.color.transparent)
                 chipStrokeWidth = 2f
-                chipStrokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#1F2F4D"))
-                setTextColor(Color.WHITE)
-                checkedIconTint = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                chipStrokeColor = android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.border_glass_stroke)
+                )
+                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary_white))
+                checkedIconTint = android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_cyan_primary)
+                )
                 setOnCheckedChangeListener { _, isChecked ->
                     if (isChecked) {
                         selectedCategories.add(category)

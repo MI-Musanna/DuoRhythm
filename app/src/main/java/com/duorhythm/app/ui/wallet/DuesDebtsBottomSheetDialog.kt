@@ -172,8 +172,8 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
         dialogBinding.tvAddDueTitle.text = if (isEdit) "Edit Due / Debt" else "Record Due / Debt"
         dialogBinding.btnSaveDueDebt.text = if (isEdit) "Update Record" else "Save Record"
         dialogBinding.tilDueAmount.hint = "Amount ($currentSymbol - $currentCurrency)"
-        val whiteText = Color.parseColor("#F8FAFC")
-        val slateHint = Color.parseColor("#94A3B8")
+        val whiteText = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary_white)
+        val slateHint = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary_slate)
         listOf(
             dialogBinding.etDueAmount,
             dialogBinding.etDuePersonName,
@@ -190,21 +190,21 @@ class DuesDebtsBottomSheetDialog : BottomSheetDialogFragment() {
 
         val unselectedStroke = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_stroke)
         val unselectedText = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary)
-        val isNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val isNight = com.duorhythm.app.data.local.pref.ThemeManager.isNightActive(requireContext())
 
         fun updateToggleStyles(isLent: Boolean) {
             if (isLent) {
-                dialogBinding.btnTypeLent.setBackgroundColor(if (isNight) Color.parseColor("#064E3B") else Color.parseColor("#D1FAE5"))
-                dialogBinding.btnTypeLent.setTextColor(if (isNight) Color.parseColor("#34D399") else Color.parseColor("#065F46"))
-                dialogBinding.btnTypeLent.strokeColor = ColorStateList.valueOf(if (isNight) Color.parseColor("#059669") else Color.parseColor("#10B981"))
+                dialogBinding.btnTypeLent.setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.chip_tint_work_bg))
+                dialogBinding.btnTypeLent.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_emerald_work))
+                dialogBinding.btnTypeLent.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.chip_tint_work_stroke))
 
                 dialogBinding.btnTypeBorrowed.setBackgroundColor(Color.TRANSPARENT)
                 dialogBinding.btnTypeBorrowed.setTextColor(unselectedText)
                 dialogBinding.btnTypeBorrowed.strokeColor = ColorStateList.valueOf(unselectedStroke)
             } else {
-                dialogBinding.btnTypeBorrowed.setBackgroundColor(if (isNight) Color.parseColor("#4C1D24") else Color.parseColor("#FEE2E2"))
-                dialogBinding.btnTypeBorrowed.setTextColor(if (isNight) Color.parseColor("#F87171") else Color.parseColor("#991B1B"))
-                dialogBinding.btnTypeBorrowed.strokeColor = ColorStateList.valueOf(if (isNight) Color.parseColor("#991B1B") else Color.parseColor("#EF4444"))
+                dialogBinding.btnTypeBorrowed.setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.chip_tint_rose_bg))
+                dialogBinding.btnTypeBorrowed.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_rose_danger))
+                dialogBinding.btnTypeBorrowed.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.chip_tint_rose_stroke))
 
                 dialogBinding.btnTypeLent.setBackgroundColor(Color.TRANSPARENT)
                 dialogBinding.btnTypeLent.setTextColor(unselectedText)

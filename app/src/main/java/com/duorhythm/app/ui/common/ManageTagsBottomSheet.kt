@@ -228,7 +228,7 @@ class ManageTagsBottomSheet : BottomSheetDialogFragment() {
             } catch (_: Exception) {}
             setImageResource(R.drawable.ic_palette)
             setPadding(dp(9), dp(9), dp(9), dp(9))
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
+            imageTintList = ColorStateList.valueOf(Color.WHITE) // theme-ignore: white icon on user-picked color swatch
             isClickable = true
             isFocusable = true
         }
@@ -238,10 +238,10 @@ class ManageTagsBottomSheet : BottomSheetDialogFragment() {
             setText(tagItem.name)
             setSelection(text.length)
             setPadding(dp(12), dp(8), dp(12), dp(8))
-            setTextColor(Color.WHITE)
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
             hint = "Tag / Category Name"
-            setHintTextColor(Color.parseColor("#94A3B8"))
-            setBackgroundColor(Color.parseColor("#1E293B"))
+            setHintTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate))
+            setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.surface_card_elevated))
         }
 
         colorDot.setOnClickListener {

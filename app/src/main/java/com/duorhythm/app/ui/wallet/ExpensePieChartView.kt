@@ -22,18 +22,18 @@ class ExpensePieChartView @JvmOverloads constructor(
 
     private val centerTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        color = 0xFFFFFFFF.toInt() // high contrast white
+        color = androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.text_primary_white)
         isFakeBoldText = true
     }
 
     private val centerSubTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        color = 0xFF94A3B8.toInt() // muted ice-blue text
+        color = androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.text_secondary_slate)
     }
 
     private val emptyRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = 0x26FFFFFF.toInt() // translucent glass ring
+        color = androidx.core.content.ContextCompat.getColor(context, com.duorhythm.app.R.color.border_glass_stroke)
     }
 
     private val oval = RectF()

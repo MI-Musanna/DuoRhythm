@@ -98,7 +98,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
                         android:text="STUDENT"
-                        android:textColor="@color/text_primary_white"
+                        android:textColor="@color/on_primary"
                         android:textSize="9.5sp"
                         android:textStyle="bold"
                         android:includeFontPadding="false"
@@ -208,7 +208,7 @@
                     android:max="3"
                     android:progress="1"
                     app:indicatorColor="#38BDF8"
-                    app:trackColor="#1E293B"
+                    app:trackColor="@color/surface_card_elevated"
                     app:trackCornerRadius="4dp"
                     app:trackThickness="6dp" />
 
@@ -338,7 +338,8 @@
                 android:background="@drawable/bg_circle_button_dark"
                 android:contentDescription="Previous"
                 android:padding="6dp"
-                android:src="@drawable/ic_chevron_left" />
+                android:src="@drawable/ic_chevron_left"
+                app:tint="@color/accent_cyan_primary" />
 
             <ImageView
                 android:id="@+id/btnNextUpNext"
@@ -348,7 +349,8 @@
                 android:background="@drawable/bg_circle_button_dark"
                 android:contentDescription="Next"
                 android:padding="6dp"
-                android:src="@drawable/ic_chevron_right" />
+                android:src="@drawable/ic_chevron_right"
+                app:tint="@color/accent_cyan_primary" />
         </LinearLayout>
 
         <androidx.viewpager2.widget.ViewPager2

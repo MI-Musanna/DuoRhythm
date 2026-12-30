@@ -369,10 +369,10 @@ class WorkPortalFragment : Fragment() {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { setMargins(0, 0, 0, (8f * d).toInt()) }
-                setCardBackgroundColor(Color.parseColor("#14171F"))
+                setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.surface_card_slate))
                 radius = 12f * d
                 strokeWidth = 2
-                strokeColor = Color.parseColor("#2B303E")
+                strokeColor = androidx.core.content.ContextCompat.getColor(context, R.color.border_glass_stroke)
 
                 val row = LinearLayout(requireContext()).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -394,13 +394,13 @@ class WorkPortalFragment : Fragment() {
                         }
                         val tvName = TextView(requireContext()).apply {
                             text = acc.name
-                            setTextColor(Color.WHITE)
+                            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
                             textSize = 14f
                             typeface = android.graphics.Typeface.DEFAULT_BOLD
                         }
                         val tvBal = TextView(requireContext()).apply {
                             text = "Current: ৳${acc.balance}"
-                            setTextColor(Color.parseColor("#94A3B8"))
+                            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate))
                             textSize = 11f
                         }
                         addView(tvName)

@@ -105,10 +105,15 @@ class AddHomeworkDialogFragment : DialogFragment() {
                 isCheckable = true
                 isChecked = (cat == selectedCategory)
                 chipStrokeWidth = 2f
-                chipStrokeColor = ColorStateList.valueOf(Color.parseColor(if (cat == selectedCategory) "#38BDF8" else "#1F2F4D"))
+                chipStrokeColor = ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(
+                        context,
+                        if (cat == selectedCategory) R.color.accent_cyan_primary else R.color.border_glass_stroke
+                    )
+                )
                 setChipBackgroundColorResource(android.R.color.transparent)
-                setTextColor(Color.WHITE)
-                checkedIconTint = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
+                checkedIconTint = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary))
 
                 // Single tap selects category
                 setOnClickListener {
@@ -144,8 +149,8 @@ class AddHomeworkDialogFragment : DialogFragment() {
             text = "⚙️"
             isCheckable = false
             chipStrokeWidth = 2f
-            chipStrokeColor = ColorStateList.valueOf(Color.parseColor("#64748B"))
-            setTextColor(Color.parseColor("#94A3B8"))
+            chipStrokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(context, R.color.border_glass_stroke))
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_secondary_slate))
             setChipBackgroundColorResource(android.R.color.transparent)
             setOnClickListener {
                 showManageCategoriesOverviewDialog(categories)
@@ -197,8 +202,8 @@ class AddHomeworkDialogFragment : DialogFragment() {
     private fun showAddCategoryDialog() {
         val input = EditText(requireContext()).apply {
             hint = "Category name (e.g. Lab Report)"
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#64748B"))
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary_white))
+            setHintTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_secondary_slate))
         }
         val container = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
@@ -233,7 +238,7 @@ class AddHomeworkDialogFragment : DialogFragment() {
         val input = EditText(requireContext()).apply {
             setText(oldName)
             setSelection(oldName.length)
-            setTextColor(Color.WHITE)
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.text_primary_white))
         }
         val container = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL

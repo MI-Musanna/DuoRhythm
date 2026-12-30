@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.courses
 
+import com.duorhythm.app.R
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.graphics.Color
@@ -126,9 +127,13 @@ class AddAssessmentDialogFragment : DialogFragment() {
                     isChecked = (cat == selectedCategory)
                     setChipBackgroundColorResource(android.R.color.transparent)
                     chipStrokeWidth = 2f
-                    chipStrokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#1F2F4D"))
-                    setTextColor(Color.WHITE)
-                    checkedIconTint = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    chipStrokeColor = android.content.res.ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(context, R.color.border_glass_stroke)
+                    )
+                    setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary_white))
+                    checkedIconTint = android.content.res.ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary)
+                    )
 
                     setOnCheckedChangeListener { _, isChecked ->
                         if (isChecked) {

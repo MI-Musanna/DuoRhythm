@@ -16,10 +16,7 @@ class FocusSuiteActivity : AppCompatActivity() {
         binding = ActivityFocusSuiteBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.statusBarColor = Color.parseColor("#0A1322")
-            window.navigationBarColor = Color.parseColor("#0A0B0E")
-        }
+        com.duorhythm.app.data.local.pref.ThemeManager.applySystemBarAppearance(this, transparentBars = false)
 
         binding.btnBackFocus.setOnClickListener { finish() }
 

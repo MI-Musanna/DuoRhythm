@@ -16,7 +16,7 @@
         android:hint="e.g. Color Print"
         android:paddingHorizontal="10dp"
         android:textColor="@color/text_primary_white"
-        android:textColorHint="#475569"
+        android:textColorHint="@color/text_secondary_slate"
         android:textSize="12sp" />
 
     <EditText
@@ -30,7 +30,7 @@
         android:hint="Qty"
         android:inputType="number"
         android:textColor="@color/text_primary_white"
-        android:textColorHint="#475569"
+        android:textColorHint="@color/text_secondary_slate"
         android:textSize="12sp" />
 
     <EditText
@@ -44,7 +44,7 @@
         android:hint="Rate (৳)"
         android:inputType="numberDecimal"
         android:textColor="@color/accent_emerald_work"
-        android:textColorHint="#475569"
+        android:textColorHint="@color/text_secondary_slate"
         android:textSize="12sp" />
 
     <ImageView

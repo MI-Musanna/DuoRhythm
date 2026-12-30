@@ -1,5 +1,6 @@
 package com.duorhythm.app.ui.wallet
 
+import com.duorhythm.app.R
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.LayoutInflater
@@ -144,50 +145,65 @@ class SubscriptionsAdapter(
             binding.tvStatusBadge.alpha = 1f
             binding.tvStatusBadge.text = label
 
+            val ctx = binding.root.context
+            val onPrimary = androidx.core.content.ContextCompat.getColor(ctx, R.color.on_primary)
+            val accentCyan = androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_cyan_primary)
             when (status) {
                 SubscriptionStatus.PAID -> {
-                    binding.tvStatusBadge.setTextColor(Color.parseColor("#34D399"))
-                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#132D2C"))
+                    binding.tvStatusBadge.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_emerald_work))
+                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.chip_tint_work_bg)
+                    )
 
                     binding.btnMarkPaid.text = "Undo"
-                    binding.btnMarkPaid.setTextColor(Color.parseColor("#CBD5E1"))
-                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#14171F"))
+                    binding.btnMarkPaid.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.text_secondary_slate))
+                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.surface_card_slate)
+                    )
                     binding.btnMarkPaid.strokeWidth = strokePx
-                    binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(Color.parseColor("#64748B"))
+                    binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.border_glass_stroke)
+                    )
                     binding.btnMarkPaid.isEnabled = true
                     binding.btnMarkPaid.alpha = 1f
                 }
                 SubscriptionStatus.DUE_NOW -> {
-                    binding.tvStatusBadge.setTextColor(Color.parseColor("#FBBF24"))
-                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2D2414"))
+                    binding.tvStatusBadge.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_amber_exam))
+                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.chip_tint_amber_bg)
+                    )
 
                     binding.btnMarkPaid.text = "Mark Paid"
-                    binding.btnMarkPaid.setTextColor(Color.parseColor("#0F172A"))
-                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    binding.btnMarkPaid.setTextColor(onPrimary)
+                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(accentCyan)
                     binding.btnMarkPaid.strokeWidth = 0
                     binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
                     binding.btnMarkPaid.isEnabled = true
                     binding.btnMarkPaid.alpha = 1f
                 }
                 SubscriptionStatus.OVERDUE -> {
-                    binding.tvStatusBadge.setTextColor(Color.parseColor("#F87171"))
-                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#311D24"))
+                    binding.tvStatusBadge.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.accent_rose_danger))
+                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.chip_tint_rose_bg)
+                    )
 
                     binding.btnMarkPaid.text = "Mark Paid"
-                    binding.btnMarkPaid.setTextColor(Color.parseColor("#0F172A"))
-                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    binding.btnMarkPaid.setTextColor(onPrimary)
+                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(accentCyan)
                     binding.btnMarkPaid.strokeWidth = 0
                     binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
                     binding.btnMarkPaid.isEnabled = true
                     binding.btnMarkPaid.alpha = 1f
                 }
                 SubscriptionStatus.UPCOMING -> {
-                    binding.tvStatusBadge.setTextColor(Color.parseColor("#CBD5E1"))
-                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1C2230"))
+                    binding.tvStatusBadge.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.text_secondary_slate))
+                    binding.tvStatusBadge.backgroundTintList = ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.surface_card_elevated)
+                    )
 
                     binding.btnMarkPaid.text = "Mark Paid"
-                    binding.btnMarkPaid.setTextColor(Color.parseColor("#0F172A"))
-                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
+                    binding.btnMarkPaid.setTextColor(onPrimary)
+                    binding.btnMarkPaid.backgroundTintList = ColorStateList.valueOf(accentCyan)
                     binding.btnMarkPaid.strokeWidth = 0
                     binding.btnMarkPaid.strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
                     binding.btnMarkPaid.isEnabled = true
