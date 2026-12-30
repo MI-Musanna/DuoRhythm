@@ -38,7 +38,7 @@
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_shield_check"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
             </FrameLayout>
 
             <LinearLayout
@@ -53,7 +53,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.02"
                     android:text="System Diagnostics"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
@@ -99,7 +99,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.06"
                     android:text="APPLICATION SPECIFICATIONS"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/accent_cyan_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -127,7 +127,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="DuoRhythm"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -150,7 +150,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="v1.0.2-beta (Build 5)"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -193,7 +193,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Local-First • Zero Cloud Telemetry"
-                            android:textColor="#34D399"
+                            android:textColor="@color/accent_emerald_work"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -223,7 +223,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.06"
                     android:text="DATABASE &amp; CACHE HEALTH"
-                    android:textColor="#34D399"
+                    android:textColor="@color/accent_emerald_work"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -251,7 +251,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="SQLite (Healthy • 0 corrupted)"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -274,7 +274,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="64 KB on disk"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp" />
                     </LinearLayout>
 
@@ -295,7 +295,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="14 MB / 256 MB"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -325,7 +325,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.06"
                     android:text="DEVICE &amp; OPERATING SYSTEM"
-                    android:textColor="#F59E0B"
+                    android:textColor="@color/accent_amber_exam"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -353,7 +353,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Android Device"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -376,7 +376,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Android OS (API 35)"
-                            android:textColor="@color/white"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -398,7 +398,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Android Keystore / Protected"
-                            android:textColor="#38BDF8"
+                            android:textColor="@color/accent_cyan_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -413,9 +413,9 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="18dp"
-            android:backgroundTint="#0284C7"
+            android:backgroundTint="@color/accent_cyan_primary"
             android:text="Clean System Cache"
-            android:textColor="@color/white"
+            android:textColor="@color/on_primary"
             android:textSize="14sp"
             android:textStyle="bold"
             app:cornerRadius="16dp"

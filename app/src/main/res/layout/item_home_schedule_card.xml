@@ -28,7 +28,7 @@
             android:layout_gravity="center"
             android:contentDescription="Class Schedule"
             android:src="@drawable/ic_schedule"
-            app:tint="#38BDF8" />
+            app:tint="@color/accent_cyan_primary" />
     </FrameLayout>
 
     <!-- Status Badge (e.g. IN SESSION NOW / UPCOMING NEXT / TIMETABLE) -->
@@ -130,7 +130,7 @@
             android:paddingHorizontal="12dp"
             android:paddingVertical="6dp"
             android:text="Schedule →"
-            android:textColor="#38BDF8"
+            android:textColor="@color/accent_cyan_primary"
             android:textSize="11sp"
             android:textStyle="bold"
             android:includeFontPadding="false"

@@ -7,7 +7,7 @@
     android:layout_margin="16dp"
     app:cardCornerRadius="24dp"
     app:cardElevation="10dp"
-    app:cardBackgroundColor="#131B2E">
+    app:cardBackgroundColor="@color/surface_card_slate">
 
     <LinearLayout
         android:layout_height="wrap_content"
@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_width="wrap_content"
             android:text="Custom Color Studio"
-            android:textColor="@android:color/white"
+            android:textColor="@color/text_primary_white"
             android:textSize="18sp"
             android:textStyle="bold"/>
 
@@ -28,7 +28,7 @@
             android:layout_marginTop="2dp"
             android:layout_width="wrap_content"
             android:text="Pinpoint shade on 2D spectrum and drag slider for hue"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary_slate"
             android:textSize="12sp"/>
 
         <com.duorhythm.app.ui.views.ColorSpectrumView
@@ -42,7 +42,7 @@
             android:layout_marginTop="16dp"
             android:layout_width="wrap_content"
             android:text="Base Hue Tone"
-            android:textColor="#E2E8F0"
+            android:textColor="@color/text_primary_white"
             android:textSize="12sp"
             android:textStyle="bold"/>
 
@@ -82,7 +82,7 @@
                 android:layout_width="0dp"
                 android:maxLength="7"
                 android:paddingHorizontal="16dp"
-                android:textColor="@android:color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="16sp"
                 android:textStyle="bold"/>
         </LinearLayout>
@@ -100,7 +100,7 @@
             android:layout_width="0dp"
                 android:layout_height="48dp"
             android:text="Cancel"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:textAllCaps="false"
@@ -119,8 +119,8 @@
                 android:layout_height="48dp"
             android:layout_marginStart="6dp"
             android:text="Select"
-                android:textColor="@android:color/black"
-                app:backgroundTint="#06B6D4"
+                android:textColor="@color/on_primary"
+                app:backgroundTint="@color/accent_cyan_primary"
                 app:cornerRadius="12dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"

@@ -128,7 +128,7 @@
     android:maxLines="1"
             android:text="Verify &amp; Switch"
     android:textAllCaps="false"
-            android:textColor="@color/white"
+            android:textColor="@color/on_primary"
             app:backgroundTint="@color/primary"
             app:cornerRadius="10dp" />
     </LinearLayout>
@@ -143,6 +143,6 @@
         android:padding="10dp"
         android:src="@drawable/ic_fingerprint"
         android:contentDescription="Authenticate with Fingerprint"
-        app:tint="#38BDF8" />
+        app:tint="@color/accent_cyan_primary" />
 
 </LinearLayout>

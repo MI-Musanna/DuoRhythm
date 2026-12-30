@@ -50,7 +50,7 @@
                         android:layout_height="18dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_wallet"
-                        app:tint="#06B6D4" />
+                        app:tint="@color/accent_cyan_primary" />
                 </FrameLayout>
 
                 <View

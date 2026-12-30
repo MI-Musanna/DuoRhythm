@@ -26,7 +26,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                app:cardBackgroundColor="#070C16"
+                app:cardBackgroundColor="@color/bg_root_obsidian"
                 app:cardCornerRadius="10dp"
                 app:cardElevation="0dp"
                 app:strokeColor="#26354E"
@@ -54,7 +54,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:text="Software Releases"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="18.5sp"
                     android:textStyle="bold" />
 
@@ -66,7 +66,7 @@
                     android:fontFeatureSettings="tnum"
                     android:gravity="center"
                     android:text="Installed: v2.0.0"
-                    android:textColor="#94A3B8"
+                    android:textColor="@color/text_secondary_slate"
                     android:textSize="11.5sp" />
             </LinearLayout>
 
@@ -78,7 +78,7 @@
                 android:contentDescription="Close"
                 android:padding="8dp"
                 android:src="@drawable/ic_close"
-                app:tint="#64748B" />
+                app:tint="@color/text_tertiary_muted" />
         </LinearLayout>
 
         <!-- Dual-Channel Segmented Toggle: Stable | Beta Preview -->
@@ -122,7 +122,7 @@
                 android:gravity="center"
                 android:paddingVertical="8dp"
                 android:text="Beta Preview"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -136,7 +136,7 @@
             app:cardBackgroundColor="#111A2E"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
-            app:strokeColor="#1F2F4D"
+            app:strokeColor="@color/surface_card_elevated"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -159,7 +159,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Official Stable"
-                        android:textColor="#F8FAFC"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
 
@@ -171,7 +171,7 @@
                         android:fontFeatureSettings="tnum"
                         android:singleLine="true"
                         android:text="v2.0.0 • Installed"
-                        android:textColor="#94A3B8"
+                        android:textColor="@color/text_secondary_slate"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -183,7 +183,7 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
                     android:text="UP TO DATE"
-                    android:textColor="#10B981"
+                    android:textColor="@color/accent_emerald_work"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
                     android:includeFontPadding="false"
@@ -217,7 +217,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.06"
                 android:text="LATEST HIGHLIGHTS"
-                android:textColor="#64748B"
+                android:textColor="@color/text_tertiary_muted"
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
@@ -235,7 +235,7 @@
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="3dp"
                     android:text="You are running the latest DuoRhythm release."
-                    android:textColor="#CBD5E1"
+                    android:textColor="@color/text_secondary_slate"
                     android:textSize="13sp" />
             </androidx.core.widget.NestedScrollView>
         </LinearLayout>
@@ -257,11 +257,11 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
             android:text="Close"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
-                app:strokeColor="#2B303E"
+                app:strokeColor="@color/border_glass_stroke"
                 android:textAllCaps="false"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -275,11 +275,11 @@
                 android:layout_height="44dp"
                 android:layout_marginStart="5dp"
                 android:layout_weight="1"
-                android:backgroundTint="#1E293B"
+                android:backgroundTint="@color/surface_card_elevated"
     android:insetTop="0dp"
     android:insetBottom="0dp"
             android:text="Check Again"
-                android:textColor="#E2E8F0"
+                android:textColor="@color/text_primary_white"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
@@ -296,7 +296,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            app:cardBackgroundColor="#131B2E"
+            app:cardBackgroundColor="@color/surface_card_slate"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp">
 

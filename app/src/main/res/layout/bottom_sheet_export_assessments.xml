@@ -28,7 +28,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Export Assessments"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Snapshot of upcoming exams and quizzes"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -51,7 +51,7 @@
             android:contentDescription="Export History"
             android:padding="8dp"
             android:src="@drawable/ic_history"
-            app:tint="#F59E0B" />
+            app:tint="@color/accent_amber_exam" />
     </RelativeLayout>
 
     <com.google.android.material.card.MaterialCardView
@@ -60,7 +60,7 @@
         android:layout_marginTop="16dp"
         app:cardBackgroundColor="#0B1120"
         app:cardCornerRadius="14dp"
-        app:strokeColor="#334155"
+        app:strokeColor="@color/border_glass_stroke"
         app:strokeWidth="1dp">
 
         <ImageView
@@ -78,7 +78,7 @@
         android:layout_marginTop="14dp"
         android:checked="true"
         android:text="Include Only Pending Items"
-        android:textColor="#E2E8F0"
+        android:textColor="@color/text_primary_white"
         android:textSize="14sp"
         app:useMaterialThemeColors="true" />
 
@@ -103,7 +103,7 @@
         android:layout_marginTop="8dp"
         android:gravity="center"
         android:text="No matching assessments found in this profile."
-        android:textColor="#EF4444"
+        android:textColor="@color/accent_rose_danger"
         android:textSize="13sp"
         android:visibility="gone" />
 
@@ -114,7 +114,7 @@
         android:layout_marginTop="10dp"
         android:checked="false"
         android:text="Save as lightweight JPEG (.jpg)"
-        android:textColor="#94A3B8"
+        android:textColor="@color/text_secondary_slate"
         android:textSize="13sp"
         app:useMaterialThemeColors="true" />
 
@@ -131,7 +131,7 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:text="Cancel"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary_slate"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:textAllCaps="false"
@@ -152,7 +152,7 @@
             android:layout_marginStart="8dp"
             android:strokeColor="#F59E0B"
             android:text="Share"
-            android:textColor="#F59E0B"
+            android:textColor="@color/accent_amber_exam"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:textAllCaps="false"
@@ -170,9 +170,9 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:backgroundTint="#F59E0B"
+            android:backgroundTint="@color/accent_amber_exam"
             android:text="Save"
-            android:textColor="#0F172A"
+            android:textColor="@color/on_primary"
             android:textStyle="bold"
             android:insetTop="0dp"
             android:insetBottom="0dp"

@@ -22,14 +22,14 @@
             android:contentDescription="Back"
             android:padding="8dp"
             android:src="@drawable/ic_chevron_left"
-            app:tint="#FFFFFF" />
+            app:tint="@color/text_primary_white" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:text="Academic Hub Widget Settings"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary_white"
             android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -66,7 +66,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Evening Next-Day Transition Hour"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -75,7 +75,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="When DuoRhythm automatically switches widget classes from 'Today' to 'Tomorrow'."
-                        android:textColor="#94A3B8"
+                        android:textColor="@color/text_secondary_slate"
                         android:textSize="12sp" />
 
                     <RadioGroup
@@ -89,7 +89,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="04:00 PM (16:00)"
-                            android:textColor="#E2E8F0" />
+                            android:textColor="@color/text_primary_white" />
 
                         <RadioButton
                             android:id="@+id/rbHour17"
@@ -97,14 +97,14 @@
                             android:layout_height="wrap_content"
                             android:checked="true"
                             android:text="05:00 PM (17:00 - Default)"
-                            android:textColor="#E2E8F0" />
+                            android:textColor="@color/text_primary_white" />
 
                         <RadioButton
                             android:id="@+id/rbHour18"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="06:00 PM (18:00)"
-                            android:textColor="#E2E8F0" />
+                            android:textColor="@color/text_primary_white" />
                     </RadioGroup>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -129,7 +129,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Widget Display Tweaks"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -140,7 +140,7 @@
                         android:layout_marginTop="10dp"
                         android:checked="true"
                         android:text="Display Room Number Badges"
-                        android:textColor="#E2E8F0"
+                        android:textColor="@color/text_primary_white"
                         app:useMaterialThemeColors="true" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -150,7 +150,7 @@
                         android:layout_marginTop="4dp"
                         android:checked="false"
                         android:text="Ultra-Compact Single Row Mode"
-                        android:textColor="#E2E8F0"
+                        android:textColor="@color/text_primary_white"
                         app:useMaterialThemeColors="true" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -160,7 +160,7 @@
                         android:layout_marginTop="4dp"
                         android:checked="false"
                         android:text="Transparent Frame (Cards Floating Style)"
-                        android:textColor="#E2E8F0"
+                        android:textColor="@color/text_primary_white"
                         app:useMaterialThemeColors="true" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -171,9 +171,9 @@
         android:id="@+id/btnSaveConfig"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:backgroundTint="#38BDF8"
+        android:backgroundTint="@color/accent_cyan_primary"
         android:text="APPLY CHANGES &amp; SYNC WIDGET"
-        android:textColor="#0A0F1D"
+        android:textColor="@color/on_primary"
         android:textStyle="bold"
         app:cornerRadius="12dp"
         android:insetTop="0dp"

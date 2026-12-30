@@ -271,9 +271,9 @@
                     android:layout_height="48dp"
                     android:layout_marginTop="10dp"
                     android:text="📎 Attach Material / PDF / Image"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/accent_cyan_primary"
                     app:cornerRadius="10dp"
-                    app:strokeColor="#38BDF8"
+                    app:strokeColor="@color/accent_cyan_primary"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:textAllCaps="false"
@@ -299,7 +299,7 @@
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:src="@drawable/ic_file"
-                        app:tint="#38BDF8" />
+                        app:tint="@color/accent_cyan_primary" />
 
                     <TextView
                         android:id="@+id/tvAttachmentFileName"
@@ -320,7 +320,7 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="Remove Attachment"
                         android:src="@drawable/ic_close"
-                        app:tint="#EF4444" />
+                        app:tint="@color/accent_rose_danger" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

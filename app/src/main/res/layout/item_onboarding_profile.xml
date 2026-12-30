@@ -60,7 +60,7 @@
     android:insetBottom="0dp"
                 android:text="Student"
     android:textAllCaps="false"
-                android:textColor="#0A0B0E"
+                android:textColor="@color/on_primary"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/accent_cyan_primary"
@@ -217,7 +217,7 @@
                         android:layout_height="12dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_edit"
-                        app:tint="@color/white" />
+                        app:tint="@color/text_primary_white" />
                 </FrameLayout>
             </FrameLayout>
 

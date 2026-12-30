@@ -23,7 +23,7 @@
             android:gravity="center"
             android:paddingHorizontal="14dp"
             android:text="25M FOCUS"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary_white"
             android:textSize="11sp"
             android:textStyle="bold"
             android:includeFontPadding="false"
@@ -38,7 +38,7 @@
             android:gravity="center"
             android:paddingHorizontal="14dp"
             android:text="5M BREAK"
-            android:textColor="#64748B"
+            android:textColor="@color/text_tertiary_muted"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -49,7 +49,7 @@
             android:gravity="center"
             android:paddingHorizontal="14dp"
             android:text="15M BREAK"
-            android:textColor="#64748B"
+            android:textColor="@color/text_tertiary_muted"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -84,7 +84,7 @@
                 android:fontFeatureSettings="tnum"
                 android:letterSpacing="-0.03"
                 android:text="25:00"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 android:textSize="38sp"
                 android:textStyle="bold" />
 
@@ -94,7 +94,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Deep Flow State"
-                android:textColor="#38BDF8"
+                android:textColor="@color/accent_cyan_primary"
                 android:textSize="11sp" />
         </LinearLayout>
     </FrameLayout>
@@ -106,7 +106,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="Session 1 of 4 • Stay locked in"
-        android:textColor="#94A3B8"
+        android:textColor="@color/text_secondary_slate"
         android:textSize="12sp" />
 
     <!-- Action Buttons -->
@@ -123,9 +123,9 @@
             android:layout_width="0dp"
             android:layout_height="44dp"
             android:text="Reset"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary_slate"
             app:cornerRadius="22dp"
-            app:strokeColor="#2B303E"
+            app:strokeColor="@color/border_glass_stroke"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:textAllCaps="false"
@@ -141,9 +141,9 @@
             android:layout_width="0dp"
             android:layout_height="44dp"
             android:layout_marginStart="7dp"
-            android:backgroundTint="#38BDF8"
+            android:backgroundTint="@color/accent_cyan_primary"
             android:text="Start"
-            android:textColor="#0A0F1D"
+            android:textColor="@color/on_primary"
             android:textSize="13sp"
             android:textStyle="bold"
             app:cornerRadius="22dp"

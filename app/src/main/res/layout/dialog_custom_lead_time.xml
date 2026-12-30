@@ -69,8 +69,8 @@
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusTopStart="12dp"
-            app:boxStrokeColor="#0284C7"
-            app:hintTextColor="#0284C7">
+            app:boxStrokeColor="@color/accent_cyan_primary"
+            app:hintTextColor="@color/accent_cyan_primary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etLeadInput"
@@ -102,7 +102,7 @@
             android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="Enter between 1 to 240 minutes."
-            android:textColor="#EF4444"
+            android:textColor="@color/accent_rose_danger"
             android:textSize="12sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -143,8 +143,8 @@
             android:layout_marginStart="6dp"
             android:paddingHorizontal="16dp"
             android:text="Save"
-            android:textColor="@color/white"
-            app:backgroundTint="#0284C7"
+            android:textColor="@color/on_primary"
+            app:backgroundTint="@color/accent_cyan_primary"
             app:cornerRadius="12dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"

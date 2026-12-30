@@ -58,13 +58,13 @@
             android:layout_height="38dp"
             android:layout_marginEnd="10dp"
             android:background="@drawable/bg_color_circle_fill"
-            android:backgroundTint="#0284C7"
+            android:backgroundTint="@color/accent_cyan_primary"
             android:clickable="true"
             android:contentDescription="Pick Color"
             android:focusable="true"
             android:padding="9dp"
             android:src="@drawable/ic_palette"
-            app:tint="@color/white" />
+            app:tint="@color/text_primary_white" />
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
@@ -76,8 +76,8 @@
             app:boxCornerRadiusBottomStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusTopStart="12dp"
-            app:boxStrokeColor="#0284C7"
-            app:hintTextColor="#0284C7">
+            app:boxStrokeColor="@color/accent_cyan_primary"
+            app:hintTextColor="@color/accent_cyan_primary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etNewTag"
@@ -98,10 +98,10 @@
             android:layout_marginStart="8dp"
             android:paddingHorizontal="14dp"
             android:text="+ Add"
-            android:textColor="@color/white"
+            android:textColor="@color/on_primary"
             android:textSize="12sp"
             android:textStyle="bold"
-            app:backgroundTint="#0284C7"
+            app:backgroundTint="@color/accent_cyan_primary"
             app:cornerRadius="12dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"

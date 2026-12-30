@@ -31,7 +31,7 @@
                     android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_analytics"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
             </FrameLayout>
 
             <LinearLayout
@@ -45,7 +45,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Financial Analytics"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -196,7 +196,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Income"
-                    android:textColor="#10B981"
+                    android:textColor="@color/accent_emerald_work"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -206,7 +206,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
                     android:text="+৳0.00"
-                    android:textColor="#10B981"
+                    android:textColor="@color/accent_emerald_work"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -228,7 +228,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Expense"
-                    android:textColor="#EF4444"
+                    android:textColor="@color/accent_rose_danger"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -238,7 +238,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
                     android:text="-৳0.00"
-                    android:textColor="#EF4444"
+                    android:textColor="@color/accent_rose_danger"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -260,7 +260,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Net Cashflow"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/accent_cyan_primary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -270,7 +270,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
                     android:text="৳0.00"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/accent_cyan_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -339,7 +339,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Spending by Category"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

@@ -71,7 +71,7 @@
             android:layout_height="wrap_content"
             android:layout_alignParentBottom="true"
             tools:text="PRIMARY ACCOUNT"
-            android:textColor="@color/text_secondary"
+            android:textColor="#CBD5E1"
             android:textSize="11sp"
             android:textStyle="bold" />
 

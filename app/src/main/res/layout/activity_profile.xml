@@ -54,7 +54,7 @@
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
                 android:text="Slot 1 Active"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:includeFontPadding="false"
@@ -129,7 +129,7 @@
                                 android:layout_height="16dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_camera"
-                                app:tint="@color/white" />
+                                app:tint="@color/text_primary_white" />
                         </FrameLayout>
                     </FrameLayout>
 
@@ -265,7 +265,7 @@
                         android:layout_height="46dp"
                         android:layout_marginTop="16dp"
                         android:text="Edit Academic Info"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         app:backgroundTint="@color/primary"
@@ -273,7 +273,7 @@
                         app:icon="@drawable/ic_edit"
                         app:iconGravity="textStart"
                         app:iconSize="16dp"
-                        app:iconTint="@color/white"
+                        app:iconTint="@color/on_primary"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:textAllCaps="false"
@@ -362,14 +362,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
                         android:text="Clear Profile Data"
-                        android:textColor="#EF4444"
+                        android:textColor="@color/accent_rose_danger"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         app:cornerRadius="12dp"
                         app:icon="@drawable/ic_delete"
                         app:iconGravity="textStart"
                         app:iconSize="16dp"
-                        app:iconTint="#EF4444"
+                        app:iconTint="@color/accent_rose_danger"
                         app:strokeColor="#50EF4444"
                         app:strokeWidth="1dp"
                         android:insetTop="0dp"

@@ -140,4 +140,66 @@ class ThemeParityAndContrastAuditTest {
         assertTrue("Dark on_primary on Student accent >= 4.5", contrastRatio(nightOnPrimary, nightCyan) >= 4.5)
         assertTrue("Dark on_primary on Work accent >= 4.5", contrastRatio(nightOnPrimary, nightEmerald) >= 4.5)
     }
+
+    @Test
+    fun theme04_obsoleteDuplicateLayoutsRemoved() {
+        val layoutDir = listOf(File("src/main/res/layout"), File("app/src/main/res/layout")).first { it.exists() }
+        val deleted = listOf(
+            "activity_settings_hub.xml",
+            "dialog_create_profile.xml",
+            "dialog_edit_profile.xml",
+            "dialog_verify_credentials.xml",
+            "bottom_sheet_export_exams.xml",
+            "layout_bottom_nav.xml",
+            "item_attendance_course.xml",
+            "fragment_portal_exams.xml",
+            "dialog_about_developer.xml"
+        )
+        for (name in deleted) {
+            assertTrue("$name must be deleted", !File(layoutDir, name).exists())
+        }
+    }
+
+    @Test
+    fun theme05_activeLayoutsUseSemanticTokensWithoutHardcodedDarkOrStaticText() {
+        val layoutDir = listOf(File("src/main/res/layout"), File("app/src/main/res/layout")).first { it.exists() }
+        val darkOledExempt = setOf(
+            "widget_academic_hub.xml",
+            "widget_exam_glance.xml",
+            "widget_schedule_dashboard.xml",
+            "widget_timetable_glance.xml",
+            "notification_agenda_collapsed.xml",
+            "notification_agenda_expanded.xml",
+            "item_bank_card.xml"
+        )
+        val staticDangerButtonTextAllowlist = setOf(
+            "bottom_sheet_export_history.xml", // btnDeleteBatch on @color/accent_rose_danger
+            "fragment_calendar.xml" // btnLogAllAbsent on #DC2626
+        )
+        val darkHexRegex = Regex(
+            """(android:background|app:cardBackgroundColor|app:boxBackgroundColor|app:strokeColor|app:boxStrokeColor)="(#0A0B0E|#14171F|#1C2230|#1E222D|#1E293B|#2B303E|#181C26|#334155|#475569)"""",
+            RegexOption.IGNORE_CASE
+        )
+        val staticTextRegex = Regex(
+            """android:textColor="(#FFFFFF|#FFFFFFFF|#F8FAFC|#0A0B0E|#000000|@color/white|@android:color/white)"""",
+            RegexOption.IGNORE_CASE
+        )
+
+        val violations = mutableListOf<String>()
+        layoutDir.listFiles { f -> f.extension == "xml" }?.sortedBy { it.name }?.forEach { file ->
+            if (file.name in darkOledExempt) return@forEach
+            val lines = file.readLines()
+            lines.forEachIndexed { idx, line ->
+                darkHexRegex.find(line)?.let { m ->
+                    violations.add("${file.name}:${idx + 1} hardcoded dark ${m.groupValues[1]}=${m.groupValues[2]}")
+                }
+                if (file.name !in staticDangerButtonTextAllowlist) {
+                    staticTextRegex.find(line)?.let { m ->
+                        violations.add("${file.name}:${idx + 1} static textColor=${m.groupValues[1]}")
+                    }
+                }
+            }
+        }
+        assertTrue("Active layout token violations:\n${violations.joinToString("\n")}", violations.isEmpty())
+    }
 }

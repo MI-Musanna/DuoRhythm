@@ -20,7 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Add Recurring Subscription"
-            android:textColor="@color/white"
+            android:textColor="@color/text_primary_white"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
                 android:id="@+id/etServiceName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -74,7 +74,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -93,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:text="Due Date Mode"
-            android:textColor="@color/white"
+            android:textColor="@color/text_primary_white"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -114,7 +114,7 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
             android:text="Fixed Date"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="12sp"
                 app:cornerRadius="14dp"
                 android:textAllCaps="false"
@@ -134,7 +134,7 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
             android:text="Date Window"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="12sp"
                 app:cornerRadius="14dp"
                 android:textAllCaps="false"
@@ -169,7 +169,7 @@
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:text="5"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
@@ -199,7 +199,7 @@
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:text="1"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -220,7 +220,7 @@
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:text="8"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
@@ -231,7 +231,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:text="Payment Source / Deducting Account"
-            android:textColor="@color/white"
+            android:textColor="@color/text_primary_white"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -255,7 +255,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:text="Billing Cycle"
-            android:textColor="@color/white"
+            android:textColor="@color/text_primary_white"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -276,7 +276,7 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
                 android:text="Monthly"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="12sp"
                 app:cornerRadius="14dp"
                 android:textAllCaps="false"
@@ -294,7 +294,7 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
                 android:text="Yearly"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="12sp"
                 app:cornerRadius="14dp"
                 android:textAllCaps="false"
@@ -312,10 +312,10 @@
             android:layout_height="48dp"
             android:layout_marginTop="20dp"
             android:text="+ Add Subscription"
-            android:textColor="@color/white"
+            android:textColor="@color/on_primary"
             android:textSize="14sp"
             android:textStyle="bold"
-            app:backgroundTint="#0284C7"
+            app:backgroundTint="@color/accent_cyan_primary"
             app:cornerRadius="16dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"

@@ -4,10 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="#14171F"
+    app:cardBackgroundColor="@color/surface_card_slate"
     app:cardCornerRadius="14dp"
     app:cardElevation="0dp"
-    app:strokeColor="#2B303E"
+    app:strokeColor="@color/border_glass_stroke"
     app:strokeWidth="1dp">
 
     <RelativeLayout
@@ -57,7 +57,7 @@
                     android:ellipsize="end"
                     android:singleLine="true"
                     android:text="Automatic Snapshot"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
 
@@ -86,7 +86,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Nov 3, 2026 • 09:37 PM • 42 KB"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -107,7 +107,7 @@
                 android:backgroundTint="#13243B"
                 android:paddingHorizontal="10dp"
                 android:text="Restore"
-                android:textColor="#38BDF8"
+                android:textColor="@color/accent_cyan_primary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
@@ -134,7 +134,7 @@
                 android:contentDescription="Export Snapshot"
                 android:padding="6dp"
                 android:src="@drawable/ic_share"
-                app:tint="#38BDF8" />
+                app:tint="@color/accent_cyan_primary" />
 
             <ImageView
                 android:id="@+id/btnDeleteSnapshot"
@@ -145,7 +145,7 @@
                 android:contentDescription="Delete"
                 android:padding="6dp"
                 android:src="@drawable/ic_trash"
-                app:tint="#EF4444" />
+                app:tint="@color/accent_rose_danger" />
         </LinearLayout>
     </RelativeLayout>
 </com.google.android.material.card.MaterialCardView>

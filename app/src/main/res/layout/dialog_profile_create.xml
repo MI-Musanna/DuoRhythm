@@ -286,7 +286,7 @@
                 android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
                 android:text="Create &amp; Switch"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 app:backgroundTint="@color/primary"
                 app:cornerRadius="10dp"
                 android:insetTop="0dp"

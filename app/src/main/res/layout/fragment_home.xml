@@ -9,7 +9,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A0B0E"
+    android:background="@color/surface_dock"
     android:clipToPadding="false"
     android:fillViewport="true"
     android:overScrollMode="never">
@@ -98,7 +98,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
                         android:text="STUDENT"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="9.5sp"
                         android:textStyle="bold"
                         android:includeFontPadding="false"
@@ -180,7 +180,7 @@
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="4dp"
                         android:text="1/3"
-                        android:textColor="#38BDF8"
+                        android:textColor="@color/accent_cyan_primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
                         android:includeFontPadding="false"
@@ -227,7 +227,7 @@
                         android:layout_width="18dp"
                         android:layout_height="18dp"
                         android:src="@drawable/ic_checkbox_checked"
-                        app:tint="#38BDF8" />
+                        app:tint="@color/accent_cyan_primary" />
 
                     <TextView
                         android:id="@+id/tvChecklistProfile"
@@ -327,7 +327,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Next Up"
-                android:textColor="#F8FAFC"
+                android:textColor="@color/text_primary_white"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -406,10 +406,10 @@
                 android:minHeight="96dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                app:cardBackgroundColor="#14171F"
+                app:cardBackgroundColor="@color/surface_card_slate"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2B303E"
+                app:strokeColor="@color/border_glass_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -429,14 +429,14 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:src="@drawable/ic_wallet"
-                            app:tint="#38BDF8" />
+                            app:tint="@color/accent_cyan_primary" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="Ledger"
-                            android:textColor="#94A3B8"
+                            android:textColor="@color/text_secondary_slate"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -448,7 +448,7 @@
                         android:layout_marginTop="6dp"
                         android:fontFeatureSettings="tnum"
                         android:letterSpacing="-0.03"
-                        android:textColor="#F8FAFC"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -463,7 +463,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Net Total"
-                        android:textColor="#10B981"
+                        android:textColor="@color/accent_emerald_work"
                         android:textSize="9.5sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -475,10 +475,10 @@
                 android:minHeight="96dp"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
-                app:cardBackgroundColor="#14171F"
+                app:cardBackgroundColor="@color/surface_card_slate"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2B303E"
+                app:strokeColor="@color/border_glass_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -498,7 +498,7 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:src="@drawable/ic_checkbox_checked"
-                            app:tint="#A855F7" />
+                            app:tint="@color/accent_purple_badge" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -506,7 +506,7 @@
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:text="Missions"
-                            android:textColor="#94A3B8"
+                            android:textColor="@color/text_secondary_slate"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -518,7 +518,7 @@
                             android:paddingHorizontal="5dp"
                             android:paddingVertical="1dp"
                             android:text="0/3"
-                            android:textColor="#A855F7"
+                            android:textColor="@color/accent_purple_badge"
                             android:textSize="9sp"
                             android:textStyle="bold"
                             android:includeFontPadding="false"
@@ -534,7 +534,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="3 Active"
-                        android:textColor="#F8FAFC"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -561,10 +561,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_between_cards"
-            app:cardBackgroundColor="#14171F"
+            app:cardBackgroundColor="@color/surface_card_slate"
             app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
-            app:strokeColor="#2B303E"
+            app:strokeColor="@color/border_glass_stroke"
             app:strokeWidth="1dp">
 
             <RelativeLayout
@@ -586,7 +586,7 @@
                         android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_portal"
-                        app:tint="#38BDF8" />
+                        app:tint="@color/accent_cyan_primary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -628,10 +628,10 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="0dp"
                     android:text="Portal →"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/accent_cyan_primary"
                     android:textSize="11sp"
                     app:cornerRadius="17dp"
-                    app:strokeColor="#2B303E"
+                    app:strokeColor="@color/border_glass_stroke"
                     app:strokeWidth="1dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -653,10 +653,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_between_cards"
-            app:cardBackgroundColor="#14171F"
+            app:cardBackgroundColor="@color/surface_card_slate"
             app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
-            app:strokeColor="#2B303E"
+            app:strokeColor="@color/border_glass_stroke"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -681,14 +681,14 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:src="@drawable/ic_notes"
-                            app:tint="#38BDF8" />
+                            app:tint="@color/accent_cyan_primary" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="Scratchpad"
-                            android:textColor="#F8FAFC"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -698,7 +698,7 @@
                             android:layout_height="18dp"
                             android:layout_marginStart="6dp"
                             android:src="@drawable/ic_chevron_down"
-                            app:tint="#64748B" />
+                            app:tint="@color/text_tertiary_muted" />
                     </LinearLayout>
 
                     <TextView
@@ -708,7 +708,7 @@
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:text="+ NOTE"
-                        android:textColor="#38BDF8"
+                        android:textColor="@color/accent_cyan_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </RelativeLayout>
@@ -771,7 +771,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_between_sections"
             android:text="Quick Actions"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary_slate"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -787,10 +787,10 @@
                 android:layout_height="46dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                app:cardBackgroundColor="#14171F"
+                app:cardBackgroundColor="@color/surface_card_slate"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2B303E"
+                app:strokeColor="@color/border_glass_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -803,14 +803,14 @@
                         android:layout_width="16dp"
                         android:layout_height="16dp"
                         android:src="@drawable/ic_timer"
-                        app:tint="#F43F5E" />
+                        app:tint="@color/accent_rose_danger" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:text="Pomodoro Timer"
-                        android:textColor="#F8FAFC"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -822,10 +822,10 @@
                 android:layout_height="46dp"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
-                app:cardBackgroundColor="#14171F"
+                app:cardBackgroundColor="@color/surface_card_slate"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2B303E"
+                app:strokeColor="@color/border_glass_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -845,7 +845,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:text="CGPA &amp; Marks"
-                        android:textColor="#F8FAFC"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>

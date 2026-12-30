@@ -28,7 +28,7 @@
                 android:id="@+id/tvAssessmentTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 

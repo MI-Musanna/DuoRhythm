@@ -1254,9 +1254,9 @@ class DuoRhythmFullAppAuditTest {
         assertTrue("1.7.3.1-beta changelog must mention Mandatory Profile Password", note1731.contains("Mandatory Profile Password"))
 
         // 4. Mandatory Password Check in CreateProfileDialog & Layout
-        val vCreateProfile = inflater.inflate(R.layout.dialog_create_profile, null)
+        val vCreateProfile = inflater.inflate(R.layout.dialog_profile_create, null)
         val etPassword = vCreateProfile.findViewById<android.widget.EditText>(R.id.etCreatePassword)
-        assertNotNull("etCreatePassword must exist in dialog_create_profile", etPassword)
+        assertNotNull("etCreatePassword must exist in dialog_profile_create", etPassword)
         assertEquals("Create profile password (min 4 characters)", etPassword.hint?.toString())
 
         // Test validation logic in CreateProfileDialog

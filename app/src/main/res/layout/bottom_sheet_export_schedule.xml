@@ -28,7 +28,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Export Timetable"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Select active lecture days to render snapshot"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -51,7 +51,7 @@
             android:contentDescription="Export History"
             android:padding="8dp"
             android:src="@drawable/ic_history"
-            app:tint="#38BDF8" />
+            app:tint="@color/accent_cyan_primary" />
     </RelativeLayout>
 
     <com.google.android.material.card.MaterialCardView
@@ -60,7 +60,7 @@
         android:layout_marginTop="16dp"
         app:cardBackgroundColor="#0B1120"
         app:cardCornerRadius="14dp"
-        app:strokeColor="#334155"
+        app:strokeColor="@color/border_glass_stroke"
         app:strokeWidth="1dp">
 
         <ImageView
@@ -78,7 +78,7 @@
         android:layout_marginTop="14dp"
         android:checked="true"
         android:text="Auto-Select Days with Scheduled Classes"
-        android:textColor="#E2E8F0"
+        android:textColor="@color/text_primary_white"
         android:textSize="14sp"
         app:useMaterialThemeColors="true" />
 
@@ -101,7 +101,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Sat"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 app:chipBackgroundColor="@color/bg_chip_selector"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -113,7 +113,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Sun"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 app:chipBackgroundColor="@color/bg_chip_selector"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -125,7 +125,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Mon"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 app:chipBackgroundColor="@color/bg_chip_selector"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -137,7 +137,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Tue"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 app:chipBackgroundColor="@color/bg_chip_selector"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -149,7 +149,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Wed"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 app:chipBackgroundColor="@color/bg_chip_selector"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -161,7 +161,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Thu"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 app:chipBackgroundColor="@color/bg_chip_selector"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -176,7 +176,7 @@
         android:layout_marginTop="10dp"
         android:checked="false"
         android:text="Save as lightweight JPEG (.jpg)"
-        android:textColor="#94A3B8"
+        android:textColor="@color/text_secondary_slate"
         android:textSize="13sp"
         app:useMaterialThemeColors="true" />
 
@@ -193,7 +193,7 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:text="Cancel"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary_slate"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:textAllCaps="false"
@@ -214,7 +214,7 @@
             android:layout_marginStart="8dp"
             android:strokeColor="#38BDF8"
             android:text="Share"
-            android:textColor="#38BDF8"
+            android:textColor="@color/accent_cyan_primary"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:textAllCaps="false"
@@ -232,9 +232,9 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:backgroundTint="#38BDF8"
+            android:backgroundTint="@color/accent_cyan_primary"
             android:text="Save"
-            android:textColor="#0F172A"
+            android:textColor="@color/on_primary"
             android:textStyle="bold"
             android:insetTop="0dp"
             android:insetBottom="0dp"

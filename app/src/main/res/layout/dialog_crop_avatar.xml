@@ -52,7 +52,7 @@
         android:layout_width="match_parent"
         android:layout_height="320dp"
         android:layout_marginTop="16dp"
-        android:background="#1E293B"
+        android:background="@color/surface_card_elevated"
         android:clipChildren="true"
         android:clipToPadding="true">
 
@@ -100,9 +100,9 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="6dp"
-            android:backgroundTint="#0284C7"
+            android:backgroundTint="@color/accent_cyan_primary"
             android:text="Apply Crop"
-            android:textColor="@android:color/white"
+            android:textColor="@color/on_primary"
             android:textSize="14sp"
             android:textStyle="bold"
             app:cornerRadius="12dp"

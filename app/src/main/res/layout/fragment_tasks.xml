@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:background="#0A0B0E">
+    android:background="@color/surface_dock">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -60,7 +60,7 @@
                 android:layout_marginEnd="8dp"
                 android:paddingHorizontal="14dp"
                 android:text="+ Task"
-                android:textColor="#0A0B0E"
+                android:textColor="@color/on_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/accent_cyan_primary"
@@ -219,10 +219,10 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
                 android:text="📋 Tasks"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                app:backgroundTint="#0284C7"
+                app:backgroundTint="@color/accent_cyan_primary"
                 app:cornerRadius="14dp"
                 android:textAllCaps="false"
                 android:maxLines="1"
@@ -239,7 +239,7 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
                 android:text="🎯 Goals"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="@android:color/transparent"
@@ -270,7 +270,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@drawable/ic_search"
-                app:tint="#94A3B8" />
+                app:tint="@color/text_secondary_slate" />
 
             <EditText
                 android:id="@+id/etTaskSearch"
@@ -283,8 +283,8 @@
                 android:inputType="text"
                 android:maxLines="1"
                 android:paddingHorizontal="10dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#64748B"
+                android:textColor="@color/text_primary_white"
+                android:textColorHint="@color/text_tertiary_muted"
                 android:textSize="13sp" />
 
             <ImageView
@@ -293,7 +293,7 @@
                 android:layout_height="18dp"
                 android:src="@drawable/ic_close"
                 android:visibility="gone"
-                app:tint="#94A3B8" />
+                app:tint="@color/text_secondary_slate" />
         </LinearLayout>
 
         <!-- 2. Filter Chips Strip wrapped in NestedScrollableHost -->
@@ -450,12 +450,12 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="96dp"
         android:text="New Task"
-        android:textColor="@color/white"
+        android:textColor="@color/on_primary"
         android:textSize="13sp"
         android:textStyle="bold"
         app:icon="@drawable/ic_add"
-        app:iconTint="@color/white"
-        app:backgroundTint="#0284C7"
+        app:iconTint="@color/on_primary"
+        app:backgroundTint="@color/accent_cyan_primary"
         app:elevation="6dp" />
 
     <com.duorhythm.app.ui.views.SpeedDialFabView

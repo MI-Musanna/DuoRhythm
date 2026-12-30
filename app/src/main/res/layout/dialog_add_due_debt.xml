@@ -98,8 +98,8 @@
                 android:inputType="numberDecimal"
                 android:textSize="18sp"
                 android:textStyle="bold" 
-                android:textColor="#F8FAFC"
-                android:textColorHint="#94A3B8"/>
+                android:textColor="@color/text_primary_white"
+                android:textColorHint="@color/text_secondary_slate"/>
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- 3. Person's Name Input -->
@@ -116,8 +116,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textCapWords" 
-                android:textColor="#F8FAFC"
-                android:textColorHint="#94A3B8"/>
+                android:textColor="@color/text_primary_white"
+                android:textColorHint="@color/text_secondary_slate"/>
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- 4. Contact / Phone Number (Optional) -->
@@ -134,8 +134,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="phone" 
-                android:textColor="#F8FAFC"
-                android:textColorHint="#94A3B8"/>
+                android:textColor="@color/text_primary_white"
+                android:textColorHint="@color/text_secondary_slate"/>
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- 5. Due Date (Optional) -->
@@ -155,8 +155,8 @@
                 android:focusable="false"
                 android:clickable="true"
                 android:cursorVisible="false" 
-                android:textColor="#F8FAFC"
-                android:textColorHint="#94A3B8"/>
+                android:textColor="@color/text_primary_white"
+                android:textColorHint="@color/text_secondary_slate"/>
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- 6. Notes (Optional) -->
@@ -173,8 +173,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textCapSentences" 
-                android:textColor="#F8FAFC"
-                android:textColorHint="#94A3B8"/>
+                android:textColor="@color/text_primary_white"
+                android:textColorHint="@color/text_secondary_slate"/>
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- 7. Optional Wallet Sync -->
@@ -205,8 +205,8 @@
                 android:inputType="none"
                 android:maxLines="1"
                 android:singleLine="true"
-                android:textColor="#F8FAFC"
-                android:textColorHint="#94A3B8"
+                android:textColor="@color/text_primary_white"
+                android:textColorHint="@color/text_secondary_slate"
                 android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 

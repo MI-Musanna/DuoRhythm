@@ -26,7 +26,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                app:cardBackgroundColor="#070C16"
+                app:cardBackgroundColor="@color/bg_root_obsidian"
                 app:cardCornerRadius="10dp"
                 app:cardElevation="0dp"
                 app:strokeColor="#26354E"
@@ -55,7 +55,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:text="What's New"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="19sp"
                     android:textStyle="bold" />
 
@@ -69,7 +69,7 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="3dp"
                     android:text="v1.8.6-beta"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/accent_cyan_primary"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:includeFontPadding="false"
@@ -87,7 +87,7 @@
                 android:contentDescription="Close"
                 android:padding="8dp"
                 android:src="@drawable/ic_close"
-                app:tint="#64748B" />
+                app:tint="@color/text_tertiary_muted" />
         </LinearLayout>
 
         <!-- Scrollable Dark Inset Changelog Card -->
@@ -105,7 +105,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.06"
                 android:text="RELEASE HIGHLIGHTS"
-                android:textColor="#64748B"
+                android:textColor="@color/text_tertiary_muted"
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
@@ -134,7 +134,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:lineSpacingExtra="3dp"
-                        android:textColor="#CBD5E1"
+                        android:textColor="@color/text_secondary_slate"
                         android:textSize="13sp"
                         android:visibility="gone" />
                 </androidx.core.widget.NestedScrollView>
@@ -157,7 +157,7 @@
                 android:buttonTint="#38BDF8"
                 android:minHeight="34dp"
                 android:text="Don't show again"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12sp" />
 
             <TextView
@@ -168,7 +168,7 @@
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="6dp"
                 android:text="Release notes ↗"
-                android:textColor="#38BDF8"
+                android:textColor="@color/accent_cyan_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -190,11 +190,11 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
             android:text="Close"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
-                app:strokeColor="#2B303E"
+                app:strokeColor="@color/border_glass_stroke"
                 android:textAllCaps="false"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -208,11 +208,11 @@
                 android:layout_height="44dp"
                 android:layout_marginStart="5dp"
                 android:layout_weight="1"
-                android:backgroundTint="#38BDF8"
+                android:backgroundTint="@color/accent_cyan_primary"
     android:insetTop="0dp"
     android:insetBottom="0dp"
             android:text="Awesome!"
-                android:textColor="#0A0B0E"
+                android:textColor="@color/on_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="12dp"

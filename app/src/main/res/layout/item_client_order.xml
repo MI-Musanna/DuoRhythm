@@ -41,7 +41,7 @@
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:text="IN PROGRESS"
-                android:textColor="#10B981"
+                android:textColor="@color/accent_emerald_work"
                 android:textSize="9.5sp"
                 android:textStyle="bold"
                 android:includeFontPadding="false"

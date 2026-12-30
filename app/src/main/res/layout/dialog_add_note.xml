@@ -28,13 +28,13 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="@drawable/bg_color_circle_fill"
-            android:backgroundTint="#1E293B"
+            android:backgroundTint="@color/surface_card_elevated"
             android:clickable="true"
             android:contentDescription="Pick Note Color"
             android:focusable="true"
             android:padding="8dp"
             android:src="@drawable/ic_palette"
-            app:tint="@color/white" />
+            app:tint="@color/text_primary_white" />
     </LinearLayout>
 
     <com.google.android.material.textfield.TextInputLayout

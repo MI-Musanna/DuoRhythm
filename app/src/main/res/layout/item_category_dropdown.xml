@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
             android:text="Category Name"
-            android:textColor="#F8FAFC"
+            android:textColor="@color/text_primary_white"
             android:textSize="13.5sp"
             android:textStyle="bold" />
 
@@ -45,7 +45,7 @@
             android:paddingHorizontal="6dp"
             android:paddingVertical="1dp"
             android:text="INCOME"
-            android:textColor="#38BDF8"
+            android:textColor="@color/accent_cyan_primary"
             android:textSize="8.5sp"
             android:textStyle="bold"
             android:visibility="gone"
@@ -66,7 +66,7 @@
         android:focusable="false"
         android:padding="7dp"
         android:src="@drawable/ic_edit"
-        app:tint="#94A3B8" />
+        app:tint="@color/text_secondary_slate" />
 
     <ImageView
         android:id="@+id/btnDeleteCategory"
@@ -79,5 +79,5 @@
         android:focusable="false"
         android:padding="7dp"
         android:src="@drawable/ic_trash"
-        app:tint="#EF4444" />
+        app:tint="@color/accent_rose_danger" />
 </LinearLayout>

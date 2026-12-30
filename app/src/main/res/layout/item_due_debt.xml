@@ -36,7 +36,7 @@
                     android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_person"
-                    app:tint="#34D399" />
+                    app:tint="@color/accent_emerald_work" />
             </FrameLayout>
 
             <!-- Person Name and Details -->
@@ -71,7 +71,7 @@
                         android:background="@drawable/bg_chip_unselected"
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="2dp"
-                        android:textColor="#34D399"
+                        android:textColor="@color/accent_emerald_work"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         tools:text="THEY OWE ME"
@@ -103,7 +103,7 @@
                     android:id="@+id/tvDueAmount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#34D399"
+                    android:textColor="@color/accent_emerald_work"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     tools:text="+৳2,500.00" />
@@ -114,7 +114,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="✓ Settled"
-                    android:textColor="#94A3B8"
+                    android:textColor="@color/text_secondary_slate"
                     android:textSize="10sp"
                     android:visibility="gone" />
             </LinearLayout>
@@ -159,10 +159,10 @@
     android:insetBottom="0dp"
                 android:paddingHorizontal="14dp"
                 android:text="✓ Mark as Settled"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                app:backgroundTint="#059669"
+                app:backgroundTint="@color/accent_emerald_work"
                 app:cornerRadius="10dp"
                 android:textAllCaps="false"
                 android:maxLines="1"

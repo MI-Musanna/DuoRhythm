@@ -83,7 +83,7 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
                             android:text="MI"
-                            android:textColor="#38BDF8"
+                            android:textColor="@color/accent_cyan_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -185,11 +185,11 @@
     android:maxLines="1"
                     android:text="Report a Bug"
     android:textAllCaps="false"
-                    android:textColor="#F87171"
+                    android:textColor="@color/accent_rose_danger"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     app:cornerRadius="10dp"
-                    app:strokeColor="#F87171"
+                    app:strokeColor="@color/accent_rose_danger"
                     app:strokeWidth="1dp" />
 
                 <TextView

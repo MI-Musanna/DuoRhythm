@@ -26,7 +26,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="New Work / Print Order"
-                android:textColor="#F8FAFC"
+                android:textColor="@color/text_primary_white"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -37,14 +37,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:hint="Order Title (e.g. Print Practical)"
-                app:boxStrokeColor="#38BDF8"
-                app:hintTextColor="#38BDF8">
+                app:boxStrokeColor="@color/accent_cyan_primary"
+                app:hintTextColor="@color/accent_cyan_primary">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etOrderTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -55,14 +55,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:hint="Client / Customer Name"
-                app:boxStrokeColor="#38BDF8"
-                app:hintTextColor="#38BDF8">
+                app:boxStrokeColor="@color/accent_cyan_primary"
+                app:hintTextColor="@color/accent_cyan_primary">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etClientName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -73,15 +73,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:hint="Total Amount (৳ - BDT)"
-                app:boxStrokeColor="#10B981"
-                app:hintTextColor="#10B981">
+                app:boxStrokeColor="@color/accent_emerald_work"
+                app:hintTextColor="@color/accent_emerald_work">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etOrderTotalAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal"
-                    android:textColor="#10B981"
+                    android:textColor="@color/accent_emerald_work"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </com.google.android.material.textfield.TextInputLayout>
@@ -139,7 +139,7 @@
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
                         android:text="Pricing &amp; Bill Items"
-                        android:textColor="#94A3B8"
+                        android:textColor="@color/text_secondary_slate"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -152,7 +152,7 @@
                         android:background="?attr/selectableItemBackground"
                         android:padding="4dp"
                         android:text="+ Add Item/Type"
-                        android:textColor="#38BDF8"
+                        android:textColor="@color/accent_cyan_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </RelativeLayout>
@@ -179,14 +179,14 @@
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:hint="Start Date"
-                        app:boxStrokeColor="#38BDF8">
+                        app:boxStrokeColor="@color/accent_cyan_primary">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etOrderStartDate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:focusable="false"
-                            android:textColor="#F8FAFC"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -197,14 +197,14 @@
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:hint="Due Date"
-                        app:boxStrokeColor="#38BDF8">
+                        app:boxStrokeColor="@color/accent_cyan_primary">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etOrderDueDate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:focusable="false"
-                            android:textColor="#F8FAFC"
+                            android:textColor="@color/text_primary_white"
                             android:textSize="13sp" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
@@ -216,7 +216,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:hint="Notes &amp; Print Specifications (Optional)"
-                    app:boxStrokeColor="#38BDF8">
+                    app:boxStrokeColor="@color/accent_cyan_primary">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etOrderNotes"
@@ -224,7 +224,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="top"
                         android:lines="2"
-                        android:textColor="#F8FAFC"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="13sp" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
@@ -250,9 +250,9 @@
             style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:backgroundTint="#10B981"
+            android:backgroundTint="@color/accent_emerald_work"
             android:text="Create Work Order"
-            android:textColor="#0A0B0E"
+            android:textColor="@color/on_primary"
             android:textSize="13sp"
             android:textStyle="bold"
             app:cornerRadius="24dp"

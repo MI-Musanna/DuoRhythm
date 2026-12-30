@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="middle"
             android:maxLines="1"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary_white"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -46,7 +46,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary_slate"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -58,7 +58,7 @@
         android:contentDescription="Share"
         android:padding="8dp"
         android:src="@drawable/ic_share"
-        app:tint="#38BDF8" />
+        app:tint="@color/accent_cyan_primary" />
 
     <ImageView
         android:id="@+id/btnDeleteItem"
@@ -69,5 +69,5 @@
         android:contentDescription="Delete"
         android:padding="8dp"
         android:src="@drawable/ic_delete"
-        app:tint="#EF4444" />
+        app:tint="@color/accent_rose_danger" />
 </LinearLayout>

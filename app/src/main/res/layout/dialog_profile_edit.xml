@@ -79,7 +79,7 @@
                     android:contentDescription="Avatar"
                     android:scaleType="centerCrop"
                     android:src="@drawable/ic_default_profile"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
             </FrameLayout>
 
             <LinearLayout
@@ -97,7 +97,7 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
                     android:text="Change Avatar"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:includeFontPadding="false"
@@ -300,7 +300,7 @@
                 android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
                 android:text="Save Changes"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 app:backgroundTint="@color/primary"
                 app:cornerRadius="10dp"
                 android:insetTop="0dp"

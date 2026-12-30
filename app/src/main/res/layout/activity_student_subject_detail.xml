@@ -417,7 +417,7 @@
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
                         android:text="Tasks &amp; Assessments"
-                        android:textColor="#F8FAFC"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -428,9 +428,9 @@
                         android:layout_height="34dp"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
-                        android:backgroundTint="#38BDF8"
+                        android:backgroundTint="@color/accent_cyan_primary"
                         android:text="+ ADD TASK / EXAM"
-                        android:textColor="#0A0B0E"
+                        android:textColor="@color/on_primary"
                         android:textSize="10.5sp"
                         android:textStyle="bold"
                         app:cornerRadius="17dp"

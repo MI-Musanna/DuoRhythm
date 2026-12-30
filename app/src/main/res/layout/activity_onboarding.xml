@@ -76,7 +76,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginBottom="12dp"
-            android:background="#181C26" />
+            android:background="@color/header_divider_subtle" />
 
         <!-- Page Indicator Dots -->
         <LinearLayout
@@ -175,7 +175,7 @@
                 android:minWidth="0dp"
                 android:text="Get Started"
     android:textAllCaps="false"
-                android:textColor="#0A0B0E"
+                android:textColor="@color/on_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/primary"
@@ -229,7 +229,7 @@
                 android:id="@+id/btnCompleteOnboarding"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:textAllCaps="false"

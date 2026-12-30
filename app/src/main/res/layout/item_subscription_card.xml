@@ -35,7 +35,7 @@
                     android:layout_height="18dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_refresh_cw"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
             </FrameLayout>
 
             <!-- Middle: Title & Metadata Subtitle -->
@@ -53,7 +53,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="ChatGPT Plus"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -79,7 +79,7 @@
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
                 android:text="৳1050/mo"
-                android:textColor="#38BDF8"
+                android:textColor="@color/accent_cyan_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -106,7 +106,7 @@
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:text="Upcoming"
-                android:textColor="#CBD5E1"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:includeFontPadding="false"
@@ -133,10 +133,10 @@
                 android:paddingVertical="0dp"
                 android:text="Mark Paid"
     android:textAllCaps="false"
-                android:textColor="#0F172A"
+                android:textColor="@color/on_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#38BDF8"
+                app:backgroundTint="@color/accent_cyan_primary"
                 app:cornerRadius="19dp"
                 app:strokeWidth="0dp"
                 android:ellipsize="end"
@@ -165,7 +165,7 @@
                 android:padding="8dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_delete"
-                app:tint="#F87171" />
+                app:tint="@color/accent_rose_danger" />
         </LinearLayout>
 
     </LinearLayout>

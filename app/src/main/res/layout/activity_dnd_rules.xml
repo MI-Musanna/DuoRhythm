@@ -10,7 +10,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#0A1322"
+        android:background="@color/bg_root_obsidian"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">
@@ -68,7 +68,7 @@
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:src="@drawable/ic_notification"
-                        app:tint="#38BDF8" />
+                        app:tint="@color/accent_cyan_primary" />
 
                     <TextView
                         android:layout_width="0dp"

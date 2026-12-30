@@ -33,7 +33,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Recurring Subscriptions"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
@@ -57,10 +57,10 @@
                 android:paddingHorizontal="14dp"
                 android:text="+ Add"
     android:textAllCaps="false"
-                android:textColor="#0F172A"
+                android:textColor="@color/on_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#38BDF8"
+                app:backgroundTint="@color/accent_cyan_primary"
                 app:cornerRadius="14dp"
                 android:maxLines="1"
                 android:ellipsize="end"

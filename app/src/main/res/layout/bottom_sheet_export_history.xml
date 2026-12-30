@@ -29,7 +29,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Exported Schedules Directory"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary_white"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Stored in Pictures/DuoRhythm"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -51,7 +51,7 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:text="SELECT"
-            android:textColor="#38BDF8"
+            android:textColor="@color/accent_cyan_primary"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:textAllCaps="false"
@@ -77,7 +77,7 @@
             android:contentDescription="Close Selection"
             android:padding="6dp"
             android:src="@drawable/ic_close"
-            app:tint="#94A3B8" />
+            app:tint="@color/text_secondary_slate" />
 
         <TextView
             android:id="@+id/tvSelectedCount"
@@ -86,7 +86,7 @@
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:text="0 Selected"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary_white"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -96,7 +96,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="Select All"
-            android:textColor="#38BDF8"
+            android:textColor="@color/accent_cyan_primary"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:textAllCaps="false"
@@ -115,9 +115,9 @@
             android:layout_width="0dp"
             android:layout_height="36dp"
             android:layout_marginStart="8dp"
-            android:backgroundTint="#EF4444"
+            android:backgroundTint="@color/accent_rose_danger"
             android:text="Delete"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/white"
             android:textStyle="bold"
             android:insetTop="0dp"
             android:insetBottom="0dp"

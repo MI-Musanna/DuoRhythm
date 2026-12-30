@@ -41,7 +41,7 @@
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_calendar"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
             </FrameLayout>
 
             <LinearLayout
@@ -122,7 +122,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_schedule"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -163,11 +163,11 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="0dp"
                     android:text="+ Holiday / Day Off"
-                    android:textColor="#F59E0B"
+                    android:textColor="@color/accent_amber_exam"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:cornerRadius="16dp"
-                    app:strokeColor="#F59E0B"
+                    app:strokeColor="@color/accent_amber_exam"
                     app:strokeWidth="1dp"
                     android:textAllCaps="false"
                     android:maxLines="1"

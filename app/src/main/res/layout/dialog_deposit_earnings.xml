@@ -11,7 +11,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Deposit Order Earnings 💰"
-        android:textColor="#F8FAFC"
+        android:textColor="@color/text_primary_white"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -21,7 +21,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="Print Practical • Client: Nayem"
-        android:textColor="#94A3B8"
+        android:textColor="@color/text_secondary_slate"
         android:textSize="12sp" />
 
     <TextView
@@ -32,7 +32,7 @@
         android:fontFeatureSettings="tnum"
         android:letterSpacing="-0.03"
         android:text="+ ৳30.00"
-        android:textColor="#10B981"
+        android:textColor="@color/accent_emerald_work"
         android:textSize="26sp"
         android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:text="SELECT DESTINATION WALLET BUCKET:"
-        android:textColor="#38BDF8"
+        android:textColor="@color/accent_cyan_primary"
         android:textSize="11sp"
         android:textStyle="bold" />
 
@@ -60,7 +60,7 @@
         android:layout_height="40dp"
         android:layout_marginTop="8dp"
         android:text="Done (No Deposit)"
-        android:textColor="#64748B"
+        android:textColor="@color/text_tertiary_muted"
         android:textSize="11.5sp"
         android:insetTop="0dp"
         android:insetBottom="0dp"

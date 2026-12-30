@@ -205,7 +205,7 @@
                     android:layout_weight="1"
                     android:max="100"
                     android:progress="0"
-                    android:progressTint="#8B5CF6" />
+                    android:progressTint="@color/accent_purple_badge" />
 
                 <TextView
                     android:id="@+id/tvSubjectProgress"
@@ -213,7 +213,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     tools:text="0% Progress"
-                    android:textColor="#8B5CF6"
+                    android:textColor="@color/accent_purple_badge"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -239,7 +239,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Open Section ➜"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/accent_cyan_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>

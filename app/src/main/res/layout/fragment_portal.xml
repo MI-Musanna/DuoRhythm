@@ -13,7 +13,7 @@
     android:fillViewport="true"
     android:clipToPadding="false"
     android:paddingBottom="92dp"
-    android:background="#0A0B0E">
+    android:background="@color/surface_dock">
 
     <LinearLayout
         android:id="@+id/rootLayout"
@@ -51,11 +51,11 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
                     android:text="Student"
-                    android:textColor="@color/white"
+                    android:textColor="@color/on_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    app:backgroundTint="#0284C7"
-                    app:strokeColor="#38BDF8"
+                    app:backgroundTint="@color/accent_cyan_primary"
+                    app:strokeColor="@color/accent_cyan_primary"
                     app:strokeWidth="1dp"
                     app:cornerRadius="16dp"
                     android:textAllCaps="false"
@@ -123,11 +123,11 @@
                         app:icon="@drawable/ic_school"
                         app:iconSize="16dp"
                         app:iconGravity="textStart"
-                        app:iconTint="@color/white"
-                        android:textColor="@color/white"
+                        app:iconTint="@color/on_primary"
+                        android:textColor="@color/on_primary"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        app:backgroundTint="#0284C7"
+                        app:backgroundTint="@color/accent_cyan_primary"
                         app:strokeWidth="0dp"
                         app:cornerRadius="16dp"
                         android:textAllCaps="false"
@@ -150,8 +150,8 @@
                         app:icon="@drawable/ic_quiz"
                         app:iconSize="16dp"
                         app:iconGravity="textStart"
-                        app:iconTint="#64748B"
-                        android:textColor="#64748B"
+                        app:iconTint="@color/text_tertiary_muted"
+                        android:textColor="@color/text_tertiary_muted"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         app:backgroundTint="@android:color/transparent"
@@ -177,8 +177,8 @@
                         app:icon="@drawable/ic_contacts"
                         app:iconSize="16dp"
                         app:iconGravity="textStart"
-                        app:iconTint="#64748B"
-                        android:textColor="#64748B"
+                        app:iconTint="@color/text_tertiary_muted"
+                        android:textColor="@color/text_tertiary_muted"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         app:backgroundTint="@android:color/transparent"
@@ -288,9 +288,9 @@
                         android:layout_height="36dp"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
-                        android:backgroundTint="#38BDF8"
+                        android:backgroundTint="@color/accent_cyan_primary"
                         android:text="+ ADD COURSE"
-                        android:textColor="#0A0B0E"
+                        android:textColor="@color/on_primary"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         app:cornerRadius="18dp"
@@ -349,7 +349,7 @@
                                     android:layout_height="18dp"
                                     android:layout_gravity="center"
                                     android:src="@drawable/ic_school"
-                                    app:tint="#38BDF8" />
+                                    app:tint="@color/accent_cyan_primary" />
                             </FrameLayout>
 
                             <TextView
@@ -358,7 +358,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:text="0 Courses"
-                                android:textColor="#38BDF8"
+                                android:textColor="@color/accent_cyan_primary"
                                 android:textSize="17sp"
                                 android:textStyle="bold" />
 
@@ -391,7 +391,7 @@
                                     android:layout_height="18dp"
                                     android:layout_gravity="center"
                                     android:src="@drawable/ic_quiz"
-                                    app:tint="#FBBF24" />
+                                    app:tint="@color/accent_amber_exam" />
                             </FrameLayout>
 
                             <TextView
@@ -402,7 +402,7 @@
                                 android:fontFeatureSettings="tnum"
                                 android:letterSpacing="-0.03"
                                 android:text="0 Items"
-                                android:textColor="#FBBF24"
+                                android:textColor="@color/accent_amber_exam"
                                 android:textSize="17sp"
                                 android:textStyle="bold" />
 
@@ -488,7 +488,7 @@
                                 android:layout_height="18dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_analytics"
-                                app:tint="#34D399" />
+                                app:tint="@color/accent_emerald_work" />
                         </FrameLayout>
 
                         <TextView
@@ -497,7 +497,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:text="0% Target"
-                            android:textColor="#34D399"
+                            android:textColor="@color/accent_emerald_work"
                             android:textSize="17sp"
                             android:textStyle="bold" />
 
@@ -528,7 +528,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Enrolled Courses"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -537,7 +537,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="7 Courses"
-                    android:textColor="#94A3B8"
+                    android:textColor="@color/text_secondary_slate"
                     android:textSize="13sp"
                     android:layout_marginEnd="8dp" />
 
@@ -546,7 +546,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_down"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
@@ -600,7 +600,7 @@
                         android:ellipsize="end"
                         android:maxLines="2"
                         android:text="Exams &amp; Assessments Hub"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/text_primary_white"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -612,7 +612,7 @@
                         android:background="@drawable/bg_widget_pill_badge"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="3dp"
-                        android:textColor="#38BDF8"
+                        android:textColor="@color/accent_cyan_primary"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:includeFontPadding="false"
@@ -628,7 +628,7 @@
                         android:layout_height="36dp"
                         android:paddingHorizontal="6dp"
                         android:text="+ SCHEDULE"
-                        android:textColor="#38BDF8"
+                        android:textColor="@color/accent_cyan_primary"
                         android:textSize="11sp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -645,7 +645,8 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="Export"
                         android:padding="6dp"
-                        android:src="@drawable/ic_export" />
+                        android:src="@drawable/ic_export"
+                        app:tint="@color/text_primary_white" />
                 </LinearLayout>
 
                 <!-- Assessment Search Bar -->
@@ -665,7 +666,7 @@
                         android:layout_width="18dp"
                         android:layout_height="18dp"
                         android:src="@drawable/ic_search"
-                        app:tint="#94A3B8" />
+                        app:tint="@color/text_secondary_slate" />
 
                     <EditText
                         android:id="@+id/etExamSearch"
@@ -678,8 +679,8 @@
                         android:inputType="text"
                         android:maxLines="1"
                         android:paddingHorizontal="10dp"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#64748B"
+                        android:textColor="@color/text_primary_white"
+                        android:textColorHint="@color/text_tertiary_muted"
                         android:textSize="13sp" />
 
                     <ImageView
@@ -688,7 +689,7 @@
                         android:layout_height="18dp"
                         android:src="@drawable/ic_close"
                         android:visibility="gone"
-                        app:tint="#94A3B8" />
+                        app:tint="@color/text_secondary_slate" />
                 </LinearLayout>
 
                 <!-- Filter Chips -->
@@ -836,10 +837,10 @@
     android:insetBottom="0dp"
                         android:paddingHorizontal="12dp"
                         android:text="+ Contact"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="11sp"
                         android:textStyle="bold"
-                        app:backgroundTint="#0284C7"
+                        app:backgroundTint="@color/accent_cyan_primary"
                         app:cornerRadius="12dp"
                         android:textAllCaps="false"
                         android:maxLines="1"
@@ -888,10 +889,10 @@
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="0dp"
                             android:text="Contacts"
-                            android:textColor="@color/white"
+                            android:textColor="@color/on_primary"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            app:backgroundTint="#0284C7"
+                            app:backgroundTint="@color/accent_cyan_primary"
                             app:strokeWidth="0dp"
                             app:cornerRadius="16dp"
                             android:textAllCaps="false"
@@ -914,7 +915,7 @@
                             android:paddingHorizontal="14dp"
                             android:paddingVertical="0dp"
                             android:text="Group Links"
-                            android:textColor="#64748B"
+                            android:textColor="@color/text_tertiary_muted"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             app:backgroundTint="@android:color/transparent"
@@ -991,7 +992,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="2 In Progress"
-                    android:textColor="#10B981"
+                    android:textColor="@color/accent_emerald_work"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -1035,9 +1036,9 @@
                     android:layout_height="36dp"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
-                    android:backgroundTint="#10B981"
+                    android:backgroundTint="@color/accent_emerald_work"
                     android:text="+ NEW ORDER"
-                    android:textColor="#0A0B0E"
+                    android:textColor="@color/on_primary"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:cornerRadius="18dp"
@@ -1090,7 +1091,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:text="+ CONTACT"
-                    android:textColor="#10B981"
+                    android:textColor="@color/accent_emerald_work"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:insetTop="0dp"

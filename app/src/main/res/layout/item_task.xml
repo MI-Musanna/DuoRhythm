@@ -89,7 +89,7 @@
                 android:layout_weight="1"
                 android:max="100"
                 android:progress="65"
-                android:progressTint="#8B5CF6" />
+                android:progressTint="@color/accent_purple_badge" />
 
             <TextView
                 android:id="@+id/tvGoalProgressPercent"
@@ -97,7 +97,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="65%"
-                android:textColor="#8B5CF6"
+                android:textColor="@color/accent_purple_badge"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>

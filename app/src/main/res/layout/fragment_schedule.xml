@@ -9,7 +9,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A0B0E"
+    android:background="@color/surface_dock"
     android:orientation="vertical">
 
     <!-- Header Action Bar -->
@@ -63,7 +63,7 @@
                 android:backgroundTint="@color/accent_cyan_primary"
                 android:paddingHorizontal="12dp"
                 android:text="+ ADD"
-                android:textColor="#0A0B0E"
+                android:textColor="@color/on_primary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 app:cornerRadius="18dp"
@@ -130,11 +130,11 @@
     android:insetBottom="0dp"
             android:paddingHorizontal="10dp"
             android:text="Skip Day"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary_slate"
             android:textSize="10.5sp"
             android:textStyle="bold"
             app:cornerRadius="12dp"
-            app:strokeColor="#2B303E"
+            app:strokeColor="@color/border_glass_stroke"
             android:textAllCaps="false"
             android:maxLines="1"
             android:ellipsize="end"
@@ -157,7 +157,7 @@
         app:cardBackgroundColor="#171C28"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="#F59E0B"
+        app:strokeColor="@color/accent_amber_exam"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -178,7 +178,7 @@
                     android:id="@+id/tvExamOverrideBannerTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#FBBF24"
+                    android:textColor="@color/accent_amber_exam"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
                     tools:text="Midterm / Final Day" />
@@ -188,7 +188,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:textColor="#CBD5E1"
+                    android:textColor="@color/text_secondary_slate"
                     android:textSize="11sp"
                     tools:text="Regular class alarms paused for this date" />
             </LinearLayout>
@@ -203,11 +203,11 @@
     android:insetBottom="0dp"
                 android:paddingHorizontal="10dp"
                 android:text="Exam Week"
-                android:textColor="#FBBF24"
+                android:textColor="@color/accent_amber_exam"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 app:cornerRadius="10dp"
-                app:strokeColor="#F59E0B"
+                app:strokeColor="@color/accent_amber_exam"
                 android:textAllCaps="false"
                 android:maxLines="1"
                 android:ellipsize="end"

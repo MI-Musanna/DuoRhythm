@@ -101,8 +101,8 @@
                     android:contentDescription="Focus Suite"
                     android:padding="8dp"
                     android:src="@drawable/ic_toolbox"
-                    android:tint="#38BDF8"
-                    app:tint="#38BDF8" />
+                    android:tint="@color/accent_cyan_primary"
+                    app:tint="@color/accent_cyan_primary" />
 
                 <!-- Profile Switcher Action Icon -->
                 <ImageButton

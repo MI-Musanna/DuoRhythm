@@ -39,7 +39,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Bucket Analytics"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
@@ -49,7 +49,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Obsidian Financial Intelligence"
-                    android:textColor="#94A3B8"
+                    android:textColor="@color/text_secondary_slate"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -60,7 +60,7 @@
                 android:background="@drawable/bg_glass_squircle_action"
                 android:contentDescription="Close"
                 android:src="@drawable/ic_close"
-                app:tint="@color/white" />
+                app:tint="@color/text_primary_white" />
         </LinearLayout>
 
         <!-- 2. Timeframe Selector (Segmented Chips: Daily | Weekly | Monthly | Yearly) -->
@@ -142,7 +142,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="▲ Income"
-                        android:textColor="#10B981"
+                        android:textColor="@color/accent_emerald_work"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -174,7 +174,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="▼ Expense"
-                        android:textColor="#EF4444"
+                        android:textColor="@color/accent_rose_danger"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -206,7 +206,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="◆ Net Flow"
-                        android:textColor="#38BDF8"
+                        android:textColor="@color/accent_cyan_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -240,10 +240,10 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
                 android:text="📊 Cashflow Trend"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#0284C7"
+                app:backgroundTint="@color/accent_cyan_primary"
                 app:cornerRadius="12dp"
                 android:textAllCaps="false"
                 android:maxLines="1"
@@ -260,7 +260,7 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
                 android:text="🥧 Category Distribution"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
@@ -321,7 +321,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="No transactions in this period"
-                        android:textColor="#64748B"
+                        android:textColor="@color/text_tertiary_muted"
                         android:textSize="13sp" />
                 </LinearLayout>
             </FrameLayout>
@@ -340,7 +340,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Category Breakdown"
-                android:textColor="@color/white"
+                android:textColor="@color/text_primary_white"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -349,7 +349,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="0 Categories"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -369,7 +369,7 @@
             android:layout_marginTop="14dp"
             android:gravity="center"
             android:text="No category data recorded for this period."
-            android:textColor="#64748B"
+            android:textColor="@color/text_tertiary_muted"
             android:textSize="12sp"
             android:visibility="gone" />
 

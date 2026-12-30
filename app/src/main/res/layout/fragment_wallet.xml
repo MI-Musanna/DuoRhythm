@@ -13,7 +13,7 @@
     android:fillViewport="true"
     android:clipToPadding="false"
     android:paddingBottom="92dp"
-    android:background="#0A0B0E">
+    android:background="@color/surface_dock">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -67,7 +67,7 @@
                 android:contentDescription="Manage Transaction Categories"
                 android:tooltipText="Manage Transaction Categories"
                 android:src="@drawable/ic_category"
-                app:tint="#38BDF8" />
+                app:tint="@color/accent_cyan_primary" />
 
             <!-- Quick Converter Tool -->
             <ImageButton
@@ -78,7 +78,7 @@
                 android:background="@drawable/bg_header_action_button"
                 android:contentDescription="Live Currency Converter"
                 android:src="@drawable/ic_calculate"
-                app:tint="#38BDF8" />
+                app:tint="@color/accent_cyan_primary" />
 
             <!-- Currency Badge Pill -->
             <TextView
@@ -110,12 +110,12 @@
     android:insetBottom="0dp"
                 android:paddingHorizontal="12dp"
                 android:text="BDT (৳) ▾"
-                android:textColor="#CBD5E1"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#1E222D"
+                app:backgroundTint="@color/surface_card_elevated"
                 app:cornerRadius="18dp"
-                app:strokeColor="#2B303E"
+                app:strokeColor="@color/border_glass_stroke"
                 app:strokeWidth="1dp"
                 android:textAllCaps="false"
                 android:maxLines="1"
@@ -184,8 +184,8 @@
                     android:text="Unlock Wallet"
                     app:icon="@drawable/ic_lock"
                     app:iconSize="16dp"
-                    app:iconTint="@color/white"
-                    android:textColor="@color/white"
+                    app:iconTint="@color/on_primary"
+                    android:textColor="@color/on_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     app:backgroundTint="@color/primary"
@@ -236,7 +236,7 @@
                             android:layout_height="34dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_wallet"
-                            app:tint="#38BDF8" />
+                            app:tint="@color/accent_cyan_primary" />
                     </FrameLayout>
 
                     <TextView
@@ -266,11 +266,11 @@
                         android:layout_marginTop="24dp"
                         android:paddingHorizontal="24dp"
                         android:text="＋ Set Up First Account"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:visibility="gone"
-                        app:backgroundTint="#0284C7"
+                        app:backgroundTint="@color/accent_cyan_primary"
                         app:cornerRadius="16dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -321,7 +321,7 @@
                             android:layout_weight="1"
                             android:letterSpacing="0.04"
                             android:text="TOTAL NET WORTH"
-                            android:textColor="#94A3B8"
+                            android:textColor="@color/text_secondary_slate"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -332,7 +332,7 @@
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="Wallet Options"
                             android:src="@drawable/ic_more_vert"
-                            app:tint="#94A3B8" />
+                            app:tint="@color/text_secondary_slate" />
                     </LinearLayout>
 
                     <!-- Grand Total Amount (28sp bold primary) -->
@@ -378,7 +378,7 @@
                                 android:layout_height="10dp"
                                 android:layout_marginEnd="4dp"
                                 android:src="@drawable/ic_shield_check"
-                                app:tint="#0284C7" />
+                                app:tint="@color/accent_cyan_primary" />
 
                             <TextView
                                 android:id="@+id/tvAccountsSummary"
@@ -423,10 +423,10 @@
     android:insetBottom="0dp"
                             android:paddingHorizontal="6dp"
                             android:text="＋ Record"
-                            android:textColor="@color/white"
+                            android:textColor="@color/on_primary"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            app:backgroundTint="#0284C7"
+                            app:backgroundTint="@color/accent_cyan_primary"
                             app:cornerRadius="10dp"
                             android:textAllCaps="false"
                             android:maxLines="1"
@@ -445,11 +445,11 @@
     android:insetBottom="0dp"
                             android:paddingHorizontal="6dp"
                             android:text="⇄ Transfer"
-                            android:textColor="#CBD5E1"
+                            android:textColor="@color/text_secondary_slate"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             app:backgroundTint="#141C30"
-                            app:strokeColor="#283A63"
+                            app:strokeColor="@color/border_glass_stroke"
                             app:strokeWidth="1.5dp"
                             app:cornerRadius="14dp"
                             android:textAllCaps="false"
@@ -469,11 +469,11 @@
     android:insetBottom="0dp"
                             android:paddingHorizontal="6dp"
                             android:text="⚖ Dues / Debts"
-                            android:textColor="#CBD5E1"
+                            android:textColor="@color/text_secondary_slate"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             app:backgroundTint="#141C30"
-                            app:strokeColor="#283A63"
+                            app:strokeColor="@color/border_glass_stroke"
                             app:strokeWidth="1.5dp"
                             app:cornerRadius="14dp"
                             android:textAllCaps="false"
@@ -521,7 +521,7 @@
                                 android:layout_height="wrap_content"
                                 android:letterSpacing="0.04"
                                 android:text="MONTHLY CASH FLOW"
-                                android:textColor="#94A3B8"
+                                android:textColor="@color/text_secondary_slate"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
 
@@ -551,7 +551,7 @@
                                 android:paddingHorizontal="8dp"
                                 android:paddingVertical="3dp"
                                 android:text="＋ In: ৳0"
-                                android:textColor="#10B981"
+                                android:textColor="@color/accent_emerald_work"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold"
                                 android:includeFontPadding="false"
@@ -569,7 +569,7 @@
                                 android:paddingHorizontal="8dp"
                                 android:paddingVertical="3dp"
                                 android:text="－ Out: ৳0"
-                                android:textColor="#EF4444"
+                                android:textColor="@color/accent_rose_danger"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold"
                                 android:includeFontPadding="false"
@@ -611,7 +611,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Balanced"
-                            android:textColor="#38BDF8"
+                            android:textColor="@color/accent_cyan_primary"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -672,7 +672,7 @@
     android:insetBottom="0dp"
                     android:paddingHorizontal="10dp"
                     android:text="+ ADD"
-                    android:textColor="#38BDF8"
+                    android:textColor="@color/accent_cyan_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:textAllCaps="false"
@@ -733,7 +733,7 @@
                             android:layout_height="16dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_sync"
-                            app:tint="#34D399" />
+                            app:tint="@color/accent_emerald_work" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -757,7 +757,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
                             android:text="They Owe: ৳0.00 • You Owe: ৳0.00"
-                            android:textColor="#34D399"
+                            android:textColor="@color/accent_emerald_work"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -822,7 +822,7 @@
                             android:layout_height="16dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_subscription"
-                            app:tint="#38BDF8" />
+                            app:tint="@color/accent_cyan_primary" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -846,7 +846,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
                             android:text="Active Subscriptions: ৳0.00/mo"
-                            android:textColor="#38BDF8"
+                            android:textColor="@color/accent_cyan_primary"
                             android:textSize="11sp" />
                     </LinearLayout>
 

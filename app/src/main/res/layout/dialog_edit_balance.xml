@@ -26,7 +26,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="6dp"
         android:text="Enter New Balance (৳ - BDT)"
-        android:textColor="#94A3B8"
+        android:textColor="@color/text_secondary_slate"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -35,7 +35,7 @@
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:boxStrokeColor="#0284C7"
+        app:boxStrokeColor="@color/accent_cyan_primary"
         app:boxStrokeWidth="1.5dp"
         app:boxCornerRadiusTopStart="12dp"
         app:boxCornerRadiusTopEnd="12dp"

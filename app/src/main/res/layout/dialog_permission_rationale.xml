@@ -48,7 +48,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Permission Required"
-                    android:textColor="@color/white"
+                    android:textColor="@color/text_primary_white"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -153,7 +153,7 @@
                 android:paddingHorizontal="12dp"
                 android:text="Allow"
     android:textAllCaps="false"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 android:textSize="13sp"
                 app:cornerRadius="12dp" />
         </LinearLayout>

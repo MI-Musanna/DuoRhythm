@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A0B0E"
+    android:background="@color/surface_dock"
     android:fillViewport="true">
 
     <LinearLayout
@@ -33,7 +33,7 @@
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_calendar"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
             </FrameLayout>
 
             <LinearLayout
@@ -107,7 +107,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_schedule"
-                    app:tint="#38BDF8" />
+                    app:tint="@color/accent_cyan_primary" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -143,14 +143,14 @@
                     android:layout_height="36dp"
                     android:paddingHorizontal="12dp"
                     android:text="Holiday"
-                    android:textColor="#F59E0B"
+                    android:textColor="@color/accent_amber_exam"
                     android:textSize="12sp"
                     app:cornerRadius="10dp"
                     app:icon="@drawable/ic_calendar"
                     app:iconPadding="4dp"
                     app:iconSize="14dp"
-                    app:iconTint="#F59E0B"
-                    app:strokeColor="#F59E0B"
+                    app:iconTint="@color/accent_amber_exam"
+                    app:strokeColor="@color/accent_amber_exam"
                     app:strokeWidth="1dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -182,10 +182,10 @@
                 android:layout_height="38dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:backgroundTint="#059669"
+                android:backgroundTint="@color/accent_emerald_work"
                 android:paddingHorizontal="4dp"
                 android:text="All Present"
-                android:textColor="@android:color/white"
+                android:textColor="@color/on_primary"
                 android:textSize="11sp"
                 app:cornerRadius="10dp"
                 android:insetTop="0dp"
@@ -206,7 +206,7 @@
                 android:backgroundTint="#DC2626"
                 android:paddingHorizontal="4dp"
                 android:text="All Absent"
-                android:textColor="@android:color/white"
+                android:textColor="@color/white"
                 android:textSize="11sp"
                 app:cornerRadius="10dp"
                 android:insetTop="0dp"

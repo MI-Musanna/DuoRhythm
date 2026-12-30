@@ -21,7 +21,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Downloading app update..."
-            android:textColor="#F8FAFC"
+            android:textColor="@color/text_primary_white"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
             android:layout_marginTop="8dp"
             android:fontFeatureSettings="tnum"
             android:text="0% (0.00 MB / 0.00 MB)"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary_slate"
             android:textSize="12.5sp" />
 
         <!-- Live Horizontal Progress Bar -->
@@ -44,7 +44,7 @@
             android:layout_marginTop="14dp"
             android:max="100"
             android:progress="0"
-            android:progressTint="#38BDF8" />
+            android:progressTint="@color/accent_cyan_primary" />
 
         <!-- Action Buttons Row -->
         <LinearLayout
@@ -62,10 +62,10 @@
     android:insetTop="0dp"
     android:insetBottom="0dp"
                 android:text="Cancel"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary_slate"
                 android:textSize="12sp"
                 app:cornerRadius="12dp"
-                app:strokeColor="#2B303E"
+                app:strokeColor="@color/border_glass_stroke"
                 android:textAllCaps="false"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -81,11 +81,11 @@
             android:layout_width="0dp"
                 android:layout_height="42dp"
             android:layout_marginStart="8dp"
-                android:backgroundTint="#38BDF8"
+                android:backgroundTint="@color/accent_cyan_primary"
     android:insetTop="0dp"
     android:insetBottom="0dp"
             android:text="Install Now"
-                android:textColor="#0A0B0E"
+                android:textColor="@color/on_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:visibility="gone"

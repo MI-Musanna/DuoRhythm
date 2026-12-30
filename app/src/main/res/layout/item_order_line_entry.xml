@@ -15,7 +15,7 @@
         android:background="@drawable/bg_pill_dark"
         android:hint="e.g. Color Print"
         android:paddingHorizontal="10dp"
-        android:textColor="#F8FAFC"
+        android:textColor="@color/text_primary_white"
         android:textColorHint="#475569"
         android:textSize="12sp" />
 
@@ -29,7 +29,7 @@
         android:gravity="center"
         android:hint="Qty"
         android:inputType="number"
-        android:textColor="#F8FAFC"
+        android:textColor="@color/text_primary_white"
         android:textColorHint="#475569"
         android:textSize="12sp" />
 
@@ -43,7 +43,7 @@
         android:gravity="center"
         android:hint="Rate (৳)"
         android:inputType="numberDecimal"
-        android:textColor="#10B981"
+        android:textColor="@color/accent_emerald_work"
         android:textColorHint="#475569"
         android:textSize="12sp" />
 
@@ -56,5 +56,5 @@
         android:contentDescription="Remove"
         android:padding="6dp"
         android:src="@drawable/ic_close"
-        app:tint="#EF4444" />
+        app:tint="@color/accent_rose_danger" />
 </LinearLayout>

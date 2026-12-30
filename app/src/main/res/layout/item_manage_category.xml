@@ -15,7 +15,7 @@
         android:background="@drawable/bg_category_icon_circle"
         android:padding="8dp"
         android:src="@drawable/ic_tasks"
-        app:tint="@color/white" />
+        app:tint="@color/text_primary_white" />
 
     <!-- Name and Type -->
     <LinearLayout
@@ -65,6 +65,6 @@
         android:contentDescription="Delete Category"
         android:padding="8dp"
         android:src="@drawable/ic_delete"
-        app:tint="#EF4444" />
+        app:tint="@color/accent_rose_danger" />
 
 </LinearLayout>
