@@ -54,12 +54,12 @@
             app:tint="@color/accent_amber_exam" />
     </RelativeLayout>
 
-    <!-- theme-ignore: Dark-OLED PNG export preview frame -->
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardExamsPreview"
         android:layout_width="match_parent"
         android:layout_height="160dp"
         android:layout_marginTop="16dp"
-        app:cardBackgroundColor="#0B1120"
+        app:cardBackgroundColor="@color/surface_card_elevated"
         app:cardCornerRadius="14dp"
         app:strokeColor="@color/border_glass_stroke"
         app:strokeWidth="1dp">

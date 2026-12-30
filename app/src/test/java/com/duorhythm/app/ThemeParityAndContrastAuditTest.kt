@@ -449,4 +449,70 @@ class ThemeParityAndContrastAuditTest {
             assertPairContrast("Workspace Profiles ACTIVE badge", badgeActive.currentTextColor, resolveSolidColor(badgeActive.background, rootSurface))
         }
     }
+
+    @Test
+    fun theme11_v2019ExportsBrandBadgesBackupButtonsAndNoTestNotifButton() {
+        // 1. Export palette adapts cleanly between Light and Dark
+        val lightPal = com.duorhythm.app.util.ScheduleExportHelper.resolveExportPalette(isNight = false)
+        assertTrue("Light export canvas luminance must be > 0.85", relativeLuminance(lightPal.canvasBg) > 0.85)
+        assertTrue("Light export primary text contrast >= 4.5", contrastRatio(lightPal.primaryText, lightPal.cardBg) >= 4.5)
+        assertTrue("Light export secondary text contrast >= 4.5", contrastRatio(lightPal.secondaryText, lightPal.cardBg) >= 4.5)
+        assertTrue("Light export timetable accent contrast >= 4.5", contrastRatio(lightPal.timetableAccent, lightPal.canvasBg) >= 4.5)
+        assertTrue("Light export exams accent contrast >= 4.5", contrastRatio(lightPal.examsAccent, lightPal.canvasBg) >= 4.5)
+
+        val darkPal = com.duorhythm.app.util.ScheduleExportHelper.resolveExportPalette(isNight = true)
+        assertTrue("Dark export canvas luminance must be < 0.05", relativeLuminance(darkPal.canvasBg) < 0.05)
+        assertTrue("Dark export primary text contrast >= 4.5", contrastRatio(darkPal.primaryText, darkPal.cardBg) >= 4.5)
+        assertTrue("Dark export secondary text contrast >= 4.5", contrastRatio(darkPal.secondaryText, darkPal.cardBg) >= 4.5)
+
+        // 2. Test Morning Notification button removed from Settings layout XML
+        val layoutDir = listOf(File("src/main/res/layout"), File("app/src/main/res/layout")).first { it.exists() }
+        val settingsXml = File(layoutDir, "activity_settings.xml").readText()
+        assertFalse("btnTestNotificationNow must be removed", settingsXml.contains("btnTestNotificationNow"))
+        assertFalse("Test Morning Notification label must be removed", settingsXml.contains("Test Morning Notification"))
+
+        // 3. Backup/Restore buttons concise, Title Case, single-line, textStart icon gravity
+        val dayCtx = contextForNight(isNight = false)
+        dayCtx.setTheme(R.style.Theme_DuoRhythm)
+        val dayInflater = LayoutInflater.from(dayCtx)
+        val settingsView = dayInflater.inflate(R.layout.activity_settings, null)
+        for (btnId in listOf(R.id.btnCreateBackup, R.id.btnImportBackup)) {
+            val btn = settingsView.findViewById<com.google.android.material.button.MaterialButton>(btnId)
+            val label = btn.text.toString()
+            assertTrue("Button $btnId label '$label' must be <= 14 chars", label.length <= 14)
+            assertTrue("Button $btnId label '$label' must not be ALL-CAPS", label != label.uppercase())
+            assertEquals("Button $btnId maxLines must be 1", 1, btn.maxLines)
+            assertEquals(
+                "Button $btnId iconGravity must be ICON_GRAVITY_TEXT_START",
+                com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START,
+                btn.iconGravity
+            )
+        }
+
+        // 4. Header & About brand logos sit on dark badge (< 0.05 lum) with no washout tint
+        val mainAct = Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity::class.java).create().get()
+        mainAct.setTheme(R.style.Theme_DuoRhythm)
+        val mainRoot = LayoutInflater.from(mainAct).inflate(R.layout.activity_main, null)
+        val headerLogo = mainRoot.findViewById<android.widget.ImageView>(R.id.ivAppLogo)
+        val headerBadgeColor = resolveSolidColor(headerLogo.background, Color.WHITE)
+        assertTrue("Header logo badge must be dark (< 0.05 lum)", relativeLuminance(headerBadgeColor) < 0.05)
+        assertEquals("Header logo must have no washout tint", null, androidx.core.widget.ImageViewCompat.getImageTintList(headerLogo))
+
+        val aboutRoot = LayoutInflater.from(mainAct).inflate(R.layout.dialog_about_duorhythm, null)
+        val aboutLogo = aboutRoot.findViewById<android.widget.ImageView>(R.id.ivAboutLogo)
+        val aboutBadgeColor = resolveSolidColor(aboutLogo.background, Color.WHITE)
+        assertTrue("About logo badge must be dark (< 0.05 lum)", relativeLuminance(aboutBadgeColor) < 0.05)
+        assertEquals("About logo must have no washout tint", null, androidx.core.widget.ImageViewCompat.getImageTintList(aboutLogo))
+
+        // 5. Export preview frames follow theme surface & weekday chip checkedIconTint matches on_primary
+        val schedSheet = dayInflater.inflate(R.layout.bottom_sheet_export_schedule, null)
+        val schedPreview = schedSheet.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardSchedulePreview)
+        assertEquals(ContextCompat.getColor(dayCtx, R.color.surface_card_elevated), schedPreview.cardBackgroundColor.defaultColor)
+        val chipSun = schedSheet.findViewById<com.google.android.material.chip.Chip>(R.id.chipSun)
+        assertEquals(ContextCompat.getColor(dayCtx, R.color.on_primary), chipSun.checkedIconTint?.defaultColor)
+
+        val examSheet = dayInflater.inflate(R.layout.bottom_sheet_export_assessments, null)
+        val examPreview = examSheet.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardExamsPreview)
+        assertEquals(ContextCompat.getColor(dayCtx, R.color.surface_card_elevated), examPreview.cardBackgroundColor.defaultColor)
+    }
 }

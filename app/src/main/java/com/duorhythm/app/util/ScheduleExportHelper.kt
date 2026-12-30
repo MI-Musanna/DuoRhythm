@@ -18,12 +18,47 @@ import androidx.core.content.FileProvider
 import com.duorhythm.app.data.model.AssessmentEntity
 import com.duorhythm.app.data.model.ClassEntity
 import com.duorhythm.app.data.local.db.DatabaseHelper
+import com.duorhythm.app.data.local.pref.ThemeManager
 import com.duorhythm.app.DuoRhythmApp
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
 
 object ScheduleExportHelper {
+
+    data class ExportPalette(
+        val canvasBg: Int,
+        val cardBg: Int,
+        val cardBorder: Int,
+        val primaryText: Int,
+        val secondaryText: Int,
+        val timetableAccent: Int,
+        val examsAccent: Int
+    )
+
+    fun resolveExportPalette(isNight: Boolean): ExportPalette {
+        return if (isNight) {
+            ExportPalette(
+                canvasBg = Color.parseColor("#0B1120"),
+                cardBg = Color.parseColor("#1E293B"),
+                cardBorder = Color.parseColor("#2B303E"),
+                primaryText = Color.WHITE,
+                secondaryText = Color.parseColor("#94A3B8"),
+                timetableAccent = Color.parseColor("#38BDF8"),
+                examsAccent = Color.parseColor("#F59E0B")
+            )
+        } else {
+            ExportPalette(
+                canvasBg = Color.parseColor("#F8FAFC"),
+                cardBg = Color.WHITE,
+                cardBorder = Color.parseColor("#E2E8F0"),
+                primaryText = Color.parseColor("#0F172A"),
+                secondaryText = Color.parseColor("#475569"),
+                timetableAccent = Color.parseColor("#0369A1"),
+                examsAccent = Color.parseColor("#B45309")
+            )
+        }
+    }
 
     enum class ExportImageFormat(val mimeType: String, val extension: String, val compressFormat: Bitmap.CompressFormat, val quality: Int) {
         PNG("image/png", ".png", Bitmap.CompressFormat.PNG, 100),
@@ -54,7 +89,12 @@ object ScheduleExportHelper {
         return generateWeeklyScheduleBitmap(DuoRhythmApp.instance, weeklyClasses)
     }
 
-    fun generateWeeklyScheduleBitmap(context: Context, weeklyClasses: Map<String, List<ClassEntity>>): Bitmap {
+    fun generateWeeklyScheduleBitmap(
+        context: Context,
+        weeklyClasses: Map<String, List<ClassEntity>>,
+        isNight: Boolean = ThemeManager.isNightActive(context)
+    ): Bitmap {
+        val palette = resolveExportPalette(isNight)
         val width = 1080
         var calculatedHeight = 260
         for ((_, list) in weeklyClasses) {
@@ -66,11 +106,11 @@ object ScheduleExportHelper {
         val bitmap = Bitmap.createBitmap(width, totalHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val bgPaint = Paint().apply { color = Color.parseColor("#0B1120") }
+        val bgPaint = Paint().apply { color = palette.canvasBg }
         canvas.drawRect(0f, 0f, width.toFloat(), totalHeight.toFloat(), bgPaint)
 
         val brandPaint = Paint().apply {
-            color = Color.parseColor("#38BDF8")
+            color = palette.timetableAccent
             textSize = 40f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
@@ -78,30 +118,36 @@ object ScheduleExportHelper {
         canvas.drawText("DUORHYTHM • ACADEMIC TIMETABLE", 60f, 90f, brandPaint)
 
         val subHeaderPaint = Paint().apply {
-            color = Color.parseColor("#94A3B8")
+            color = palette.secondaryText
             textSize = 24f
             isAntiAlias = true
         }
         canvas.drawText("Verified Semester Schedule • Offline Generated Snapshot", 60f, 135f, subHeaderPaint)
 
         val dayHeaderPaint = Paint().apply {
-            color = Color.parseColor("#38BDF8")
+            color = palette.timetableAccent
             textSize = 30f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
         }
         val cardBgPaint = Paint().apply {
-            color = Color.parseColor("#1E293B")
+            color = palette.cardBg
+            isAntiAlias = true
+        }
+        val cardBorderPaint = Paint().apply {
+            color = palette.cardBorder
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
             isAntiAlias = true
         }
         val textMainPaint = Paint().apply {
-            color = Color.WHITE
+            color = palette.primaryText
             textSize = 30f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
         }
         val textDetailsPaint = Paint().apply {
-            color = Color.parseColor("#94A3B8")
+            color = palette.secondaryText
             textSize = 22f
             isAntiAlias = true
         }
@@ -114,12 +160,14 @@ object ScheduleExportHelper {
             if (list.isEmpty()) {
                 val rect = RectF(60f, currentY, (width - 60).toFloat(), currentY + 70f)
                 canvas.drawRoundRect(rect, 14f, 14f, cardBgPaint)
+                canvas.drawRoundRect(rect, 14f, 14f, cardBorderPaint)
                 canvas.drawText("No classes scheduled", 90f, currentY + 45f, textDetailsPaint)
                 currentY += 90f
             } else {
                 for (cls in list) {
                     val rect = RectF(60f, currentY, (width - 60).toFloat(), currentY + 115f)
                     canvas.drawRoundRect(rect, 16f, 16f, cardBgPaint)
+                    canvas.drawRoundRect(rect, 16f, 16f, cardBorderPaint)
                     canvas.drawText(cls.subjectName, 90f, currentY + 48f, textMainPaint)
                     canvas.drawText("${cls.startTime} - ${cls.endTime}  |  Room: ${cls.room}  |  ${cls.teacherName}", 90f, currentY + 92f, textDetailsPaint)
                     currentY += 135f
@@ -130,7 +178,12 @@ object ScheduleExportHelper {
         return bitmap
     }
 
-    fun generateExamsScheduleBitmap(context: Context, exams: List<AssessmentEntity>): Bitmap {
+    fun generateExamsScheduleBitmap(
+        context: Context,
+        exams: List<AssessmentEntity>,
+        isNight: Boolean = ThemeManager.isNightActive(context)
+    ): Bitmap {
+        val palette = resolveExportPalette(isNight)
         val width = 1080
         val baseHeight = 260
         val rowHeight = 155
@@ -139,11 +192,11 @@ object ScheduleExportHelper {
         val bitmap = Bitmap.createBitmap(width, totalHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val bgPaint = Paint().apply { color = Color.parseColor("#0B1120") }
+        val bgPaint = Paint().apply { color = palette.canvasBg }
         canvas.drawRect(0f, 0f, width.toFloat(), totalHeight.toFloat(), bgPaint)
 
         val brandPaint = Paint().apply {
-            color = Color.parseColor("#F59E0B")
+            color = palette.examsAccent
             textSize = 40f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
@@ -151,29 +204,35 @@ object ScheduleExportHelper {
         canvas.drawText("DUORHYTHM • EXAMS & ASSESSMENTS", 60f, 90f, brandPaint)
 
         val subHeaderPaint = Paint().apply {
-            color = Color.parseColor("#94A3B8")
+            color = palette.secondaryText
             textSize = 24f
             isAntiAlias = true
         }
         canvas.drawText("Upcoming Assessments • Total ${exams.size} Items Included", 60f, 135f, subHeaderPaint)
 
         val cardBgPaint = Paint().apply {
-            color = Color.parseColor("#1E293B")
+            color = palette.cardBg
+            isAntiAlias = true
+        }
+        val cardBorderPaint = Paint().apply {
+            color = palette.cardBorder
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
             isAntiAlias = true
         }
         val textMainPaint = Paint().apply {
-            color = Color.WHITE
+            color = palette.primaryText
             textSize = 30f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
         }
         val textDetailsPaint = Paint().apply {
-            color = Color.parseColor("#94A3B8")
+            color = palette.secondaryText
             textSize = 22f
             isAntiAlias = true
         }
         val tagPaint = Paint().apply {
-            color = Color.parseColor("#F59E0B")
+            color = palette.examsAccent
             textSize = 22f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
@@ -186,6 +245,7 @@ object ScheduleExportHelper {
             for (item in exams) {
                 val rect = RectF(60f, currentY, (width - 60).toFloat(), currentY + 130f)
                 canvas.drawRoundRect(rect, 16f, 16f, cardBgPaint)
+                canvas.drawRoundRect(rect, 16f, 16f, cardBorderPaint)
 
                 canvas.drawText(item.title, 90f, currentY + 50f, textMainPaint)
                 canvas.drawText("[${item.category.uppercase()}]", (width - 240).toFloat(), currentY + 50f, tagPaint)
@@ -270,8 +330,10 @@ object ScheduleExportHelper {
         context: Context,
         dayName: String,
         classes: List<ClassEntity>,
-        format: ExportImageFormat = ExportImageFormat.PNG
+        format: ExportImageFormat = ExportImageFormat.PNG,
+        isNight: Boolean = ThemeManager.isNightActive(context)
     ) {
+        val palette = resolveExportPalette(isNight)
         val width = 1080
         val baseHeight = 360
         val rowHeight = 160
@@ -280,11 +342,11 @@ object ScheduleExportHelper {
         val bitmap = Bitmap.createBitmap(width, totalHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val bgPaint = Paint().apply { color = Color.parseColor("#0F172A") }
+        val bgPaint = Paint().apply { color = palette.canvasBg }
         canvas.drawRect(0f, 0f, width.toFloat(), totalHeight.toFloat(), bgPaint)
 
         val headerPaint = Paint().apply {
-            color = Color.parseColor("#38BDF8")
+            color = palette.timetableAccent
             textSize = 42f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
@@ -292,7 +354,7 @@ object ScheduleExportHelper {
         canvas.drawText("DUORHYTHM • DAILY SCHEDULE", 60f, 100f, headerPaint)
 
         val subPaint = Paint().apply {
-            color = Color.parseColor("#94A3B8")
+            color = palette.secondaryText
             textSize = 28f
             typeface = Typeface.DEFAULT
             isAntiAlias = true
@@ -300,17 +362,23 @@ object ScheduleExportHelper {
         canvas.drawText("$dayName Timetable • ${classes.size} Lectures Scheduled", 60f, 150f, subPaint)
 
         val cardBgPaint = Paint().apply {
-            color = Color.parseColor("#1E293B")
+            color = palette.cardBg
+            isAntiAlias = true
+        }
+        val cardBorderPaint = Paint().apply {
+            color = palette.cardBorder
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
             isAntiAlias = true
         }
         val textMainPaint = Paint().apply {
-            color = Color.WHITE
+            color = palette.primaryText
             textSize = 34f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             isAntiAlias = true
         }
         val textDetailsPaint = Paint().apply {
-            color = Color.parseColor("#94A3B8")
+            color = palette.secondaryText
             textSize = 24f
             isAntiAlias = true
         }
@@ -322,6 +390,7 @@ object ScheduleExportHelper {
             for (item in classes) {
                 val rect = RectF(60f, startY, (width - 60).toFloat(), startY + 130f)
                 canvas.drawRoundRect(rect, 20f, 20f, cardBgPaint)
+                canvas.drawRoundRect(rect, 20f, 20f, cardBorderPaint)
 
                 canvas.drawText(item.subjectName, 90f, startY + 55f, textMainPaint)
                 canvas.drawText("${item.startTime} - ${item.endTime}  |  Room: ${item.room}  |  ${item.teacherName}", 90f, startY + 100f, textDetailsPaint)

@@ -1269,18 +1269,7 @@ class SettingsActivity : AppCompatActivity() {
             binding.switchWalletBiometric.toggle()
         }
 
-        binding.btnTestNotificationNow.setOnClickListener {
-            com.duorhythm.app.util.NotificationHelper.showUnifiedDailyBriefing(this, isEveningReview = false, isManualTest = true)
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Morning Briefing Fired! Pull down notification shade.")
-        }
-        binding.btnTestNotificationNow.setOnLongClickListener {
-            com.duorhythm.app.util.NotificationHelper.showUnifiedDailyBriefing(this, isEveningReview = true, isManualTest = true)
-            com.duorhythm.app.ui.custom.DuoAlertBanner.show(this, "Evening Review (Tomorrow's Preview) Fired!")
-            true
-        }
-
         AnimationUtils.attachTactileFeedback(
-            binding.btnTestNotificationNow,
             binding.btnCreateBackup,
             binding.btnImportBackup,
             binding.btnResetAppData,

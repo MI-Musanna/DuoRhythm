@@ -29,10 +29,11 @@
             android:orientation="horizontal">
 
             <ImageView
+                android:id="@+id/ivAboutLogo"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_logo_badge"
-                android:padding="8dp"
+                android:background="@drawable/bg_brand_logo_squircle_dark"
+                android:padding="6dp"
                 android:src="@drawable/ic_app_logo"
                 android:contentDescription="@string/app_name" />
 

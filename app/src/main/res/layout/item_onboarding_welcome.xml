@@ -22,7 +22,7 @@
         <FrameLayout
             android:layout_width="120dp"
             android:layout_height="120dp"
-            android:background="@drawable/bg_logo_badge">
+            android:background="@drawable/bg_brand_logo_squircle_dark">
 
             <ImageView
                 android:layout_width="72dp"
