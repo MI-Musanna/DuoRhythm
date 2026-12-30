@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#3338BDF8">
+    android:color="@color/brand_soft">
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="16dp" />
-            <gradient
-                android:angle="135"
-                android:startColor="#2038BDF8"
-                android:centerColor="#151E33"
-                android:endColor="#0F172A" />
+            <solid android:color="@color/surface_card_elevated" />
             <stroke
                 android:width="1.5dp"
-                android:color="#8038BDF8" />
+                android:color="@color/accent_cyan_primary" />
         </shape>
     </item>
 </ripple>

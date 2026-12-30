@@ -1,13 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Liquid Glass & Ambient Glow UI Color Palette (Night / Obsidian Navy) -->
+    <!-- Deep Obsidian Surface Tokens (Dark SSOT matching v2.0.14-beta) -->
+    <color name="bg_root_obsidian">#0A0B0E</color>
+    <color name="surface_card_slate">#14171F</color>
+    <color name="surface_card_elevated">#1E222D</color>
+    <color name="border_glass_stroke">#2B303E</color>
+    <color name="border_glass_subtle">#1A1E29</color>
 
-    <!-- Deep Midnight Obsidian Canvas (#0A0E17) -->
+    <!-- Vibrant Functional Accents -->
+    <color name="accent_cyan_primary">#38BDF8</color>
+    <color name="accent_cyan_glow">#38BDF8</color>
+    <color name="accent_emerald_work">#10B981</color>
+    <color name="accent_amber_exam">#F59E0B</color>
+    <color name="accent_purple_badge">#A855F7</color>
+    <color name="accent_rose_danger">#F43F5E</color>
+
+    <!-- Clean Modern Typography -->
+    <color name="text_primary_white">#F1F5F9</color>
+    <color name="text_secondary_slate">#94A3B8</color>
+    <color name="text_tertiary_muted">#94A3B8</color>
+    <color name="text_white_hero">#F1F5F9</color>
+    <color name="text_slate_sub">#94A3B8</color>
+    <color name="text_muted_dim">#94A3B8</color>
+    <color name="border_card_stroke">#2B303E</color>
+
+    <!-- Global Deep Obsidian Mapped Surfaces -->
     <color name="background">#0A0B0E</color>
     <color name="background_canvas_alt">#0A0B0E</color>
     <color name="background_card">#14171F</color>
 
-    <!-- Solid High-Contrast Luxury Dark Surfaces (#131B2E) -->
+    <!-- Solid High-Contrast Surfaces -->
     <color name="surface">#14171F</color>
     <color name="surface_card">#14171F</color>
     <color name="surface_card_selected">#1E222D</color>
@@ -15,147 +37,148 @@
     <color name="surface_glass">#14171F</color>
     <color name="surface_dock">#0A0B0E</color>
     <color name="surface_pill">#1E222D</color>
-    <color name="blur_overlay">#4D0A0E17</color>
+    <color name="blur_overlay">#00000000</color>
 
     <!-- Translucent Fills -->
-    <color name="glass_fill_04">#0DFFFFFF</color>
-    <color name="glass_fill_06">#12FFFFFF</color>
-    <color name="glass_fill_08">#17FFFFFF</color>
-    <color name="glass_fill_12">#22FFFFFF</color>
+    <color name="glass_fill_04">#14171F</color>
+    <color name="glass_fill_06">#1E222D</color>
+    <color name="glass_fill_08">#2B303E</color>
+    <color name="glass_fill_12">#2B303E</color>
 
-    <!-- Glass Borders & Inner Highlights -->
-    <color name="glass_border_highlight">#334155</color>
-    <color name="glass_border_shadow">#1E222D</color>
-    <color name="card_stroke">#1E222D</color>
-    <color name="card_stroke_bright">#334155</color>
-    <color name="specular_stroke">#1E222D</color>
-    <color name="squircle_bg">#172033</color>
-    <color name="squircle_stroke">#232F48</color>
-    <color name="glass_rim_light">#1E222D</color>
-    <color name="cyber_glass">#14171F</color>
-    <color name="cyber_glass_border">#1E222D</color>
+    <!-- Borders & Dividers -->
+    <color name="glass_border_highlight">#2B303E</color>
+    <color name="glass_border_shadow">#1A1E29</color>
+    <color name="card_stroke">#2B303E</color>
+    <color name="card_stroke_bright">#2B303E</color>
+    <color name="specular_stroke">#2B303E</color>
+    <color name="squircle_bg">#14171F</color>
+    <color name="squircle_stroke">#2B303E</color>
+    <color name="glass_rim_light">#2B303E</color>
+    <color name="cyber_glass_border">#2B303E</color>
+    <color name="header_divider_subtle">#181C26</color>
 
-    <!-- Water Gradient & Oceanic Glass UI Palette -->
-    <color name="water_cyan_bright">#00F2FE</color>
-    <color name="water_cyan_glow">#4D00F2FE</color>
+    <!-- High-Contrast Accent Colors -->
+    <color name="water_cyan_bright">#38BDF8</color>
+    <color name="water_cyan_glow">#38BDF8</color>
     <color name="water_sky_light">#38BDF8</color>
-    <color name="water_azure">#0284C7</color>
-    <color name="water_ocean_deep">#0072FF</color>
+    <color name="water_azure">#38BDF8</color>
+    <color name="water_ocean_deep">#0369A1</color>
     <color name="water_cobalt">#1D4ED8</color>
-    <color name="water_teal_lagoon">#14B8A6</color>
-    <color name="water_abyss_dark">#081326</color>
-    <color name="water_abyss_deepest">#050B14</color>
-    <color name="water_surface_sheen">#3300F2FE</color>
-    <color name="water_rim_stroke">#3338BDF8</color>
-    <color name="water_shimmer_highlight">#E0F7FA</color>
-    <color name="ocean_start">#0284C7</color>
-    <color name="ocean_end">#2563EB</color>
+    <color name="water_teal_lagoon">#0284C7</color>
+    <color name="water_abyss_dark">#0A0B0E</color>
+    <color name="water_abyss_deepest">#38BDF8</color>
+    <color name="water_surface_sheen">#1A00E5FF</color>
+    <color name="water_rim_stroke">#3300E5FF</color>
+    <color name="water_shimmer_highlight">#38BDF8</color>
+    <color name="ocean_start">#38BDF8</color>
+    <color name="ocean_end">#0369A1</color>
 
-    <!-- Primary Vibrant Gradients -->
+    <!-- Primary Brand -->
     <color name="primary">#38BDF8</color>
-    <color name="primary_variant">#0072FF</color>
-    <color name="on_primary">#050811</color>
+    <color name="primary_variant">#38BDF8</color>
+    <color name="on_primary">#0A0B0E</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 
-    <!-- Secondary Gradients -->
-    <color name="secondary">#D946EF</color>
-    <color name="secondary_variant">#8B5CF6</color>
+    <!-- Secondary Accents -->
+    <color name="secondary">#A855F7</color>
+    <color name="secondary_variant">#7C3AED</color>
     <color name="on_secondary">#FFFFFF</color>
 
-    <!-- Accents & Vibrant Glows -->
+    <!-- Accents & Glows -->
     <color name="neon_cyan">#38BDF8</color>
-    <color name="neon_magenta">#FF2A6D</color>
-    <color name="neon_purple">#8B5CF6</color>
+    <color name="neon_magenta">#F43F5E</color>
+    <color name="neon_purple">#A855F7</color>
     <color name="neon_green">#10B981</color>
     <color name="neon_yellow">#F59E0B</color>
+    <color name="cyber_glass">#14171F</color>
 
-    <!-- Ambient Colored Diffusion Halos -->
-    <color name="glow_ambient_cyan">#660072FF</color>
-    <color name="glow_ambient_purple">#598B5CF6</color>
-    <color name="glow_ambient_pink">#59FF2A6D</color>
-    <color name="glow_ambient_soft_cyan">#3300D2FF</color>
+    <!-- Ambient Colored Halos -->
+    <color name="glow_ambient_cyan">#2600E5FF</color>
+    <color name="glow_ambient_purple">#26A855F7</color>
+    <color name="glow_ambient_pink">#26F43F5E</color>
+    <color name="glow_ambient_soft_cyan">#1A00E5FF</color>
 
-    <!-- Soft Ambient Rim Strokes -->
-    <color name="neon_cyan_stroke">#5900D2FF</color>
-    <color name="neon_magenta_stroke">#59FF2A6D</color>
-    <color name="neon_purple_stroke">#598B5CF6</color>
-    <color name="neon_yellow_stroke">#59F59E0B</color>
-    <color name="neon_green_stroke">#5910B981</color>
+    <!-- Ambient Rim Strokes -->
+    <color name="neon_cyan_stroke">#3300E5FF</color>
+    <color name="neon_magenta_stroke">#33F43F5E</color>
+    <color name="neon_purple_stroke">#33A855F7</color>
+    <color name="neon_yellow_stroke">#33F59E0B</color>
+    <color name="neon_green_stroke">#3310B981</color>
 
-    <!-- Secondary / Outlined Button colors -->
-    <color name="glass_button_bg">#12FFFFFF</color>
-    <color name="glass_button_stroke">#6600D2FF</color>
+    <!-- Outlined Button Colors -->
+    <color name="glass_button_bg">#1E222D</color>
+    <color name="glass_button_stroke">#2B303E</color>
 
     <color name="accent_indigo">#6366F1</color>
-    <color name="accent_purple">#8B5CF6</color>
-    <color name="accent_rose">#FF2A6D</color>
+    <color name="accent_purple">#A855F7</color>
+    <color name="accent_rose">#F43F5E</color>
     <color name="accent_amber">#F59E0B</color>
     <color name="accent_emerald">#10B981</color>
     <color name="accent_sky">#38BDF8</color>
 
-    <!-- Typography & Micro-Hierarchy -->
+    <!-- Typography Tokens -->
     <color name="text_primary">#F1F5F9</color>
     <color name="text_secondary">#94A3B8</color>
     <color name="text_silver">#94A3B8</color>
     <color name="glass_card_translucent">#14171F</color>
     <color name="text_muted">#94A3B8</color>
-    <color name="text_ice">#D2D9E3</color>
+    <color name="text_ice">#94A3B8</color>
 
     <!-- Status Colors -->
-    <color name="income_green">#22C55E</color>
-    <color name="expense_red">#FF4D6D</color>
-    <color name="priority_high">#FF4D6D</color>
+    <color name="income_green">#10B981</color>
+    <color name="expense_red">#F43F5E</color>
+    <color name="priority_high">#F43F5E</color>
     <color name="priority_medium">#F59E0B</color>
     <color name="priority_low">#38BDF8</color>
-    <color name="priority_none">#64748B</color>
+    <color name="priority_none">#475569</color>
 
-    <!-- Liquid Bank Cards Gradient Colors -->
+    <!-- Bank Cards Gradient Colors -->
     <color name="card_navy_start">#1E222D</color>
-    <color name="card_navy_end">#0F172A</color>
-    <color name="card_purple_start">#7F00FF</color>
-    <color name="card_purple_end">#E100FF</color>
+    <color name="card_navy_end">#0A0B0E</color>
+    <color name="card_purple_start">#6D28D9</color>
+    <color name="card_purple_end">#4F46E5</color>
     <color name="card_emerald_start">#059669</color>
-    <color name="card_emerald_end">#064E3B</color>
-    <color name="card_amber_start">#B45309</color>
-    <color name="card_amber_end">#78350F</color>
+    <color name="card_emerald_end">#047857</color>
+    <color name="card_amber_start">#D97706</color>
+    <color name="card_amber_end">#B45309</color>
 
-    <!-- Semantic Dynamic Tokens (Night Mode) -->
+    <!-- Semantic Dynamic Tokens -->
     <color name="surface_nav">#0A0B0E</color>
-    <color name="nav_divider">#1E222D</color>
-    <color name="nav_icon_inactive">#64748B</color>
+    <color name="nav_divider">#2B303E</color>
+    <color name="nav_icon_inactive">#94A3B8</color>
 
-    <color name="settings_panel_bg">#14171F</color>
-    <color name="settings_panel_stroke">#1E222D</color>
-    <color name="settings_panel_text">#FFFFFF</color>
+    <color name="settings_panel_bg">#0A0B0E</color>
+    <color name="settings_panel_stroke">#2B303E</color>
+    <color name="settings_panel_text">#F8FAFC</color>
     <color name="settings_panel_text_muted">#94A3B8</color>
 
     <color name="badge_neutral_bg">#1E222D</color>
-    <color name="badge_neutral_stroke">#334155</color>
+    <color name="badge_neutral_stroke">#2B303E</color>
     <color name="badge_neutral_text">#94A3B8</color>
 
-    <!-- Subject / Course Badges & Chips (Night Mode) -->
-    <color name="badge_credit_bg">#13263A</color>
-    <color name="badge_credit_stroke">#0369A1</color>
+    <!-- Subject / Course Badges & Chips -->
+    <color name="badge_credit_bg">#1E222D</color>
+    <color name="badge_credit_stroke">#2B303E</color>
     <color name="badge_credit_text">#38BDF8</color>
 
-    <color name="badge_code_bg">#13263A</color>
-    <color name="badge_code_stroke">#0369A1</color>
+    <color name="badge_code_bg">#1E222D</color>
+    <color name="badge_code_stroke">#2B303E</color>
     <color name="badge_code_text">#38BDF8</color>
 
     <!-- Empty State Icon Tint -->
     <color name="empty_state_icon_tint">#38BDF8</color>
 
-    <!-- Dues & Debts Summary Cards (Night Mode) -->
+    <!-- Dues & Debts Summary Cards -->
     <color name="lent_card_bg">#064E3B</color>
-    <color name="lent_card_stroke">#065F46</color>
+    <color name="lent_card_stroke">#059669</color>
     <color name="lent_card_label">#34D399</color>
-    <color name="lent_card_amount">#FFFFFF</color>
+    <color name="lent_card_amount">#6EE7B7</color>
 
-    <color name="borrowed_card_bg">#4C1D24</color>
-    <color name="borrowed_card_stroke">#7F1D1D</color>
-    <color name="borrowed_card_label">#F87171</color>
-    <color name="borrowed_card_amount">#FFFFFF</color>
+    <color name="borrowed_card_bg">#4C0519</color>
+    <color name="borrowed_card_stroke">#E11D48</color>
+    <color name="borrowed_card_label">#FB7185</color>
+    <color name="borrowed_card_amount">#FDA4AF</color>
 
     <!-- ================= 9-SHADE TONAL SCALE (50 to 950) ================= -->
     <color name="neutral_50">#F8FAFC</color>
@@ -183,19 +206,15 @@
     <color name="brand_950">#082F49</color>
 
     <!-- ================= SEMANTIC TOKENS (NAMED BY JOB: 60-30-10) ================= -->
-    <!-- 60% Dominant Canvas -->
     <color name="bg_canvas">@color/neutral_950</color>
-    <!-- 30% Secondary Card Surfaces -->
     <color name="bg_surface">@color/neutral_900</color>
     <color name="bg_surface_elevated">#1E222D</color>
     <color name="border_subtle">@color/neutral_800</color>
-    <!-- 10% Focal Brand & Status Accents -->
     <color name="brand_primary">@color/brand_500</color>
     <color name="brand_soft">#1A00E5FF</color>
     <color name="status_success">#10B981</color>
     <color name="status_warning">#F59E0B</color>
     <color name="status_error">#F43F5E</color>
-    <!-- Accessible Typography (>= 4.5:1 WCAG AA on #0D1322 & #06080F) -->
     <color name="text_on_canvas_primary">@color/neutral_50</color>
     <color name="text_on_canvas_secondary">@color/neutral_400</color>
     <color name="text_on_canvas_muted">@color/neutral_500</color>

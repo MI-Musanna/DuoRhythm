@@ -570,12 +570,25 @@ class DuoRhythmFullAppAuditTest {
         val bottomMarginDp = lp.bottomMargin / density
         assertTrue("FAB bottom margin ($bottomMarginDp dp) must sit cleanly above bounded pager edge", bottomMarginDp >= 16f && bottomMarginDp <= 32f)
 
-        // Verify distinct 3-tier luminance separation: bg_canvas < bg_surface < bg_surface_elevated
-        val canvasLum = relativeLuminance(androidx.core.content.ContextCompat.getColor(context, R.color.bg_canvas))
-        val surfaceLum = relativeLuminance(androidx.core.content.ContextCompat.getColor(context, R.color.bg_surface))
-        val elevatedLum = relativeLuminance(androidx.core.content.ContextCompat.getColor(context, R.color.bg_surface_elevated))
-        assertTrue("Card surface must be visibly elevated above canvas", surfaceLum > canvasLum)
-        assertTrue("Elevated pills must stand out above card surface", elevatedLum > surfaceLum)
+        // Verify distinct 3-tier luminance separation in Dark Mode: bg_canvas < bg_surface < bg_surface_elevated
+        val nightConfig = android.content.res.Configuration(context.resources.configuration).apply {
+            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        val nightCtx = context.createConfigurationContext(nightConfig)
+        val nightCanvasLum = relativeLuminance(androidx.core.content.ContextCompat.getColor(nightCtx, R.color.bg_canvas))
+        val nightSurfaceLum = relativeLuminance(androidx.core.content.ContextCompat.getColor(nightCtx, R.color.bg_surface))
+        val nightElevatedLum = relativeLuminance(androidx.core.content.ContextCompat.getColor(nightCtx, R.color.bg_surface_elevated))
+        assertTrue("Dark card surface must be visibly elevated above canvas", nightSurfaceLum > nightCanvasLum)
+        assertTrue("Dark elevated pills must stand out above card surface", nightElevatedLum > nightSurfaceLum)
+
+        // Verify distinct 3-tier surface separation in Light Mode (day)
+        val dayCanvas = androidx.core.content.ContextCompat.getColor(context, R.color.bg_canvas)
+        val daySurface = androidx.core.content.ContextCompat.getColor(context, R.color.bg_surface)
+        val dayElevated = androidx.core.content.ContextCompat.getColor(context, R.color.bg_surface_elevated)
+        assertTrue("Light card surface must differ from canvas", daySurface != dayCanvas)
+        assertTrue("Light elevated pills must differ from card surface", dayElevated != daySurface)
+        assertTrue("Light elevated pills must differ from canvas", dayElevated != dayCanvas)
     }
 
 

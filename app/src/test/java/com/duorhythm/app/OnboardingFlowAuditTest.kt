@@ -125,8 +125,16 @@ class OnboardingFlowAuditTest {
 
     @Test
     fun onboarding04_dockControlsStayVisibleAndThemeColorIntact() {
-        val surfaceDock = ContextCompat.getColor(context, R.color.surface_dock)
-        assertEquals(0xFF0A0B0E.toInt(), surfaceDock)
+        val dayDock = ContextCompat.getColor(context, R.color.surface_dock)
+        assertEquals(0xFFF8FAFC.toInt(), dayDock)
+
+        val nightConfig = android.content.res.Configuration(context.resources.configuration).apply {
+            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        val nightDock = ContextCompat.getColor(context.createConfigurationContext(nightConfig), R.color.surface_dock)
+        assertEquals(0xFF0A0B0E.toInt(), nightDock)
+
         val controller = Robolectric.buildActivity(OnboardingActivity::class.java).setup()
         val activity = controller.get()
         assertTrue(activity.findViewById<View>(R.id.btnOnboardingSkip).visibility == View.VISIBLE)

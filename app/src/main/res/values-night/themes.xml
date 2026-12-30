@@ -5,6 +5,7 @@
         <item name="android:statusBarColor">@color/surface_dock</item>
         <item name="android:navigationBarColor">@color/surface_dock</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
         <item name="android:windowBackground">@color/bg_root_obsidian</item>
         <item name="android:colorBackground">@color/bg_root_obsidian</item>

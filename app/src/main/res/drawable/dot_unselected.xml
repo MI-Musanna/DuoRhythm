@@ -3,7 +3,7 @@
     <item>
         <shape android:shape="oval">
             <size android:width="6dp" android:height="6dp" />
-            <solid android:color="#475569" />
+            <solid android:color="@color/border_glass_stroke" />
         </shape>
     </item>
 </layer-list>

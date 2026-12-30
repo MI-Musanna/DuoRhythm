@@ -1,0 +1,143 @@
+package com.duorhythm.app
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
+import androidx.core.content.ContextCompat
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.SQLiteMode
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w360dp-h800dp-xxhdpi", shadows = [ShadowDatabaseHelper::class])
+@ConscryptMode(ConscryptMode.Mode.OFF)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
+@SQLiteMode(SQLiteMode.Mode.LEGACY)
+class ThemeParityAndContrastAuditTest {
+
+    private fun parseColorKeys(file: File): Map<String, String> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val nodes = doc.getElementsByTagName("color")
+        val map = linkedMapOf<String, String>()
+        for (i in 0 until nodes.length) {
+            val el = nodes.item(i)
+            val name = el.attributes.getNamedItem("name").nodeValue
+            val value = el.textContent.trim()
+            map[name] = value
+        }
+        return map
+    }
+
+    private fun relativeLuminance(colorInt: Int): Double {
+        fun channel(c: Int): Double {
+            val s = c / 255.0
+            return if (s <= 0.03928) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * channel(Color.red(colorInt)) +
+            0.7152 * channel(Color.green(colorInt)) +
+            0.0722 * channel(Color.blue(colorInt))
+    }
+
+    private fun contrastRatio(fg: Int, bg: Int): Double {
+        val l1 = relativeLuminance(fg)
+        val l2 = relativeLuminance(bg)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    private fun contextForNight(isNight: Boolean): Context {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val config = Configuration(base.resources.configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                if (isNight) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        }
+        return base.createConfigurationContext(config)
+    }
+
+    @Test
+    fun theme01_exactKeyParityBetweenDayAndNightColorsXml() {
+        val dayFile = listOf(File("src/main/res/values/colors.xml"), File("app/src/main/res/values/colors.xml")).first { it.exists() }
+        val nightFile = listOf(File("src/main/res/values-night/colors.xml"), File("app/src/main/res/values-night/colors.xml")).first { it.exists() }
+
+        val dayKeys = parseColorKeys(dayFile).keys
+        val nightKeys = parseColorKeys(nightFile).keys
+        val missingInNight = dayKeys - nightKeys
+        val missingInDay = nightKeys - dayKeys
+
+        assertTrue("Keys missing in values-night/colors.xml: $missingInNight", missingInNight.isEmpty())
+        assertTrue("Keys missing in values/colors.xml: $missingInDay", missingInDay.isEmpty())
+    }
+
+    @Test
+    fun theme02_darkModeTokensMatchV2014ObsidianBaseline() {
+        val nightCtx = contextForNight(isNight = true)
+        assertEquals(0xFF0A0B0E.toInt(), ContextCompat.getColor(nightCtx, R.color.bg_root_obsidian))
+        assertEquals(0xFF0A0B0E.toInt(), ContextCompat.getColor(nightCtx, R.color.surface_dock))
+        assertEquals(0xFF14171F.toInt(), ContextCompat.getColor(nightCtx, R.color.surface_card_slate))
+        assertEquals(0xFF1E222D.toInt(), ContextCompat.getColor(nightCtx, R.color.surface_card_elevated))
+        assertEquals(0xFF2B303E.toInt(), ContextCompat.getColor(nightCtx, R.color.border_glass_stroke))
+        assertEquals(0xFFF1F5F9.toInt(), ContextCompat.getColor(nightCtx, R.color.text_primary_white))
+        assertEquals(0xFF38BDF8.toInt(), ContextCompat.getColor(nightCtx, R.color.accent_cyan_primary))
+        assertEquals(0xFF10B981.toInt(), ContextCompat.getColor(nightCtx, R.color.accent_emerald_work))
+        assertEquals(0xFF0A0B0E.toInt(), ContextCompat.getColor(nightCtx, R.color.on_primary))
+    }
+
+    @Test
+    fun theme03_lightModeMeetsWcagAaContrastAndDarkOnPrimaryContrast() {
+        val dayCtx = contextForNight(isNight = false)
+        val nightCtx = contextForNight(isNight = true)
+
+        val whiteBg = Color.parseColor("#FFFFFF")
+        val slateBg = Color.parseColor("#F8FAFC")
+        val elevatedBg = Color.parseColor("#F1F5F9")
+
+        // Primary text >= 4.5:1 on white and #F8FAFC
+        for (resId in listOf(R.color.text_primary, R.color.text_primary_white, R.color.text_white_hero)) {
+            val fg = ContextCompat.getColor(dayCtx, resId)
+            assertTrue("Primary text $resId contrast on white >= 4.5", contrastRatio(fg, whiteBg) >= 4.5)
+            assertTrue("Primary text $resId contrast on #F8FAFC >= 4.5", contrastRatio(fg, slateBg) >= 4.5)
+        }
+
+        // Secondary text >= 4.5:1 on white and #F8FAFC
+        for (resId in listOf(R.color.text_secondary, R.color.text_secondary_slate, R.color.text_slate_sub)) {
+            val fg = ContextCompat.getColor(dayCtx, resId)
+            assertTrue("Secondary text $resId contrast on white >= 4.5", contrastRatio(fg, whiteBg) >= 4.5)
+            assertTrue("Secondary text $resId contrast on #F8FAFC >= 4.5", contrastRatio(fg, slateBg) >= 4.5)
+        }
+
+        // Muted text >= 4.5:1 on white, #F8FAFC, and #F1F5F9
+        for (resId in listOf(R.color.text_tertiary_muted, R.color.text_muted_dim)) {
+            val fg = ContextCompat.getColor(dayCtx, resId)
+            assertTrue("Muted text $resId contrast on white >= 4.5", contrastRatio(fg, whiteBg) >= 4.5)
+            assertTrue("Muted text $resId contrast on #F8FAFC >= 4.5", contrastRatio(fg, slateBg) >= 4.5)
+            assertTrue("Muted text $resId contrast on #F1F5F9 >= 4.5", contrastRatio(fg, elevatedBg) >= 4.5)
+        }
+
+        // Student & Work accents >= 4.5:1 on white in Light Mode
+        val dayCyan = ContextCompat.getColor(dayCtx, R.color.accent_cyan_primary)
+        val dayEmerald = ContextCompat.getColor(dayCtx, R.color.accent_emerald_work)
+        val dayOnPrimary = ContextCompat.getColor(dayCtx, R.color.on_primary)
+        assertTrue("Light Student accent on white >= 4.5", contrastRatio(dayCyan, whiteBg) >= 4.5)
+        assertTrue("Light Work accent on white >= 4.5", contrastRatio(dayEmerald, whiteBg) >= 4.5)
+        assertTrue("Light on_primary on Student accent >= 4.5", contrastRatio(dayOnPrimary, dayCyan) >= 4.5)
+        assertTrue("Light on_primary on Work accent >= 4.5", contrastRatio(dayOnPrimary, dayEmerald) >= 4.5)
+
+        // Dark mode on_primary contrast >= 4.5:1 on Student & Work accents
+        val nightCyan = ContextCompat.getColor(nightCtx, R.color.accent_cyan_primary)
+        val nightEmerald = ContextCompat.getColor(nightCtx, R.color.accent_emerald_work)
+        val nightOnPrimary = ContextCompat.getColor(nightCtx, R.color.on_primary)
+        assertTrue("Dark on_primary on Student accent >= 4.5", contrastRatio(nightOnPrimary, nightCyan) >= 4.5)
+        assertTrue("Dark on_primary on Work accent >= 4.5", contrastRatio(nightOnPrimary, nightEmerald) >= 4.5)
+    }
+}
