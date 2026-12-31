@@ -229,7 +229,7 @@
                 android:id="@+id/btnCompleteOnboarding"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary_white"
+                android:textColor="@color/on_primary"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:textAllCaps="false"

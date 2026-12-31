@@ -106,6 +106,29 @@ def scan_xml_colors(path, content, is_layout=True):
         if '@color/text_primary_white' in content or '@color/text_primary"' in content:
             errs.append(f"[DARK-CARD-TEXT] {path}: Layout uses dark bg_bank_card_* drawable with semantic text_primary* (flips dark in Light Mode!). Use explicit #FFFFFF / #CBD5E1.")
 
+    # Prevent @color/text_primary_white icon tint or text inside solid accent/primary tinted containers
+    if is_layout:
+        try:
+            et_root = ET.fromstring(content)
+            accent_tints = {"@color/primary", "@color/accent_cyan_primary", "@color/accent_emerald_work"}
+            ns_android = "{http://schemas.android.com/apk/res/android}"
+            ns_app = "{http://schemas.android.com/apk/res-auto}"
+            def walk_accent(node, in_accent_bg):
+                bg_tint = node.attrib.get(f"{ns_android}backgroundTint") or node.attrib.get(f"{ns_app}backgroundTint")
+                now_accent = in_accent_bg or (bg_tint in accent_tints)
+                if now_accent:
+                    fg_tint = node.attrib.get(f"{ns_app}tint")
+                    fg_text = node.attrib.get(f"{ns_android}textColor")
+                    if fg_tint == "@color/text_primary_white" or fg_text == "@color/text_primary_white":
+                        tag = node.tag.split(".")[-1]
+                        node_id = node.attrib.get(f"{ns_android}id", "")
+                        errs.append(f"[ACCENT-FG-MISMATCH] {path}: <{tag} {node_id}> uses text_primary_white inside a solid accent/primary backgroundTint container (flips dark in Light Mode!). Use @color/on_primary.")
+                for ch in node:
+                    walk_accent(ch, now_accent)
+            walk_accent(et_root, False)
+        except ET.ParseError:
+            pass
+
     lines = content.splitlines()
     in_ignored_tag = False
     for idx, line in enumerate(lines, start=1):
@@ -157,6 +180,8 @@ def scan_kotlin_colors(path, content):
         stripped = line.strip()
         if stripped.startswith("//") or "theme-ignore:" in line:
             continue
+        if base == "UpdateManager.kt" and "setTextColor" in line and ("#FCD34D" in line.upper() or "#38BDF8" in line.upper()):
+            errs.append(f"[THEME-KT] {path}:{idx}: Hardcoded update pill text color in UpdateManager.kt. Use R.color.accent_amber_exam / R.color.accent_cyan_primary.")
         for m in KT_COLOR_RE.finditer(line):
             raw_hex, named, lit = m.group(1), m.group(2), m.group(3)
             if raw_hex:

@@ -223,16 +223,17 @@ class ThemeParityAndContrastAuditTest {
     }
 
     @Test
-    fun theme06_themeManagerDefaultsToDarkAndReadsStringOrLegacyIntSafely() {
+    fun theme06_themeManagerDefaultsToSystemAndReadsStringOrLegacyIntSafely() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val prefs = ctx.getSharedPreferences(ThemeManager.PREFS_NAME, Context.MODE_PRIVATE)
 
-        // Unset preference defaults safely to THEME_DARK
+        // Unset preference defaults safely to THEME_SYSTEM ("Follow System")
         prefs.edit().clear().commit()
-        assertEquals(ThemeManager.THEME_DARK, ThemeManager.getSavedThemeMode(ctx))
-        assertEquals(AppCompatDelegate.MODE_NIGHT_YES, ThemeManager.getNightMode(ctx))
+        assertEquals(ThemeManager.THEME_SYSTEM, ThemeManager.getSavedThemeMode(ctx))
+        assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, ThemeManager.getNightMode(ctx))
+        assertEquals("Follow System", ThemeManager.getThemeDisplayLabel(ThemeManager.getSavedThemeMode(ctx)))
 
-        // String values
+        // String values (explicit user preferences preserved)
         prefs.edit().putString(ThemeManager.KEY_THEME_MODE, ThemeManager.THEME_SYSTEM).commit()
         assertEquals(ThemeManager.THEME_SYSTEM, ThemeManager.getSavedThemeMode(ctx))
         assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, ThemeManager.getNightMode(ctx))
@@ -258,13 +259,13 @@ class ThemeParityAndContrastAuditTest {
         ThemeManager.applySavedTheme(ctx)
         assertEquals(AppCompatDelegate.MODE_NIGHT_NO, AppCompatDelegate.getDefaultNightMode())
 
-        prefs.edit().putString(ThemeManager.KEY_THEME_MODE, ThemeManager.THEME_SYSTEM).commit()
+        prefs.edit().putString(ThemeManager.KEY_THEME_MODE, ThemeManager.THEME_DARK).commit()
         ThemeManager.applySavedTheme(ctx)
-        assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, AppCompatDelegate.getDefaultNightMode())
-
-        // Reset back to dark default
-        ThemeManager.setThemeMode(ctx, ThemeManager.THEME_DARK)
         assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
+
+        // Reset back to system default
+        ThemeManager.setThemeMode(ctx, ThemeManager.THEME_SYSTEM)
+        assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, AppCompatDelegate.getDefaultNightMode())
     }
 
     @Test
@@ -443,10 +444,12 @@ class ThemeParityAndContrastAuditTest {
             val catTint = androidx.core.widget.ImageViewCompat.getImageTintList(ivCatIcon)?.defaultColor
             assertEquals("[$modeLabel] Category circle icon tint must stay pure white", Color.WHITE, catTint)
 
-            // 9. Workspace Profiles ACTIVE badge
-            val profileDlg = inflater.inflate(R.layout.dialog_profile_switcher, null)
-            val badgeActive = profileDlg.findViewById<android.widget.TextView>(R.id.badgeActiveSlot1)
-            assertPairContrast("Workspace Profiles ACTIVE badge", badgeActive.currentTextColor, resolveSolidColor(badgeActive.background, rootSurface))
+            // 9. Active WorkspaceProfilesBottomSheet item row (repointed from deleted dialog_profile_switcher.xml)
+            val profileItem = inflater.inflate(R.layout.item_workspace_profile, null)
+            val btnSwitch = profileItem.findViewById<android.widget.TextView>(R.id.btnSwitchProfile)
+            assertPairContrast("WorkspaceProfile SWITCH/ACTIVE pill", btnSwitch.currentTextColor, ContextCompat.getColor(ctx, R.color.accent_cyan_primary))
+            val tvSlotTag = profileItem.findViewById<android.widget.TextView>(R.id.tvSlotTag)
+            assertPairContrast("WorkspaceProfile SLOT tag", tvSlotTag.currentTextColor, ContextCompat.getColor(ctx, R.color.settings_panel_bg))
         }
     }
 
@@ -514,5 +517,108 @@ class ThemeParityAndContrastAuditTest {
         val examSheet = dayInflater.inflate(R.layout.bottom_sheet_export_assessments, null)
         val examPreview = examSheet.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardExamsPreview)
         assertEquals(ContextCompat.getColor(dayCtx, R.color.surface_card_elevated), examPreview.cardBackgroundColor.defaultColor)
+    }
+
+    @Test
+    fun theme12_onboardingPagesAndAutoUpdatePromptDayNightContrast() {
+        val onboardingLayouts = listOf(
+            R.layout.item_onboarding_welcome,
+            R.layout.item_onboarding_features,
+            R.layout.item_onboarding_permissions,
+            R.layout.item_onboarding_profile,
+            R.layout.item_onboarding_launch
+        )
+
+        for (isNight in listOf(false, true)) {
+            val modeLabel = if (isNight) "NIGHT" else "DAY"
+            val ctx = contextForNight(isNight)
+            ctx.setTheme(R.style.Theme_DuoRhythm)
+            val inflater = LayoutInflater.from(ctx)
+            val expectedOnPrimary = ContextCompat.getColor(ctx, R.color.on_primary)
+
+            // Inflate all 5 onboarding pages cleanly with no exceptions
+            onboardingLayouts.forEach { layoutId ->
+                val v = inflater.inflate(layoutId, null)
+                assertNotNull("[$modeLabel] Onboarding layout $layoutId failed to inflate", v)
+            }
+
+            // Welcome page brand logo sits on dark badge (< 0.05 lum) with no washout tint
+            val welcome = inflater.inflate(R.layout.item_onboarding_welcome, null)
+            var foundWelcomeBadge = false
+            fun scanWelcome(v: android.view.View) {
+                if (v is android.widget.FrameLayout && v.background != null && v.childCount == 1 && v.getChildAt(0) is android.widget.ImageView) {
+                    val img = v.getChildAt(0) as android.widget.ImageView
+                    val badgeColor = resolveSolidColor(v.background, Color.WHITE)
+                    assertTrue("[$modeLabel] Welcome logo badge must be dark (< 0.05 lum)", relativeLuminance(badgeColor) < 0.05)
+                    assertEquals("[$modeLabel] Welcome logo must have no washout tint", null, androidx.core.widget.ImageViewCompat.getImageTintList(img))
+                    foundWelcomeBadge = true
+                }
+                if (v is android.view.ViewGroup) {
+                    for (i in 0 until v.childCount) scanWelcome(v.getChildAt(i))
+                }
+            }
+            scanWelcome(welcome)
+            assertTrue("[$modeLabel] Welcome logo badge not found", foundWelcomeBadge)
+
+            // Profile page avatar edit badge icon tint MUST equal on_primary (never text_primary_white)
+            // Use AppCompatActivity with matching defaultNightMode so AppCompatImageView resolves Day/Night app:tint.
+            val prevNightMode = AppCompatDelegate.getDefaultNightMode()
+            val editIconTint: Int?
+            try {
+                AppCompatDelegate.setDefaultNightMode(
+                    if (isNight) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+                )
+                val act = Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity::class.java).create().get()
+                act.setTheme(R.style.Theme_DuoRhythm)
+                val profilePage = LayoutInflater.from(act).inflate(R.layout.item_onboarding_profile, null)
+                val avatarContainer = profilePage.findViewById<android.view.ViewGroup>(R.id.containerOnboardingAvatar)
+                var foundTint: Int? = null
+                for (i in 0 until avatarContainer.childCount) {
+                    val child = avatarContainer.getChildAt(i)
+                    if (child is android.widget.FrameLayout && child.childCount > 0) {
+                        val icon = child.getChildAt(0) as? android.widget.ImageView
+                        if (icon != null) {
+                            foundTint = androidx.core.widget.ImageViewCompat.getImageTintList(icon)?.defaultColor
+                        }
+                    }
+                }
+                editIconTint = foundTint
+            } finally {
+                AppCompatDelegate.setDefaultNightMode(prevNightMode)
+            }
+            assertEquals("[$modeLabel] Onboarding avatar edit icon tint must equal on_primary", expectedOnPrimary, editIconTint)
+            val primaryColor = ContextCompat.getColor(ctx, R.color.primary)
+            assertTrue(
+                "[$modeLabel] Onboarding avatar edit icon contrast on primary must be >= 4.5:1",
+                contrastRatio(expectedOnPrimary, primaryColor) >= 4.5
+            )
+
+            // Auto-update prompt pill contrast (stable & beta) + checkbox tint
+            val autoDlg = inflater.inflate(R.layout.dialog_auto_stable_update, null)
+            val tvPill = autoDlg.findViewById<android.widget.TextView>(R.id.tvAutoUpdateVersionPill)
+            val cyanBg = resolveSolidColor(tvPill.background, ContextCompat.getColor(ctx, R.color.surface_card_slate))
+            assertTrue(
+                "[$modeLabel] Auto-update stable pill contrast >= 4.5:1",
+                contrastRatio(ContextCompat.getColor(ctx, R.color.accent_cyan_primary), cyanBg) >= 4.5
+            )
+            val amberBg = resolveSolidColor(ContextCompat.getDrawable(ctx, R.drawable.bg_status_pill_amber), ContextCompat.getColor(ctx, R.color.surface_card_slate))
+            assertTrue(
+                "[$modeLabel] Auto-update beta pill contrast >= 4.5:1",
+                contrastRatio(ContextCompat.getColor(ctx, R.color.accent_amber_exam), amberBg) >= 4.5
+            )
+        }
+
+        // Guard against regressions in UpdateManager.handleAutoStablePrompt hardcoded colors & static Settings label
+        val srcRoot = listOf(File("src/main"), File("app/src/main")).first { it.exists() }
+        val updateMgr = File(srcRoot, "java/com/duorhythm/app/util/UpdateManager.kt").readText()
+        val promptBlock = updateMgr.substringAfter("private fun handleAutoStablePrompt").substringBefore("private val TRUSTED_DOWNLOAD_HOSTS")
+        assertFalse("handleAutoStablePrompt must not hardcode #FCD34D", promptBlock.contains("#FCD34D"))
+        assertFalse("handleAutoStablePrompt must not hardcode #38BDF8", promptBlock.contains("#38BDF8"))
+
+        val autoXml = File(srcRoot, "res/layout/dialog_auto_stable_update.xml").readText()
+        assertFalse("dialog_auto_stable_update.xml must not hardcode buttonTint=\"#38BDF8\"", autoXml.contains("buttonTint=\"#38BDF8\""))
+
+        val settingsXml = File(srcRoot, "res/layout/activity_settings.xml").readText()
+        assertTrue("Settings XML default subtitle should be Follow System", settingsXml.contains("android:text=\"Follow System\""))
     }
 }

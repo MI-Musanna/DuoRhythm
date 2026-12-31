@@ -217,7 +217,7 @@
                         android:layout_height="12dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_edit"
-                        app:tint="@color/text_primary_white" />
+                        app:tint="@color/on_primary" />
                 </FrameLayout>
             </FrameLayout>
 

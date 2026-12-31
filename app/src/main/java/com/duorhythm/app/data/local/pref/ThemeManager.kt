@@ -21,7 +21,8 @@ object ThemeManager {
 
     /**
      * Reads the persisted theme preference from SharedPreferences.
-     * Defaults safely to THEME_DARK when unset so upgrading Dark Mode users never hit a sudden flash.
+     * Defaults safely to THEME_SYSTEM ("Follow System") when unset so fresh installs and default
+     * users match their device's Light/Dark theme, while preserving any explicitly saved preference.
      * Supports String ("dark", "light", "system", etc.) or legacy Int (AppCompatDelegate constants)
      * without throwing ClassCastException.
      */
@@ -32,11 +33,11 @@ object ThemeManager {
                 prefs.getString(KEY_THEME_MODE, null)
             } catch (_: ClassCastException) {
                 try {
-                    when (prefs.getInt(KEY_THEME_MODE, AppCompatDelegate.MODE_NIGHT_YES)) {
+                    when (prefs.getInt(KEY_THEME_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)) {
                         AppCompatDelegate.MODE_NIGHT_NO -> THEME_LIGHT
                         AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM -> THEME_SYSTEM
                         AppCompatDelegate.MODE_NIGHT_YES -> THEME_DARK
-                        else -> THEME_DARK
+                        else -> THEME_SYSTEM
                     }
                 } catch (_: Exception) {
                     null
@@ -49,10 +50,10 @@ object ThemeManager {
                 THEME_DARK, "night", "mode_night_yes", "2" -> THEME_DARK
                 THEME_LIGHT, "day", "mode_night_no", "1" -> THEME_LIGHT
                 THEME_SYSTEM, "system_default", "follow_system", "mode_night_follow_system", "-1" -> THEME_SYSTEM
-                else -> THEME_DARK
+                else -> THEME_SYSTEM
             }
         } catch (_: Throwable) {
-            THEME_DARK
+            THEME_SYSTEM
         }
     }
 
@@ -65,7 +66,7 @@ object ThemeManager {
             THEME_LIGHT, "day", "mode_night_no", "1" -> AppCompatDelegate.MODE_NIGHT_NO
             THEME_SYSTEM, "system_default", "follow_system", "mode_night_follow_system", "-1" ->
                 AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-            else -> AppCompatDelegate.MODE_NIGHT_YES
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
     }
 
@@ -82,8 +83,8 @@ object ThemeManager {
     fun getThemeDisplayLabel(themeMode: String): String {
         return when (themeMode.lowercase().trim()) {
             THEME_LIGHT -> "Light Mode"
-            THEME_SYSTEM -> "Follow System"
-            else -> "Dark Mode"
+            THEME_DARK -> "Dark Mode"
+            else -> "Follow System"
         }
     }
 
@@ -96,7 +97,7 @@ object ThemeManager {
             THEME_DARK, "night", "mode_night_yes", "2" -> THEME_DARK
             THEME_LIGHT, "day", "mode_night_no", "1" -> THEME_LIGHT
             THEME_SYSTEM, "system_default", "follow_system", "mode_night_follow_system", "-1" -> THEME_SYSTEM
-            else -> THEME_DARK
+            else -> THEME_SYSTEM
         }
 
         try {
@@ -118,7 +119,7 @@ object ThemeManager {
             AppCompatDelegate.MODE_NIGHT_YES -> THEME_DARK
             AppCompatDelegate.MODE_NIGHT_NO -> THEME_LIGHT
             AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM -> THEME_SYSTEM
-            else -> THEME_DARK
+            else -> THEME_SYSTEM
         }
         setThemeMode(context, mode)
     }

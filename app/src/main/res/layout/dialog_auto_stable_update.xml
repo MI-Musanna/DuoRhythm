@@ -139,7 +139,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:buttonTint="#38BDF8"
+                android:buttonTint="@color/accent_cyan_primary"
                 android:minHeight="34dp"
                 android:text="Don't show again"
                 android:textColor="@color/text_secondary_slate"

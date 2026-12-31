@@ -179,7 +179,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Dark Mode"
+                            android:text="Follow System"
                             android:textColor="@color/text_secondary_slate"
                             android:textSize="12sp" />
                     </LinearLayout>

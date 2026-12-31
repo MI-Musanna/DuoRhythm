@@ -43,10 +43,6 @@ class RecordTransactionDialogFragment : DialogFragment() {
         try {
             val whiteColor = androidx.core.content.ContextCompat.getColor(requireContext(), com.duorhythm.app.R.color.text_primary_white)
             val hintColor = androidx.core.content.ContextCompat.getColor(requireContext(), com.duorhythm.app.R.color.text_secondary_slate)
-            view.findViewById<android.widget.EditText>(com.duorhythm.app.R.id.etTransactionTitle)?.apply {
-                setTextColor(whiteColor)
-                setHintTextColor(hintColor)
-            }
             view.findViewById<android.widget.EditText>(com.duorhythm.app.R.id.etTxTitle)?.apply {
                 setTextColor(whiteColor)
                 setHintTextColor(hintColor)

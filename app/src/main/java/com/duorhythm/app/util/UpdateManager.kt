@@ -409,10 +409,10 @@ object UpdateManager {
             val tvPill = view.findViewById<TextView>(R.id.tvAutoUpdateVersionPill)
             tvPill?.text = "$displayFrom → $displayTo"
             if (isBeta) {
-                tvPill?.setTextColor(Color.parseColor("#FCD34D"))
+                tvPill?.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber_exam))
                 tvPill?.setBackgroundResource(R.drawable.bg_status_pill_amber)
             } else {
-                tvPill?.setTextColor(Color.parseColor("#38BDF8"))
+                tvPill?.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.accent_cyan_primary))
                 tvPill?.setBackgroundResource(R.drawable.bg_version_pill_outline)
             }
             view.findViewById<TextView>(R.id.tvAutoUpdateBody)?.text = condenseUserChangelog(candidate.bodyText)
